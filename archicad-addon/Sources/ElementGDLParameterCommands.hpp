@@ -2,11 +2,23 @@
 
 #include "CommandBase.hpp"
 
+// The unique ID of the built-in Wall End subtype, the ancestor of every wall end library part.
+GS::UniString GetWallEndSubtypeUnID ();
+
 #ifdef ServerMainVers_2800
 // Declared in GDLParamInterface.hpp, included only where the parameters are used, as the
 // order of the GDL headers and ACAPinc.h matters (see ExtendedElementCommands.cpp).
 namespace GDL { class Parameters; }
 #endif
+
+// The marker a new window, door or skylight (only the type of `opening` counts) is created with to get
+// the marker library part with this name: the tool's marker settings with the library part's own default
+// parameters. On an error `errMessage` says why. `marker.memo` is the caller's to dispose.
+GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS::UniString& libName, API_SubElement& marker, GS::UniString& errMessage);
+
+// Changes the marker of an opening (or a Change Marker) to `marker` and nothing else of the element;
+// the marker of a skylight is changed itself, as ACAPI_Element_ChangeExt refuses a skylight.
+GSErrCode ChangeMarkerOfElement (API_Element& element, API_ElementMemo& memo, API_SubElement& marker);
 
 class GetGDLParametersOfElementsCommand : public CommandBase
 {
@@ -39,6 +51,12 @@ public:
         GS::Array<GS::UniString> stringValues;
     };
 
+    // Reads the given list of a parameter of this type; false when it is not one.
+    static bool ParseArrayParameterValue (
+        const GS::ObjectState& parameter,
+        API_AddParID typeID,
+        ArrayParameterChange& change);
+
 private:
     static GSErrCode SetOneGDLParameter (
         const GS::ObjectState& parameter,
@@ -52,11 +70,6 @@ private:
         GS::Array<ArrayParameterChange>& pendingArrayChanges,
         GS::Array<ArrayParameterChange>& givenValues,
         GS::UniString& errMessage);
-
-    static bool ParseArrayParameterValue (
-        const GS::ObjectState& parameter,
-        API_AddParID typeID,
-        ArrayParameterChange& change);
 
     static GSErrCode ApplyArrayParameterChanges (
         API_GetParamsType& getParams,
@@ -85,10 +98,42 @@ public:
 // GetMarkerParametersOfElements reports a marker and GetFavoriteSettings a Favorite.
 void AddLibPartAndGDLParameters (GS::ObjectState& os, Int32 libInd, API_AddParType** params);
 
+// The type name these commands report for a parameter ("Integer", "Length", ...).
+GS::UniString GetParameterTypeName (const API_AddParType& param);
+
+// Writes the "value" given in `parameter`, in the format AddLibPartAndGDLParameters reports it, into a
+// parameter of a list held without a parameter interface: a simple value or a whole array of the
+// same size. Returns false, with the reason in `problem` and the parameter unchanged, when it does not fit.
+bool SetStoredParameterValue (API_AddParType& param, const GS::ObjectState& parameter, GS::UniString& problem);
+
+// Whether two parameters have the same type, shape and value. Separators, titles and dictionaries,
+// which have no value to write, count as the same.
+bool IsSameParameterValue (const API_AddParType& param1, const API_AddParType& param2);
+
 class SetMarkerParametersOfElementsCommand : public CommandBase
 {
 public:
     SetMarkerParametersOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetStairSymbolParametersOfDefaultsCommand : public CommandBase
+{
+public:
+    GetStairSymbolParametersOfDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class SetStairSymbolParametersOfDefaultsCommand : public CommandBase
+{
+public:
+    SetStairSymbolParametersOfDefaultsCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

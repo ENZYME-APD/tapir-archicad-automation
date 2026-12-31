@@ -1195,33 +1195,246 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
     return GS::NoValue;
 }
 
-// Creates one element of the given type from the tool defaults; setElement fills it from the support
-// or link (SetElementFromSupport and SetElementFromLink set the type and the external element data).
-// No memo is read or passed, as in the DevKit's StructuralAnalyticalModel_Test: the memo of the defaults
-// carries the default support or link in its externalElemData, which refers to no member; with that memo
-// ACAPI_Element_Create threw and the whole command failed with APIERR_COMMANDFAILED (#3606).
+// Creates one element of the given type on layer; setElement fills it from the support or link
+// (SetElementFromSupport and SetElementFromLink set the type and the external element data). It is built as in the
+// DevKit's StructuralAnalyticalModel_Test, in its order: a new element filled first, then its header, no memo,
+// renovation status Existing in no renovation filter (see CreateAnalyticalLoadElement).
 template <typename SetElement>
-GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
+GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const API_AttributeIndex& layer, const SetElement& setElement)
 {
     API_Element element = {};
-    element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
-    if (err != NoError) {
-        return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
-    }
-    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, nullptr, false);
-    if (missingLayer.HasValue ()) {
-        return missingLayer.Get ();
-    }
-    err = setElement (element);
+    GSErrCode err = setElement (element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
+    element.header.type = API_ElemType (classID);
+    element.header.layer = layer;
+    element.header.renovationStatus = API_ExistingStatus;
+    element.header.renovationFilterGuid = APINULLGuid;
     err = ACAPI_Element_Create (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to create the %s.", typeName));
     }
     return CreateElementIdObjectState (element.header.guid);
+}
+
+// Creates one support, on the layer of its supported member. The defaults of the Analytical Support tool are not
+// read, as ACAPI_Element_GetDefaults of the load classes makes Archicad exit (#3650) and is the likely cause here
+// too: the first support always failed with APIERR_COMMANDFAILED in Archicad 27 to 30, whatever its form and also
+// when only the layer of the defaults was used, while a link was created (#3842).
+GS::ObjectState CreateAnalyticalSupport (const API_AnalyticalSupportType& support)
+{
+    API_Elem_Head memberHead = {};
+    memberHead.guid = support.supportedMemberPartRef.elemGuid;
+    const GSErrCode err = ACAPI_Element_GetHeader (&memberHead);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the supported member of the analytical support.");
+    }
+    return CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", memberHead.layer, [&] (API_Element& element) {
+        return TAPIR_SetElementFromSupport (support, element);
+    });
+}
+
+// Creates one link, on the layer of the Analytical Link tool. Only the layer is taken from the tool defaults.
+GS::ObjectState CreateAnalyticalLink (const API_AnalyticalLinkType& link)
+{
+    API_Element defaults = {};
+    defaults.header.type = API_ElemType (API_AnalyticalLinkID);
+    const GSErrCode err = ACAPI_Element_GetDefaults (&defaults, nullptr);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the defaults of the analytical link.");
+    }
+    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (defaults.header, nullptr, false);
+    if (missingLayer.HasValue ()) {
+        return missingLayer.Get ();
+    }
+    return CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", defaults.header.layer, [&] (API_Element& element) {
+        return TAPIR_SetElementFromLink (link, element);
+    });
+}
+
+// Whether the part reference is a point already, so no end of a shortest link: a shortest link follows an edge.
+bool IsVertexPartRef (const API_AnalyticalMemberPartRef& partRef)
+{
+    return partRef.partRefType == API_AMPartRef_BegVertex || partRef.partRefType == API_AMPartRef_EndVertex || partRef.partRefType == API_AMPartRef_CustomVertex;
+}
+
+// What an element that is deleted and created again under its own guid has besides its header and its own fields: the
+// Element ID, the classifications and the custom property values set on the element itself.
+class ReplacedElementData {
+public:
+    explicit ReplacedElementData (const API_Guid& elemGuid)
+    {
+        hasId = GetElementId (elemGuid, elementId) == NoError;
+        ACAPI_Element_GetClassificationItems (elemGuid, classificationItems);
+        GS::Array<API_PropertyDefinition> definitions;
+        GS::Array<API_Property> values;
+        if (ACAPI_Element_GetPropertyDefinitions (elemGuid, API_PropertyDefinitionFilter_UserDefined, definitions) == NoError &&
+            ACAPI_Element_GetPropertyValues (elemGuid, definitions, values) == NoError) {
+            for (const API_Property& value : values) {
+                if (!value.isDefault && value.status == API_Property_HasValue) {
+                    properties.Push (value);
+                }
+            }
+        }
+    }
+
+    // The classifications first: which properties an element has follows from them.
+    bool WriteTo (const API_Guid& elemGuid) const
+    {
+        bool written = true;
+        GS::Array<GS::Pair<API_Guid, API_Guid>> itemsNow;
+        ACAPI_Element_GetClassificationItems (elemGuid, itemsNow);
+        for (const GS::Pair<API_Guid, API_Guid>& item : itemsNow) {
+            if (!classificationItems.Contains (item)) {
+                ACAPI_Element_RemoveClassificationItem (elemGuid, item.second);
+            }
+        }
+        for (const GS::Pair<API_Guid, API_Guid>& item : classificationItems) {
+            if (!itemsNow.Contains (item)) {
+                written = ACAPI_Element_AddClassificationItem (elemGuid, item.second) == NoError && written;
+            }
+        }
+        if (!properties.IsEmpty ()) {
+            written = ACAPI_Element_SetProperties (elemGuid, properties) == NoError && written;
+        }
+        GS::UniString idNow;
+        if (hasId && (GetElementId (elemGuid, idNow) != NoError || idNow != elementId)) {
+            written = ChangeElementId (elemGuid, elementId) == NoError && written;
+        }
+        return written;
+    }
+
+private:
+    bool                                    hasId = false;
+    GS::UniString                           elementId;
+    GS::Array<GS::Pair<API_Guid, API_Guid>> classificationItems;
+    GS::Array<API_Property>                 properties;
+};
+
+// Converts one shortest link and returns its result item. ACAPI_Analytical_ConvertAnalyticalLinkToNonShortest only
+// returns the converted link: the element still had its Edge after it in Archicad 30, so the link is replaced by the
+// converted one here. It also returns a vertex end as a CustomVertex; that end is a point already and is kept as it
+// is, so it still follows its member. The result is the link read back from the element.
+GS::ObjectState ConvertAnalyticalLinkElement (const API_Guid& analyticalModelGuid, const API_Guid& elemGuid)
+{
+    API_Element element;
+    const GS::Optional<GS::ObjectState> elementError = GetElementOfType (elemGuid, API_AnalyticalLinkID, "analytical link", element);
+    if (elementError.HasValue ()) {
+        return *elementError;
+    }
+    API_AnalyticalLinkType link {};
+    GSErrCode err = TAPIR_GetLinkFromElement (element, link);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to get the link of the element.");
+    }
+
+    API_AnalyticalLinkType converted {};
+    err = TAPIR_ConvertAnalyticalLinkToNonShortest (analyticalModelGuid, elemGuid, converted);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to convert the link.");
+    }
+    const bool convertStart = !IsVertexPartRef (link.startElementPartRef);
+    const bool convertEnd = !IsVertexPartRef (link.endElementPartRef);
+    if (!convertStart && !convertEnd) {
+        return CreateErrorResponse (APIERR_BADPARS, "The link is not a shortest link: both of its ends are at a vertex already. It was not changed.");
+    }
+    if (convertStart) {
+        link.startElementPartRef = converted.startElementPartRef;
+    }
+    if (convertEnd) {
+        link.endElementPartRef = converted.endElementPartRef;
+    }
+
+    // Archicad 30 keeps no other part reference that ACAPI_Element_Change writes into a link (it answers NoError and
+    // the link still follows its edge), so the link is made again with the converted end: deleted, and created
+    // with the header of the old one, its guid included.
+    const API_Element oldElement = element;
+    const ReplacedElementData oldData (elemGuid);
+    API_Element newElement = {};
+    err = TAPIR_SetElementFromLink (link, newElement);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to fill the analytical link element.");
+    }
+    newElement.header = oldElement.header;
+    err = ACAPI_Element_Delete ({ elemGuid });
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to replace the link; it was not changed.");
+    }
+    err = ACAPI_Element_Create (&newElement, nullptr);
+    if (err != NoError || newElement.header.guid != elemGuid) {
+        const GSErrCode createErr = err != NoError ? err : APIERR_GENERAL;
+        if (err == NoError) {
+            ACAPI_Element_Delete ({ newElement.header.guid });
+        }
+        API_Element restored = oldElement;
+        const bool putBack = ACAPI_Element_Create (&restored, nullptr) == NoError && restored.header.guid == elemGuid && oldData.WriteTo (elemGuid);
+        return CreateErrorResponse (createErr, putBack
+            ? "Archicad did not create the converted link; the link was put back as it was."
+            : "Archicad did not create the converted link, and the old one could not be put back: undo the last step.");
+    }
+    if (!oldData.WriteTo (elemGuid)) {
+        return CreateErrorResponse (APIERR_GENERAL, "The link was converted, but its Element ID, classifications or property values could not all be set again; undo the last step to get the old link back.");
+    }
+
+    API_Element changedElement;
+    const GS::Optional<GS::ObjectState> changedError = GetElementOfType (elemGuid, API_AnalyticalLinkID, "analytical link", changedElement);
+    if (changedError.HasValue ()) {
+        return *changedError;
+    }
+    API_AnalyticalLinkType changedLink {};
+    err = TAPIR_GetLinkFromElement (changedElement, changedLink);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the converted link back.");
+    }
+    if (!IsVertexPartRef (changedLink.startElementPartRef) || !IsVertexPartRef (changedLink.endElementPartRef)) {
+        return CreateErrorResponse (APIERR_GENERAL, "Archicad did not keep the conversion: the link still follows an edge of its member.");
+    }
+    return GS::ObjectState ("link", CreateAnalyticalLinkObjectState (changedLink));
+}
+
+// Creates the items of CreateAnalyticalSupports or CreateAnalyticalLinks in one undo step; createItem (i) creates
+// item i and returns its result item. When Archicad throws while it creates one, ACAPI_CallUndoableCommand returns
+// APIERR_COMMANDFAILED and the step loses every item, so one item failed the whole command (#3842). Then each item
+// without an element is created again in an undo step of its own: the one Archicad throws on gets an error item
+// of its own, and the others are created. An item whose element is still there after the failed step is kept, not
+// created twice, and an error item of the first step (which made nothing) is kept as it is.
+template <typename CreateItem>
+GSErrCode CreateAnalyticalItems (const char* undoString, const char* typeName, UIndex count, const CreateItem& createItem, GS::Array<GS::ObjectState>& results)
+{
+    GS::Array<GS::ObjectState> batch;
+    const GSErrCode err = ACAPI_CallUndoableCommand (undoString, [&] () -> GSErrCode {
+        for (UIndex i = 0; i < count; ++i) {
+            batch.Push (createItem (i));
+        }
+        return NoError;
+    });
+    if (err != APIERR_COMMANDFAILED) {
+        results = batch;
+        return err;
+    }
+
+    for (UIndex i = 0; i < count; ++i) {
+        if (i < batch.GetSize ()) {
+            const API_Guid guid = GetGuidFromElementsArrayItem (batch[i]);
+            API_Elem_Head head = {};
+            head.guid = guid;
+            if (guid == APINULLGuid || ACAPI_Element_GetHeader (&head) == NoError) {
+                results.Push (batch[i]);
+                continue;
+            }
+        }
+        GS::ObjectState result;
+        const GSErrCode itemErr = ACAPI_CallUndoableCommand (undoString, [&] () -> GSErrCode {
+            result = createItem (i);
+            return NoError;
+        });
+        if (itemErr != NoError) {
+            result = CreateErrorResponse (itemErr, GS::UniString::Printf ("Archicad failed while it created the %s, and created none.", typeName));
+        }
+        results.Push (result);
+    }
+    return NoError;
 }
 
 // Loads are read from and written to their API_Element with the *FromElement and SetElementFrom*
@@ -5326,7 +5539,7 @@ GS::Optional<GS::UniString> CreateAnalyticalSupportsCommand::GetInputParametersS
         "properties": {
             "supports": {
                 "type": "array",
-                "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.",
+                "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created on the layer of its supported member with the Existing renovation status, not from the defaults of the Analytical Support tool (#3842).",
                 "items": {
                     "$ref": "#/AnalyticalSupport"
                 }
@@ -5364,22 +5577,20 @@ GS::ObjectState CreateAnalyticalSupportsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Supports", [&] () -> GSErrCode {
-        for (const GS::ObjectState& supportOS : supports) {
-            API_AnalyticalSupportType support {};
-            const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supportOS, support);
-            if (supportError.HasValue ()) {
-                elements (*supportError);
-                continue;
-            }
-            elements (CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
-                return TAPIR_SetElementFromSupport (support, element);
-            }));
+    GS::Array<GS::ObjectState> results;
+    const GSErrCode undoErr = CreateAnalyticalItems ("Create Analytical Supports", "analytical support", supports.GetSize (), [&] (UIndex i) -> GS::ObjectState {
+        API_AnalyticalSupportType support {};
+        const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supports[i], support);
+        if (supportError.HasValue ()) {
+            return *supportError;
         }
-        return NoError;
-    });
+        return CreateAnalyticalSupport (support);
+    }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the supports.");
+    }
+    for (const GS::ObjectState& result : results) {
+        elements (result);
     }
 #else
     for (UIndex i = 0; i < supports.GetSize (); ++i) {
@@ -5445,22 +5656,20 @@ GS::ObjectState CreateAnalyticalLinksCommand::Execute (const GS::ObjectState& pa
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Links", [&] () -> GSErrCode {
-        for (const GS::ObjectState& linkOS : links) {
-            API_AnalyticalLinkType link {};
-            const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (linkOS, link);
-            if (linkError.HasValue ()) {
-                elements (*linkError);
-                continue;
-            }
-            elements (CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {
-                return TAPIR_SetElementFromLink (link, element);
-            }));
+    GS::Array<GS::ObjectState> results;
+    const GSErrCode undoErr = CreateAnalyticalItems ("Create Analytical Links", "analytical link", links.GetSize (), [&] (UIndex i) -> GS::ObjectState {
+        API_AnalyticalLinkType link {};
+        const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (links[i], link);
+        if (linkError.HasValue ()) {
+            return *linkError;
         }
-        return NoError;
-    });
+        return CreateAnalyticalLink (link);
+    }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the links.");
+    }
+    for (const GS::ObjectState& result : results) {
+        elements (result);
     }
 #else
     for (UIndex i = 0; i < links.GetSize (); ++i) {
@@ -5508,7 +5717,7 @@ GS::Optional<GS::UniString> ConvertAnalyticalLinksToNonShortestCommand::GetRawRe
         "properties": {
             "links": {
                 "type": "array",
-                "description": "The link the API returns for each element after the conversion, in the order of the input. An element that cannot be converted is represented by an error object.",
+                "description": "The link each element holds after the conversion, read back from it, in the order of the input: an end that followed an edge is a CustomVertex at a fixed coordinate, an end at a vertex is unchanged. Archicad changes no link, so it is replaced by the converted one, which keeps its elementId, Element ID, classifications and property values. An element that cannot be converted, or a link with both ends at a vertex already, is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
@@ -5552,13 +5761,7 @@ GS::ObjectState ConvertAnalyticalLinksToNonShortestCommand::Execute (const GS::O
                 continue;
             }
 
-            API_AnalyticalLinkType link {};
-            const GSErrCode err = TAPIR_ConvertAnalyticalLinkToNonShortest (analyticalModelGuid, elemGuid, link);
-            if (err != NoError) {
-                links (CreateErrorResponse (err, "Failed to convert the link."));
-                continue;
-            }
-            links (GS::ObjectState ("link", CreateAnalyticalLinkObjectState (link)));
+            links (ConvertAnalyticalLinkElement (analyticalModelGuid, elemGuid));
         }
         return NoError;
     });
@@ -5678,9 +5881,6 @@ GS::String CreateAnalyticalLoadsCommand::GetName () const
     return "CreateAnalyticalLoads";
 }
 
-// The oneOf alternatives are written out, never a bare "$ref": Archicad's own schema validation
-// crashed on them (#1911, #3210). They accept the same objects as AnalyticalPointLoadData,
-// AnalyticalEdgeLoadData and AnalyticalSurfaceLoadData.
 GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5692,63 +5892,9 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
                 "items": {
                     "type": "object",
                     "oneOf": [
-                        {
-                            "type": "object",
-                            "properties": {
-                                "layerIndex": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
-                                },
-                                "pointLoad": {
-                                    "$ref": "#/AnalyticalPointLoad"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "pointLoad"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "layerIndex": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
-                                },
-                                "edgeLoad": {
-                                    "$ref": "#/AnalyticalEdgeLoad"
-                                },
-                                "customData": {
-                                    "$ref": "#/AnalyticalEdgeLoadCustomData"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "edgeLoad"
-                            ]
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "layerIndex": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "description": "Optional layer attribute index of the new load. When omitted, the load is put on the layer of its loaded member. Archicad was seen keeping a load on its member's layer whatever layer it is given (#3650), so the layer is read back: when the new load is not on this layer, it is deleted again and an error item says so."
-                                },
-                                "surfaceLoad": {
-                                    "$ref": "#/AnalyticalSurfaceLoad"
-                                },
-                                "customData": {
-                                    "$ref": "#/AnalyticalSurfaceLoadCustomData"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "surfaceLoad"
-                            ]
-                        }
+                        { "$ref": "#/AnalyticalPointLoadData" },
+                        { "$ref": "#/AnalyticalEdgeLoadData" },
+                        { "$ref": "#/AnalyticalSurfaceLoadData" }
                     ]
                 }
             }

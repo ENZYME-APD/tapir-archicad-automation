@@ -22,6 +22,52 @@
  },
  "commands": [
   {
+   "name": "Get3DProjectionSettings",
+   "group": "Navigator Commands",
+   "version": "1.7.2",
+   "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
+   "inputSchema": null,
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "isPersp": {
+      "type": "boolean",
+      "description": "True for a perspective projection, false for an axonometric one."
+     },
+     "cameraElementId": {
+      "$ref": "#/ElementId",
+      "description": "The Camera element the projection was set from. Missing when the projection does not come from a camera."
+     },
+     "activeCameraSetElementId": {
+      "$ref": "#/ElementId",
+      "description": "The active Camera Set element. Missing when there is none."
+     },
+     "perspective": {
+      "$ref": "#/PerspectiveProjectionParameters",
+      "description": "The perspective parameters. Present only when isPersp is true."
+     },
+     "axonometric": {
+      "$ref": "#/AxonometricProjectionParameters",
+      "description": "Present only when isPersp is false."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "isPersp"
+    ]
+   },
+   "grasshopperComponents": [
+    "Get3DProjectionSettingsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Navigator/Get3DProjectionSettings.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Get3DProjectionSettings.py",
+    "description": "Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.",
+    "code": "\"\"\"Prints the perspective camera or the axonometric projection of the 3D window with Get3DProjectionSettings.\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('Get3DProjectionSettings'))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DProjectionSettings"
+  },
+  {
    "name": "Set3DProjectionSettings",
    "group": "Navigator Commands",
    "version": "1.7.2",
@@ -93,14 +139,28 @@
    "name": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
-   "inputSchema": null,
+   "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cameraSets": {
+      "type": "array",
+      "description": "The Camera Sets to read, answered in this order. When missing, every Camera Set of the project is answered.",
+      "items": {
+       "$ref": "#/CameraSetIdArrayItem"
+      },
+      "minItems": 1
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
    "outputSchema": {
     "type": "object",
     "properties": {
      "cameraSets": {
       "type": "array",
-      "description": "The Camera Sets (camera paths) of the project, each with its cameras.",
+      "description": "The Camera Sets (camera paths) of the project, each with its cameras; only those asked for, in their order, when cameraSets is given.",
       "items": {
        "type": "object",
        "properties": {
@@ -219,22 +279,7 @@
       "type": "array",
       "description": "The Camera Sets (camera paths) to create, each empty: cameras are added to them later.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "description": "The name of the new Camera Set, as the navigator shows it.",
-         "minLength": 1
-        },
-        "isActive": {
-         "type": "boolean",
-         "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name"
-       ]
+       "$ref": "#/CameraSetCreationData"
       },
       "minItems": 1
      }
@@ -280,26 +325,7 @@
       "type": "array",
       "description": "The Camera Sets to change, each with the values to change; the values not given are kept.",
       "items": {
-       "type": "object",
-       "properties": {
-        "cameraSetElementId": {
-         "$ref": "#/ElementId",
-         "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
-        },
-        "name": {
-         "type": "string",
-         "description": "The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.",
-         "minLength": 1
-        },
-        "isActive": {
-         "type": "boolean",
-         "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "cameraSetElementId"
-       ]
+       "$ref": "#/CameraSetModificationData"
       },
       "minItems": 1
      }
@@ -345,55 +371,7 @@
       "type": "array",
       "description": "The perspective cameras to create. Each is added at the end of the path of its Camera Set, in the order of this list. The values not given come from the Camera tool defaults.",
       "items": {
-       "type": "object",
-       "properties": {
-        "cameraSetElementId": {
-         "$ref": "#/ElementId",
-         "description": "The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it."
-        },
-        "cameraPosition": {
-         "$ref": "#/Coordinate3D",
-         "description": "The position of the camera; z is its height."
-        },
-        "targetPosition": {
-         "$ref": "#/Coordinate3D",
-         "description": "The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
-        },
-        "viewCone": {
-         "type": "number",
-         "description": "The view cone angle of the camera, in the units GetCameras returns it."
-        },
-        "rollAngle": {
-         "type": "number",
-         "description": "The roll angle of the camera, in the units GetCameras returns it."
-        },
-        "isTwoPointPersp": {
-         "type": "boolean",
-         "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created."
-        },
-        "sun": {
-         "$ref": "#/ProjectionSunSettings",
-         "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults."
-        },
-        "pen": {
-         "type": "integer",
-         "description": "The pen index of the camera's symbol on the floor plan.",
-         "minimum": 1,
-         "maximum": 255
-        },
-        "waitFrames": {
-         "type": "integer",
-         "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-         "minimum": 0,
-         "maximum": 32767
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "cameraSetElementId",
-        "cameraPosition",
-        "targetPosition"
-       ]
+       "$ref": "#/CameraCreationData"
       },
       "minItems": 1
      }
@@ -439,53 +417,7 @@
       "type": "array",
       "description": "The perspective cameras to change, each with the values to change; the values not given are kept. A camera keeps its element id, its Camera Set and its place in the path.",
       "items": {
-       "type": "object",
-       "properties": {
-        "cameraElementId": {
-         "$ref": "#/ElementId",
-         "description": "The camera, as GetCameras or CreateCameras returns it."
-        },
-        "cameraPosition": {
-         "$ref": "#/Coordinate3D",
-         "description": "The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was."
-        },
-        "targetPosition": {
-         "$ref": "#/Coordinate3D",
-         "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition."
-        },
-        "viewCone": {
-         "type": "number",
-         "description": "The view cone angle of the camera, in the units GetCameras returns it."
-        },
-        "rollAngle": {
-         "type": "number",
-         "description": "The roll angle of the camera, in the units GetCameras returns it."
-        },
-        "isTwoPointPersp": {
-         "type": "boolean",
-         "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was."
-        },
-        "sun": {
-         "$ref": "#/ProjectionSunSettings",
-         "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept."
-        },
-        "pen": {
-         "type": "integer",
-         "description": "The pen index of the camera's symbol on the floor plan.",
-         "minimum": 1,
-         "maximum": 255
-        },
-        "waitFrames": {
-         "type": "integer",
-         "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
-         "minimum": 0,
-         "maximum": 32767
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "cameraElementId"
-       ]
+       "$ref": "#/CameraModificationData"
       },
       "minItems": 1
      }
@@ -1094,7 +1026,7 @@
      },
      "rebuild": {
       "type": "boolean",
-      "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. Default: false."
+      "description": "If true, Archicad drops the partial conversion data, so the next rebuild of the 3D window is a full one. When no setting changes, the settings are left as they are and the 3D window, if it is the current window, is rebuilt and regenerated at once. Default: false."
      }
     },
     "additionalProperties": false,
@@ -1299,6 +1231,19 @@
    "items": {
     "$ref": "#/ElementIdArrayItem"
    }
+  },
+  "CameraSetIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "cameraSetElementId": {
+     "$ref": "#/ElementId",
+     "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cameraSetElementId"
+   ]
   },
   "ElementIdArrayItem": {
    "type": "object",
@@ -1518,6 +1463,39 @@
     }
    },
    "additionalProperties": false
+  },
+  "AxonometricProjectionParameters": {
+   "type": "object",
+   "description": "The parameters of an axonometric projection.",
+   "properties": {
+    "projectionType": {
+     "$ref": "#/AxonometryProjectionType"
+    },
+    "azimuth": {
+     "type": "number",
+     "description": "The camera azimuth in degrees, the Azimuth of the 3D Projection Settings dialog: for a side view the direction from the model to the camera, counterclockwise from the X axis (270 looks from the south). A predefined axonometry looks from 45 degrees further on."
+    },
+    "transformationMatrix": {
+     "type": "array",
+     "description": "The 3x4 transformation matrix of the axonometric projection, row by row (12 numbers).",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 12,
+     "maxItems": 12
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the axonometry."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "projectionType",
+    "azimuth",
+    "transformationMatrix",
+    "sun"
+   ]
   },
   "Filter3DMode": {
    "type": "string",
@@ -2359,6 +2337,146 @@
     }
    },
    "additionalProperties": false
+  },
+  "CameraCreationData": {
+   "type": "object",
+   "properties": {
+    "cameraSetElementId": {
+     "$ref": "#/ElementId",
+     "description": "The Camera Set (camera path) the camera is added to, as GetCameras or CreateCameraSets returns it."
+    },
+    "cameraPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The position of the camera; z is its height."
+    },
+    "targetPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions."
+    },
+    "viewCone": {
+     "type": "number",
+     "description": "The view cone angle of the camera, in the units GetCameras returns it."
+    },
+    "rollAngle": {
+     "type": "number",
+     "description": "The roll angle of the camera, in the units GetCameras returns it."
+    },
+    "isTwoPointPersp": {
+     "type": "boolean",
+     "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 create the camera without it and keep none written again, so true fails the item and the camera is not created."
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others come from the Camera tool defaults."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the camera's symbol on the floor plan.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "waitFrames": {
+     "type": "integer",
+     "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+     "minimum": 0,
+     "maximum": 32767
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cameraSetElementId",
+    "cameraPosition",
+    "targetPosition"
+   ]
+  },
+  "CameraSetCreationData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the new Camera Set, as the navigator shows it.",
+     "minLength": 1
+    },
+    "isActive": {
+     "type": "boolean",
+     "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "CameraModificationData": {
+   "type": "object",
+   "properties": {
+    "cameraElementId": {
+     "$ref": "#/ElementId",
+     "description": "The camera, as GetCameras or CreateCameras returns it."
+    },
+    "cameraPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The new position of the camera; z is its height. Archicad 26, 29 and 30 keep the camera's x and y (ACAPI_Element_ChangeParameters, with the azimuth and distance worked out from the positions; ACAPI_Element_Change answers APIERR_BADID for cameras), so a new x or y fails the item, and the camera is put back as it was."
+    },
+    "targetPosition": {
+     "$ref": "#/Coordinate3D",
+     "description": "The new position of the target point the camera looks at; z is its height. Archicad works out the distance and the azimuth of the camera from the two positions. Archicad 26, 29 and 30 keep the target's x and y, as for cameraPosition."
+    },
+    "viewCone": {
+     "type": "number",
+     "description": "The view cone angle of the camera, in the units GetCameras returns it."
+    },
+    "rollAngle": {
+     "type": "number",
+     "description": "The roll angle of the camera, in the units GetCameras returns it."
+    },
+    "isTwoPointPersp": {
+     "type": "boolean",
+     "description": "True for a two-point perspective (vertical edges stay vertical). Archicad 26, 29 and 30 do not change it, so the item fails and the camera is put back as it was."
+    },
+    "sun": {
+     "$ref": "#/ProjectionSunSettings",
+     "description": "The sun position of the camera's perspective, by angles or by date and time. Only the values given change; the others are kept."
+    },
+    "pen": {
+     "type": "integer",
+     "description": "The pen index of the camera's symbol on the floor plan.",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "waitFrames": {
+     "type": "integer",
+     "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+     "minimum": 0,
+     "maximum": 32767
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cameraElementId"
+   ]
+  },
+  "CameraSetModificationData": {
+   "type": "object",
+   "properties": {
+    "cameraSetElementId": {
+     "$ref": "#/ElementId",
+     "description": "The Camera Set, as GetCameras or CreateCameraSets returns it."
+    },
+    "name": {
+     "type": "string",
+     "description": "The new name of the Camera Set, as the navigator shows it. Archicad refuses it through the API (APIERR_BADID from ACAPI_Element_ChangeParameters and ACAPI_Element_Change in Archicad 26, 29 and 30), and the item then fails.",
+     "minLength": 1
+    },
+    "isActive": {
+     "type": "boolean",
+     "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). Archicad 26, 29 and 30 keep neither (the flag answers APIERR_BADID, and the 3D projection reads no active Camera Set back), so the item fails, and the active flags and the 3D projection are put back as they were. false is refused: one set is always the active one, so make another set active instead."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "cameraSetElementId"
+   ]
   }
  }
 }

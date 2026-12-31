@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Test whether an automatic zone would find a closed boundary at a point, without placing one",
+    "de": "Prüfen, ob ein automatischer Raum an einem Punkt eine geschlossene Begrenzung fände, ohne einen zu platzieren",
+    "es": "Comprobar si una zona automática encontraría un contorno cerrado en un punto, sin colocar ninguna",
+    "fr": "Vérifier si une zone automatique trouverait un contour fermé en un point, sans en placer une",
+    "hi": "बिना ज़ोन रखे जाँचना कि किसी बिंदु पर स्वचालित ज़ोन को बंद सीमा मिलेगी या नहीं",
+    "it": "Verificare se una zona automatica troverebbe un contorno chiuso in un punto, senza posizionarla",
+    "ja": "ゾーンを配置せずに、ある点で自動ゾーンが閉じた境界を見つけられるかを調べる",
+    "zh": "在不放置区域的情况下，检查自动区域在某一点能否找到闭合边界"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Place the zone with <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad's answer.",
+    "de": "Den Raum mit <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> platzieren (<code>geometry.referencePosition</code>), sehen, ob Archicad ihn annimmt, und ihn wieder löschen. Ein Skript kann Lücken vorher aus den Wänden und Stützen von <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> und deren <code>zoneRel</code> schätzen, doch das ist seine eigene Vermutung, nicht die Antwort von Archicad.",
+    "es": "Coloque la zona con <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> (<code>geometry.referencePosition</code>), vea si Archicad la acepta y bórrela. Un script puede estimar antes los huecos con los muros y pilares de <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> y su <code>zoneRel</code>, pero es su propia suposición, no la respuesta de Archicad.",
+    "fr": "Placez la zone avec <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> (<code>geometry.referencePosition</code>), voyez si Archicad l’accepte, puis supprimez-la. Un script peut estimer les ouvertures à l’avance à partir des murs et poteaux de <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> et de leur <code>zoneRel</code>, mais c’est sa propre estimation, pas la réponse d’Archicad.",
+    "hi": "<a href=\"../archicad-addon/#CreateZones\">CreateZones</a> (<code>geometry.referencePosition</code>) से ज़ोन रखें, देखें कि Archicad उसे स्वीकार करता है या नहीं, और उसे फिर हटा दें। स्क्रिप्ट <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> की दीवारों और कॉलमों तथा उनके <code>zoneRel</code> से पहले ही अंतराल का अनुमान लगा सकती है, पर वह उसका अपना अनुमान है, Archicad का उत्तर नहीं।",
+    "it": "Posizionare la zona con <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> (<code>geometry.referencePosition</code>), vedere se Archicad la accetta ed eliminarla di nuovo. Uno script può stimare prima le aperture dai muri e pilastri di <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> e dal loro <code>zoneRel</code>, ma è una sua ipotesi, non la risposta di Archicad.",
+    "ja": "<a href=\"../archicad-addon/#CreateZones\">CreateZones</a>（<code>geometry.referencePosition</code>）でゾーンを配置し、Archicad が受け付けるかを確認してから削除します。スクリプトは <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> の壁と柱、およびその <code>zoneRel</code> から隙間を事前に推定できますが、それはスクリプト自身の推測であり、Archicad の答えではありません。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateZones\">CreateZones</a>（<code>geometry.referencePosition</code>）放置区域，看 Archicad 是否接受，然后再将其删除。脚本可以事先根据 <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 中的墙和柱及其 <code>zoneRel</code> 估计缺口，但那只是它自己的猜测，不是 Archicad 的答案。"
+  },
+  "evidence": "No function of the DevKit answers for a point: <code>ACAPI_Element_RoomReductions</code> (<code>ACAPI_Database.h</code>, AC30) and <code>ACAPI::ZoneBoundaryQuery</code>, which Tapir's GetZoneBoundaries uses, both start from a zone that exists.",
+  "issues": [
+    4386
+  ]
+}

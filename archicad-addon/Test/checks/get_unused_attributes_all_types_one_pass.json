@@ -1,0 +1,1234 @@
+{
+  "title": "GetUnusedAttributes collects all nine attribute types in one pass over the project: each attribute an element uses counts as used, and a call for one type gives the same count as the call for all",
+  "minTapir": "2.0.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "a layer",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          {
+            "name": "TapirCheck one pass layer",
+            "isHidden": false,
+            "isLocked": false
+          }
+        ]
+      },
+      "save": {
+        "layer": "attributeIds[0].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "layer created"
+        }
+      ]
+    },
+    {
+      "id": "two fills: one for a hatch, one for the building materials",
+      "command": "CreateFills",
+      "creates": false,
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "TapirCheck one pass fill",
+            "subType": "Vector",
+            "scaleWithPlan": true,
+            "useForWalls": true,
+            "useForDraft": true,
+            "useForCover": true,
+            "horizontalSpacing": 1.0,
+            "verticalSpacing": 1.0,
+            "angle": 0.0,
+            "lineItems": [
+              {
+                "frequency": 0.1,
+                "direction": 0.0,
+                "offsetLine": 0.0,
+                "offset": {
+                  "x": 0.0,
+                  "y": 0.0
+                }
+              }
+            ]
+          },
+          {
+            "name": "TapirCheck one pass base fill",
+            "subType": "Vector",
+            "scaleWithPlan": true,
+            "useForWalls": true,
+            "useForDraft": true,
+            "useForCover": true,
+            "horizontalSpacing": 1.0,
+            "verticalSpacing": 1.0,
+            "angle": 0.0,
+            "lineItems": [
+              {
+                "frequency": 0.2,
+                "direction": 0.0,
+                "offsetLine": 0.0,
+                "offset": {
+                  "x": 0.0,
+                  "y": 0.0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "fill": "attributeIds[0].attributeId.guid",
+        "fillBase": "attributeIds[1].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "fill created"
+        },
+        {
+          "path": "attributeIds[1].attributeId.guid",
+          "exists": true,
+          "name": "base fill created"
+        }
+      ]
+    },
+    {
+      "id": "two surfaces: one for a wall, one for the building materials",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "name": "TapirCheck one pass surface",
+            "materialType": "Matte",
+            "ambientReflection": 70,
+            "diffuseReflection": 80,
+            "specularReflection": 0,
+            "transparency": 0,
+            "surfaceColor": {
+              "red": 0.3,
+              "green": 0.6,
+              "blue": 0.2
+            }
+          },
+          {
+            "name": "TapirCheck one pass base surface",
+            "materialType": "Matte",
+            "ambientReflection": 70,
+            "diffuseReflection": 80,
+            "specularReflection": 0,
+            "transparency": 0,
+            "surfaceColor": {
+              "red": 0.3,
+              "green": 0.6,
+              "blue": 0.2
+            }
+          }
+        ]
+      },
+      "save": {
+        "surface": "attributeIds[0].attributeId.guid",
+        "surfaceBase": "attributeIds[1].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "surface created"
+        },
+        {
+          "path": "attributeIds[1].attributeId.guid",
+          "exists": true,
+          "name": "base surface created"
+        }
+      ]
+    },
+    {
+      "id": "two line types: one for a wall, one for the composite",
+      "command": "CreateLines",
+      "creates": false,
+      "params": {
+        "lineDataArray": [
+          {
+            "name": "TapirCheck one pass line type",
+            "scaleWithPlan": false,
+            "lineType": "Dashed",
+            "period": 4.5,
+            "dashItems": [
+              {
+                "dash": 3.0,
+                "gap": 1.5
+              }
+            ]
+          },
+          {
+            "name": "TapirCheck one pass base line type",
+            "scaleWithPlan": false,
+            "lineType": "Dashed",
+            "period": 4.5,
+            "dashItems": [
+              {
+                "dash": 3.0,
+                "gap": 1.5
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "line": "attributeIds[0].attributeId.guid",
+        "lineBase": "attributeIds[1].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "line type created"
+        },
+        {
+          "path": "attributeIds[1].attributeId.guid",
+          "exists": true,
+          "name": "base line type created"
+        }
+      ]
+    },
+    {
+      "id": "a zone category",
+      "command": "CreateZoneCategories",
+      "creates": false,
+      "params": {
+        "zoneCategoryDataArray": [
+          {
+            "name": "TapirCheck one pass zone category",
+            "categoryCode": "TCONEPASS",
+            "color": {
+              "red": 0.9,
+              "green": 0.8,
+              "blue": 0.4
+            }
+          }
+        ]
+      },
+      "save": {
+        "zoneCategory": "attributeIds[0].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "zone category created"
+        }
+      ]
+    },
+    {
+      "id": "index of the layer",
+      "command": "GetLayers",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          {
+            "attributeId": {
+              "guid": "${layer}"
+            }
+          }
+        ],
+        "fields": [
+          "isLocked"
+        ]
+      },
+      "save": {
+        "layerIndex": "layers[0].index"
+      }
+    },
+    {
+      "id": "index of the base fill",
+      "command": "GetFills",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          {
+            "attributeId": {
+              "guid": "${fillBase}"
+            }
+          }
+        ],
+        "fields": [
+          "subType"
+        ]
+      },
+      "save": {
+        "fillBaseIndex": "fills[0].index"
+      }
+    },
+    {
+      "id": "index of the base surface",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": {
+        "attributeIds": [
+          {
+            "attributeId": {
+              "guid": "${surfaceBase}"
+            }
+          }
+        ],
+        "fields": [
+          "materialType"
+        ]
+      },
+      "save": {
+        "surfaceBaseIndex": "surfaces[0].index"
+      }
+    },
+    {
+      "id": "two building materials: one for a wall, one for the composite and the profile",
+      "command": "CreateBuildingMaterials",
+      "creates": false,
+      "params": {
+        "buildingMaterialDataArray": [
+          {
+            "name": "TapirCheck one pass building material",
+            "cutFillIndex": "${fillBaseIndex}",
+            "cutFillPen": 1,
+            "cutFillBackgroundPen": 0,
+            "cutSurfaceIndex": "${surfaceBaseIndex}"
+          },
+          {
+            "name": "TapirCheck one pass base building material",
+            "cutFillIndex": "${fillBaseIndex}",
+            "cutFillPen": 1,
+            "cutFillBackgroundPen": 0,
+            "cutSurfaceIndex": "${surfaceBaseIndex}"
+          }
+        ]
+      },
+      "save": {
+        "bm": "attributeIds[0].attributeId.guid",
+        "bmBase": "attributeIds[1].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "building material created"
+        },
+        {
+          "path": "attributeIds[1].attributeId.guid",
+          "exists": true,
+          "name": "base building material created"
+        }
+      ]
+    },
+    {
+      "id": "a composite",
+      "command": "CreateComposites",
+      "creates": false,
+      "params": {
+        "compositeDataArray": [
+          {
+            "name": "TapirCheck one pass composite",
+            "useWith": [
+              "Slab"
+            ],
+            "skins": [
+              {
+                "type": "Core",
+                "buildingMaterialId": {
+                  "attributeId": {
+                    "guid": "${bmBase}"
+                  }
+                },
+                "framePen": 1,
+                "thickness": 0.2
+              }
+            ],
+            "separators": [
+              {
+                "lineTypeId": {
+                  "attributeId": {
+                    "guid": "${lineBase}"
+                  }
+                },
+                "linePen": 1
+              },
+              {
+                "lineTypeId": {
+                  "attributeId": {
+                    "guid": "${lineBase}"
+                  }
+                },
+                "linePen": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "composite": "attributeIds[0].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "composite created"
+        }
+      ]
+    },
+    {
+      "id": "a profile",
+      "command": "CreateProfiles",
+      "creates": false,
+      "params": {
+        "profileDataArray": [
+          {
+            "name": "TapirCheck one pass profile",
+            "wallType": false,
+            "beamType": true,
+            "coluType": true,
+            "handrailType": false,
+            "otherGDLObjectType": false,
+            "newSkins": [
+              {
+                "contours": [
+                  {
+                    "polygonCoordinates": [
+                      {
+                        "x": 0.0,
+                        "y": 0.0
+                      },
+                      {
+                        "x": 0.12,
+                        "y": 0.0
+                      },
+                      {
+                        "x": 0.12,
+                        "y": 0.24
+                      },
+                      {
+                        "x": 0.0,
+                        "y": 0.24
+                      }
+                    ]
+                  }
+                ],
+                "buildingMaterialId": {
+                  "attributeId": {
+                    "guid": "${bmBase}"
+                  }
+                },
+                "isCore": true,
+                "isFinish": false
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "profile": "attributeIds[0].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributeIds[0].attributeId.guid",
+          "exists": true,
+          "name": "profile created"
+        }
+      ]
+    },
+    {
+      "id": "all types, no element uses the new attributes",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {},
+      "save": {
+        "before_layer": "attributeTypes[0].usedCount",
+        "before_fill": "attributeTypes[1].usedCount",
+        "before_surface": "attributeTypes[2].usedCount",
+        "before_buildingMaterial": "attributeTypes[3].usedCount",
+        "before_composite": "attributeTypes[4].usedCount",
+        "before_profile": "attributeTypes[5].usedCount",
+        "before_lineType": "attributeTypes[6].usedCount",
+        "before_penTable": "attributeTypes[7].usedCount",
+        "before_zoneCategory": "attributeTypes[8].usedCount"
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 9,
+          "name": "all nine types"
+        },
+        {
+          "path": "attributeTypes[0].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass layer",
+          "name": "the layer is unused"
+        },
+        {
+          "path": "attributeTypes[1].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass fill",
+          "name": "the fill is unused"
+        },
+        {
+          "path": "attributeTypes[2].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass surface",
+          "name": "the surface is unused"
+        },
+        {
+          "path": "attributeTypes[3].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass building material",
+          "name": "the building material is unused"
+        },
+        {
+          "path": "attributeTypes[4].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass composite",
+          "name": "the composite is unused"
+        },
+        {
+          "path": "attributeTypes[5].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass profile",
+          "name": "the profile is unused"
+        },
+        {
+          "path": "attributeTypes[6].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass line type",
+          "name": "the line type is unused"
+        },
+        {
+          "path": "attributeTypes[8].unusedAttributes[*].name",
+          "contains": "TapirCheck one pass zone category",
+          "name": "the zone category is unused"
+        }
+      ]
+    },
+    {
+      "id": "a wall with the layer, building material, surface and line type",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 960,
+              "y": -960
+            },
+            "endCoordinate": {
+              "x": 964,
+              "y": -960
+            },
+            "height": 2.5,
+            "thickness": 0.2,
+            "floorIndex": 0,
+            "layerIndex": "${layerIndex}",
+            "buildingMaterialId": {
+              "guid": "${bm}"
+            },
+            "referenceMaterial": {
+              "overridden": true,
+              "attributeId": {
+                "guid": "${surface}"
+              }
+            },
+            "contourLineTypeId": {
+              "guid": "${line}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "wall created"
+        }
+      ]
+    },
+    {
+      "id": "a slab with the composite",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0.0,
+            "polygonCoordinates": [
+              {
+                "x": 960,
+                "y": -970
+              },
+              {
+                "x": 964,
+                "y": -970
+              },
+              {
+                "x": 964,
+                "y": -966
+              },
+              {
+                "x": 960,
+                "y": -966
+              }
+            ],
+            "compositeId": {
+              "guid": "${composite}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "slab created"
+        }
+      ]
+    },
+    {
+      "id": "a hatch with the fill",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "coordinates": [
+              {
+                "x": 970,
+                "y": -970
+              },
+              {
+                "x": 974,
+                "y": -970
+              },
+              {
+                "x": 974,
+                "y": -966
+              },
+              {
+                "x": 970,
+                "y": -966
+              }
+            ],
+            "fillId": {
+              "guid": "${fill}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "hatch created"
+        }
+      ]
+    },
+    {
+      "id": "a zone with the zone category",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "TapirCheck one pass",
+            "numberStr": "1",
+            "floorIndex": 0,
+            "categoryAttributeId": {
+              "guid": "${zoneCategory}"
+            },
+            "geometry": {
+              "polygonCoordinates": [
+                {
+                  "x": 980,
+                  "y": -970
+                },
+                {
+                  "x": 984,
+                  "y": -970
+                },
+                {
+                  "x": 984,
+                  "y": -966
+                },
+                {
+                  "x": 980,
+                  "y": -966
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "zone created"
+        }
+      ]
+    },
+    {
+      "id": "a column",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": {
+              "x": 990,
+              "y": -970,
+              "z": 0.0
+            },
+            "floorIndex": 0,
+            "height": 3.0,
+            "axisRotationAngle": 0.0,
+            "circleBased": false,
+            "isWidthAndHeightLinked": false,
+            "width": 0.3,
+            "depth": 0.3,
+            "buildingMaterialId": {
+              "guid": "${bmBase}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "column": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "column created"
+        }
+      ]
+    },
+    {
+      "id": "the column uses the profile",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": {
+        "columnsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${column}"
+            },
+            "profileId": {
+              "guid": "${profile}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "profile set"
+        }
+      ]
+    },
+    {
+      "id": "all types in one call, each new attribute used by one element",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {},
+      "save": {
+        "after_layer": "attributeTypes[0].usedCount",
+        "after_fill": "attributeTypes[1].usedCount",
+        "after_surface": "attributeTypes[2].usedCount",
+        "after_buildingMaterial": "attributeTypes[3].usedCount",
+        "after_composite": "attributeTypes[4].usedCount",
+        "after_profile": "attributeTypes[5].usedCount",
+        "after_lineType": "attributeTypes[6].usedCount",
+        "after_penTable": "attributeTypes[7].usedCount",
+        "after_zoneCategory": "attributeTypes[8].usedCount"
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 9,
+          "name": "all nine types"
+        },
+        {
+          "path": "warnings",
+          "exists": false,
+          "name": "everything was checked"
+        },
+        {
+          "expr": "${after_layer} - ${before_layer}",
+          "eq": 1,
+          "name": "the layer counts as used"
+        },
+        {
+          "expr": "${after_fill} - ${before_fill}",
+          "eq": 1,
+          "name": "the fill counts as used"
+        },
+        {
+          "expr": "${after_surface} - ${before_surface}",
+          "eq": 1,
+          "name": "the surface counts as used"
+        },
+        {
+          "expr": "${after_buildingMaterial} - ${before_buildingMaterial}",
+          "eq": 1,
+          "name": "the building material counts as used"
+        },
+        {
+          "expr": "${after_composite} - ${before_composite}",
+          "eq": 1,
+          "name": "the composite counts as used"
+        },
+        {
+          "expr": "${after_profile} - ${before_profile}",
+          "eq": 1,
+          "name": "the profile counts as used"
+        },
+        {
+          "expr": "${after_lineType} - ${before_lineType}",
+          "eq": 1,
+          "name": "the line type counts as used"
+        },
+        {
+          "expr": "${after_zoneCategory} - ${before_zoneCategory}",
+          "eq": 1,
+          "name": "the zone category counts as used"
+        },
+        {
+          "expr": "${after_penTable} - ${before_penTable}",
+          "eq": 0,
+          "name": "the pen tables in use stay"
+        }
+      ]
+    },
+    {
+      "id": "only layer",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "layer"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "layer",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_layer}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only fill",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "fill"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "fill",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_fill}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only surface",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "surface"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "surface",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_surface}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only buildingMaterial",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "buildingMaterial"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "buildingMaterial",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_buildingMaterial}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only composite",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "composite"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "composite",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_composite}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only profile",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "profile"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "profile",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_profile}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only lineType",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "lineType"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "lineType",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_lineType}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only penTable",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "penTable"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "penTable",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_penTable}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    },
+    {
+      "id": "only zoneCategory",
+      "command": "GetUnusedAttributes",
+      "creates": false,
+      "params": {
+        "types": [
+          "zoneCategory"
+        ]
+      },
+      "expect": [
+        {
+          "path": "attributeTypes",
+          "len": 1,
+          "name": "one type"
+        },
+        {
+          "path": "attributeTypes[0].type",
+          "eq": "zoneCategory",
+          "name": "the type"
+        },
+        {
+          "path": "attributeTypes[0].usedCount",
+          "eq": "${after_zoneCategory}",
+          "name": "as many in use as in the call for all types"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Composite",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${composite}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Profile",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${profile}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "BuildingMaterial",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${bm}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "BuildingMaterial",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${bmBase}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Surface",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${surface}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Surface",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${surfaceBase}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Fill",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${fill}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Fill",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${fillBase}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Line",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${line}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Line",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${lineBase}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "ZoneCategory",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${zoneCategory}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          {
+            "attributeType": "Layer",
+            "attributeId": {
+              "attributeId": {
+                "guid": "${layer}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

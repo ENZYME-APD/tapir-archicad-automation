@@ -96,14 +96,13 @@
     "GetTextureCoordinates",
     "GetSurfaceTypesOfElements",
     "Get3DModelCounts",
+    "Get3DModelBodiesOfElements",
     "DeleteUserDataOfElements",
     "GetSurfaceQuantitiesOfElements",
     "GetSubelementsOfHierarchicalElements",
     "GetRailingSegmentPatterns",
     "GetHierarchicalElementOwners",
-    "GetElementFieldDefinitions",
-    "GetElementFields",
-    "SetElementFields"
+    "GetElementFieldDefinitions"
    ]
   },
   {
@@ -111,6 +110,8 @@
    "json": "https://archicad-api.com/commands/element-6.json",
    "markdown": "https://archicad-api.com/commands/element-6.md",
    "commands": [
+    "GetElementFields",
+    "SetElementFields",
     "GetFieldsOfElementDefaults",
     "SetFieldsOfElementDefaults",
     "EditHierarchicalElement",
@@ -129,10 +130,7 @@
     "GetZoneReductions",
     "GetPropertyObjectsOfElements",
     "GetDescriptorsOfElements",
-    "GetLinkedPropertyObjectsOfElements",
-    "SetLinkedPropertyObjectsOfElements",
-    "UpdateZones",
-    "SetZoneLabelingSettings"
+    "GetLinkedPropertyObjectsOfElements"
    ]
   },
   {
@@ -140,6 +138,9 @@
    "json": "https://archicad-api.com/commands/element-7.json",
    "markdown": "https://archicad-api.com/commands/element-7.md",
    "commands": [
+    "SetLinkedPropertyObjectsOfElements",
+    "UpdateZones",
+    "SetZoneLabelingSettings",
     "GetZoneLabelingSettings",
     "GetCollisions",
     "HighlightElements",
@@ -159,10 +160,7 @@
     "LockElements",
     "UnlockElements",
     "RefreshElements",
-    "GetGDLParametersOfElements",
-    "SetGDLParametersOfElements",
-    "GetMarkerParametersOfElements",
-    "SetMarkerParametersOfElements"
+    "GetGDLParametersOfElements"
    ]
   },
   {
@@ -170,18 +168,21 @@
    "json": "https://archicad-api.com/commands/element-8.json",
    "markdown": "https://archicad-api.com/commands/element-8.md",
    "commands": [
+    "SetGDLParametersOfElements",
+    "GetMarkerParametersOfElements",
+    "SetMarkerParametersOfElements",
     "GetURLReferencesOfElements",
     "SetURLReferencesOfElements",
     "ChangeLibraryPartOfElements",
+    "GetStairSymbolParametersOfDefaults",
+    "SetStairSymbolParametersOfDefaults",
     "GetZoneStampOfDefaults",
     "SetZoneStampOfDefaults",
     "GetCalculatedParametersOfCurtainWallSubElements",
     "GetHotspotsOfElements",
     "SetMarkerLibraryPartOfElements",
     "RunParameterScriptOfElements",
-    "CreateColumns",
-    "CreateWalls",
-    "CreateBeams"
+    "CreateColumns"
    ]
   },
   {
@@ -189,15 +190,24 @@
    "json": "https://archicad-api.com/commands/element-9.json",
    "markdown": "https://archicad-api.com/commands/element-9.md",
    "commands": [
-    "CreateStairs",
-    "SolveStairBaseline",
-    "CreateSlabs"
+    "CreateWalls",
+    "CreateBeams"
    ]
   },
   {
    "part": 10,
    "json": "https://archicad-api.com/commands/element-10.json",
    "markdown": "https://archicad-api.com/commands/element-10.md",
+   "commands": [
+    "CreateStairs",
+    "SolveStairBaseline",
+    "CreateSlabs"
+   ]
+  },
+  {
+   "part": 11,
+   "json": "https://archicad-api.com/commands/element-11.json",
+   "markdown": "https://archicad-api.com/commands/element-11.md",
    "commands": [
     "CreateWindows",
     "CreateDoors",
@@ -215,9 +225,9 @@
    ]
   },
   {
-   "part": 11,
-   "json": "https://archicad-api.com/commands/element-11.json",
-   "markdown": "https://archicad-api.com/commands/element-11.md",
+   "part": 12,
+   "json": "https://archicad-api.com/commands/element-12.json",
+   "markdown": "https://archicad-api.com/commands/element-12.md",
    "commands": [
     "CreateRoofs",
     "CreateShells",
@@ -229,9 +239,9 @@
    ]
   },
   {
-   "part": 12,
-   "json": "https://archicad-api.com/commands/element-12.json",
-   "markdown": "https://archicad-api.com/commands/element-12.md",
+   "part": 13,
+   "json": "https://archicad-api.com/commands/element-13.json",
+   "markdown": "https://archicad-api.com/commands/element-13.md",
    "commands": [
     "CreateAssociativeDimensions",
     "CreateAssociativeDimensionsOnSection",
@@ -242,9 +252,9 @@
    ]
   },
   {
-   "part": 13,
-   "json": "https://archicad-api.com/commands/element-13.json",
-   "markdown": "https://archicad-api.com/commands/element-13.md",
+   "part": 14,
+   "json": "https://archicad-api.com/commands/element-14.json",
+   "markdown": "https://archicad-api.com/commands/element-14.md",
    "commands": [
     "CreateZones",
     "CreatePolylines",
@@ -260,9 +270,9 @@
    ]
   },
   {
-   "part": 14,
-   "json": "https://archicad-api.com/commands/element-14.json",
-   "markdown": "https://archicad-api.com/commands/element-14.md",
+   "part": 15,
+   "json": "https://archicad-api.com/commands/element-15.json",
+   "markdown": "https://archicad-api.com/commands/element-15.md",
    "commands": [
     "CreateObjects",
     "CreateLamps",
@@ -276,9 +286,9 @@
    ]
   },
   {
-   "part": 15,
-   "json": "https://archicad-api.com/commands/element-15.json",
-   "markdown": "https://archicad-api.com/commands/element-15.md",
+   "part": 16,
+   "json": "https://archicad-api.com/commands/element-16.json",
+   "markdown": "https://archicad-api.com/commands/element-16.md",
    "commands": [
     "CreateAngleDimensions",
     "CreateRadialDimensions",
@@ -289,9 +299,9 @@
    ]
   },
   {
-   "part": 16,
-   "json": "https://archicad-api.com/commands/element-16.json",
-   "markdown": "https://archicad-api.com/commands/element-16.md",
+   "part": 17,
+   "json": "https://archicad-api.com/commands/element-17.json",
+   "markdown": "https://archicad-api.com/commands/element-17.md",
    "commands": [
     "ModifyBeams",
     "ModifySlabs",
@@ -302,9 +312,9 @@
    ]
   },
   {
-   "part": 17,
-   "json": "https://archicad-api.com/commands/element-17.json",
-   "markdown": "https://archicad-api.com/commands/element-17.md",
+   "part": 18,
+   "json": "https://archicad-api.com/commands/element-18.json",
+   "markdown": "https://archicad-api.com/commands/element-18.md",
    "commands": [
     "ModifyMorphs",
     "ModifyRoofs",
@@ -313,9 +323,9 @@
    ]
   },
   {
-   "part": 18,
-   "json": "https://archicad-api.com/commands/element-18.json",
-   "markdown": "https://archicad-api.com/commands/element-18.md",
+   "part": 19,
+   "json": "https://archicad-api.com/commands/element-19.json",
+   "markdown": "https://archicad-api.com/commands/element-19.md",
    "commands": [
     "ModifyRailings",
     "ModifyObjects",
@@ -325,9 +335,9 @@
    ]
   },
   {
-   "part": 19,
-   "json": "https://archicad-api.com/commands/element-19.json",
-   "markdown": "https://archicad-api.com/commands/element-19.md",
+   "part": 20,
+   "json": "https://archicad-api.com/commands/element-20.json",
+   "markdown": "https://archicad-api.com/commands/element-20.md",
    "commands": [
     "ModifyLabels",
     "ModifyCurtainWalls",
@@ -337,23 +347,23 @@
    ]
   },
   {
-   "part": 20,
-   "json": "https://archicad-api.com/commands/element-20.json",
-   "markdown": "https://archicad-api.com/commands/element-20.md",
-   "commands": [
-    "ModifyStairs",
-    "RecreateCurtainWalls",
-    "RecreateRailings",
-    "RecreateStairs",
-    "RecreateWindows",
-    "RecreateDoors"
-   ]
-  },
-  {
    "part": 21,
    "json": "https://archicad-api.com/commands/element-21.json",
    "markdown": "https://archicad-api.com/commands/element-21.md",
    "commands": [
+    "ModifyStairs",
+    "RecreateCurtainWalls",
+    "RecreateRailings",
+    "RecreateStairs"
+   ]
+  },
+  {
+   "part": 22,
+   "json": "https://archicad-api.com/commands/element-22.json",
+   "markdown": "https://archicad-api.com/commands/element-22.md",
+   "commands": [
+    "RecreateWindows",
+    "RecreateDoors",
     "RecreateSkylights",
     "RecreateZones",
     "RecreateAngleDimensions",
@@ -364,18 +374,22 @@
     "GetRoomImage",
     "GetModelExtent",
     "SetElementNotificationClient",
-    "RemoveElementNotificationClient",
-    "RegularizePolygons",
-    "RegularizePolylines",
-    "GetSplineMaxDistances"
+    "RemoveElementNotificationClient"
    ]
   },
   {
-   "part": 22,
-   "json": "https://archicad-api.com/commands/element-22.json",
-   "markdown": "https://archicad-api.com/commands/element-22.md",
+   "part": 23,
+   "json": "https://archicad-api.com/commands/element-23.json",
+   "markdown": "https://archicad-api.com/commands/element-23.md",
    "commands": [
-    "GetProfileValuesOfElements"
+    "RegularizePolygons",
+    "RegularizePolylines",
+    "GetSplineMaxDistances",
+    "GetProfileValuesOfElements",
+    "GetRenovationStatusOfElements",
+    "SetRenovationStatusOfElements",
+    "CreateWallEnds",
+    "SetProfileValuesOfElements"
    ]
   }
  ],
@@ -696,6 +710,13 @@
    "part": 5
   },
   {
+   "name": "Get3DModelBodiesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces.",
+   "part": 5
+  },
+  {
    "name": "DeleteUserDataOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
@@ -742,14 +763,14 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones.",
-   "part": 5
+   "part": 6
   },
   {
    "name": "SetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command.",
-   "part": 5
+   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command.",
+   "part": 6
   },
   {
    "name": "GetFieldsOfElementDefaults",
@@ -889,21 +910,21 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Sets how property objects (the library parts of the old listing system) are linked to the given elements, or to the element defaults of the given element types: whether the property objects matching their criteria are linked, and which one is assigned individually (0 removes the individual assignment).",
-   "part": 6
+   "part": 7
   },
   {
    "name": "UpdateZones",
    "group": "Element Commands",
    "version": "1.5.4",
    "description": "Updates Zones (recalculates their geometry, updates their Zone Stamps and the connected elements): the selected Zones, every Zone when nothing is selected, or the Zones given in zones.",
-   "part": 6
+   "part": 7
   },
   {
    "name": "SetZoneLabelingSettings",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Turns the automatic labeling of Zones on or off and selects the Label Favorite it places.",
-   "part": 6
+   "part": 7
   },
   {
    "name": "GetZoneLabelingSettings",
@@ -1050,21 +1071,21 @@
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Sets the given GDL parameters of the given elements.",
-   "part": 7
+   "part": 8
   },
   {
    "name": "GetMarkerParametersOfElements",
    "group": "Element Commands",
    "version": "1.7.1",
    "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements.",
-   "part": 7
+   "part": 8
   },
   {
    "name": "SetMarkerParametersOfElements",
    "group": "Element Commands",
    "version": "1.7.1",
    "description": "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker).",
-   "part": 7
+   "part": 8
   },
   {
    "name": "GetURLReferencesOfElements",
@@ -1085,6 +1106,20 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Changes the library part of the given Object, Lamp, Window, Door, Skylight, Zone and symbol Label elements to another library part of the same type (Wall End parts for wall ends), given by name, index or guid, e.g. to replace missing library parts with ones from the loaded libraries.",
+   "part": 8
+  },
+  {
+   "name": "GetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog.",
+   "part": 8
+  },
+  {
+   "name": "SetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs).",
    "part": 8
   },
   {
@@ -1119,7 +1154,7 @@
    "name": "SetMarkerLibraryPartOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted.",
+   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex), given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the marker's present library part, is accepted.",
    "part": 8
   },
   {
@@ -1141,686 +1176,714 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Wall elements based on the given parameters.",
-   "part": 8
+   "part": 9
   },
   {
    "name": "CreateBeams",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Beam elements based on the given parameters.",
-   "part": 8
+   "part": 9
   },
   {
    "name": "CreateStairs",
    "group": "Element Commands",
    "version": "1.5.0",
    "description": "Creates Stair elements based on the given baseline and parameters, optionally with the segment type of each baseline edge and the turn at each baseline point (landings and winders), and with curved baseline edges (baseLineArcs) for curved and spiral stairs.",
-   "part": 9
+   "part": 10
   },
   {
    "name": "SolveStairBaseline",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Runs the Archicad stair solver on the given Stair baselines (straight or with curved edges) and parameters without creating any element.",
-   "part": 9
+   "part": 10
   },
   {
    "name": "CreateSlabs",
    "group": "Element Commands",
    "version": "1.0.3",
    "description": "Creates Slab elements based on the given parameters.",
-   "part": 9
+   "part": 10
   },
   {
    "name": "CreateWindows",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Window elements in host walls based on the given parameters.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "CreateDoors",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Door elements in host walls based on the given parameters.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "CreateOpenings",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Opening elements in the given host elements.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "GetOpeningDefault",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Returns the settings of the Opening tool defaults: the extrusion parameters (as GetOpeningDetails returns them) and the floor plan parameters (as GetOpeningFloorPlanParameters returns them).",
-   "part": 10
+   "part": 11
   },
   {
    "name": "SetOpeningDefault",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Changes the settings of the Opening tool defaults, with the names GetOpeningDefault returns.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "PlaceOpenings",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Places openings with the Opening tool settings at points of their parent elements.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "GetOpeningFloorPlanParameters",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Returns the floor plan parameters of Opening elements: the floor plan display mode, the divided opening mode, the open edge style, the reference axis, the cut surface and outline lines, the cover fills and the cut and uncut symbols.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "SetOpeningFloorPlanParameters",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Changes the floor plan parameters of Opening elements returned by GetOpeningFloorPlanParameters, and sets or removes their cut and uncut symbols.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "GetOpeningSymbolParameters",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Returns the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of GetGDLParametersOfElements.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "SetOpeningSymbolParameters",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Changes the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of SetGDLParametersOfElements.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "GetOpeningDetails",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Returns the details of Opening elements: whether they exist, the parent element, the cut and connected elements, the geometry (anchor point, extrusion direction, axes, polygon) and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides).",
-   "part": 10
+   "part": 11
   },
   {
    "name": "SetOpeningDetails",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Changes the details of Opening elements: the parent element, the cut elements, the polygon, a transformation of the geometry and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides) returned by GetOpeningDetails.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "CreateMorphs",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Morph elements from simple box definitions or arbitrary bodies.",
-   "part": 10
+   "part": 11
   },
   {
    "name": "CreateRoofs",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Roof elements based on footprint, level and roof profile data.",
-   "part": 11
+   "part": 12
   },
   {
    "name": "CreateShells",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Creates extruded, revolved and ruled Shell elements from profile polylines, with thickness, structure, an optional clipping contour and holes.",
-   "part": 11
+   "part": 12
   },
   {
    "name": "CreateSkylights",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Creates Skylight elements with a roof or shell owner and a floor plan anchor position.",
-   "part": 11
+   "part": 12
   },
   {
    "name": "ModifySkylights",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Skylight elements: anchor position and anchor point, fix mode, width, height, azimuth and elevation angles, mirroring, floor plan display option, pens, line types, section fill and pens, surface and the use-the-library-part's-settings flags - the same settings CreateSkylights takes and GetDetailsOfElements returns.",
-   "part": 11
+   "part": 12
   },
   {
    "name": "CreateRailings",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Creates Railing elements along a reference polyline.",
-   "part": 11
+   "part": 12
   },
   {
    "name": "CreateRailingsFromPolyline",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Creates Railing elements along a 3D reference polyline: each node has its own elevation and segments can be arcs.",
-   "part": 11
+   "part": 12
   },
   {
    "name": "CreateCurtainWalls",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern.",
-   "part": 11
+   "description": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern.",
+   "part": 12
   },
   {
    "name": "CreateAssociativeDimensions",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance).",
-   "part": 12
+   "part": 13
   },
   {
    "name": "CreateAssociativeDimensionsOnSection",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks.",
-   "part": 12
+   "part": 13
   },
   {
    "name": "CreateWallThicknessDimensions",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates associative wall thickness dimensions for the given walls.",
-   "part": 12
+   "part": 13
   },
   {
    "name": "ModifyAssociativeDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands.",
-   "part": 12
+   "part": 13
   },
   {
    "name": "GetDimensionData",
    "group": "Element Commands",
    "version": "1.5.0",
    "description": "Gets the data of existing dimension chains: the line pen, the marker type, pen and size, the text placement method and the default witness line, and per witness point the coordinates, measured value, witness line, the text height, pen, frame, font and style, and the text content (measured value or custom text), superscript and whether the text was moved by hand.",
-   "part": 12
+   "part": 13
   },
   {
    "name": "GetOpeningTransformations",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Gets the placement of Opening elements, Windows, Doors and Skylights without changing them: a global-to-local transformation matrix, its inverse, and the origin and axes in world coordinates derived from the inverse.",
-   "part": 12
+   "part": 13
   },
   {
    "name": "CreateZones",
    "group": "Element Commands",
    "version": "1.1.8",
    "description": "Creates Zone elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreatePolylines",
    "group": "Element Commands",
    "version": "1.1.5",
    "description": "Creates Polyline elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "ModifyPolylines",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Changes existing Polyline elements with the keys CreatePolylines takes and GetDetailsOfElements returns: the pen, the line type, zone boundary (roomSeparator), the dash mode (drawSegmentMode), the arrowheads at both ends, and the polygon (coordinates with its arcs, replaced as a whole; the polyline keeps its GUID).",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateLineElements",
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Line elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateArcs",
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Arc elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateCircles",
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Circle elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateHotspots",
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Hotspot elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreatePictures",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Creates Picture elements from PNG, JPEG, GIF, TIFF or BMP images, given as a file path or as base64 text, at an exact size in model units: give the width, the height or both (one of them keeps the image's proportions).",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateHatches",
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Hatch elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "ModifyHatches",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Changes existing Hatch (Fill) elements with the keys CreateHatches takes and GetDetailsOfElements returns: the contour pen and line type, the fill pen and background pen or their RGB colors, the fill or building material, the fill category, the fill orientation, the area text and the percentage subtracted from the zone area, and the polygon (coordinates with its arcs and holes, replaced as a whole; the hatch keeps its GUID).",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateSplines",
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Spline elements based on the given parameters.",
-   "part": 13
+   "part": 14
   },
   {
    "name": "CreateObjects",
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Creates Object elements based on the given parameters.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "CreateLamps",
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Creates Lamp elements based on the given parameters.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "GetGridElementDefaults",
    "group": "Element Commands",
    "version": "1.7.2",
    "description": "Returns the Grid Tool defaults: library part, size and GDL parameters of a new grid element.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "GetGridElements",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters.",
-   "part": 14
+   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters.",
+   "part": 15
   },
   {
    "name": "CreateGridElements",
    "group": "Element Commands",
    "version": "1.7.2",
    "description": "Creates grid elements, the elements the Grid Tool places, from begin and end coordinates, with optional story, layer and GDL parameters.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "CreateMeshes",
    "group": "Element Commands",
    "version": "1.2.0",
    "description": "Creates Mesh elements based on the given parameters.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "CreateLabels",
    "group": "Element Commands",
    "version": "1.2.5",
    "description": "Creates Label elements based on the given parameters, optionally on a given layer.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "CreateTexts",
    "group": "Element Commands",
    "version": "1.5.0",
    "description": "Creates standalone Text elements based on the given parameters.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "CreateLevelDimensions",
    "group": "Element Commands",
    "version": "1.7.2",
    "description": "Creates Level Dimension elements (the Level Dimension tool) based on the given parameters.",
-   "part": 14
+   "part": 15
   },
   {
    "name": "CreateAngleDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between two lines, each given by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite.",
-   "part": 15
+   "part": 16
   },
   {
    "name": "CreateRadialDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and the text box of the dimension text (DimensionNote).",
-   "part": 15
+   "part": 16
   },
   {
    "name": "ModifyRadialDimensions",
    "group": "Element Commands",
    "version": "2.0.2",
    "description": "Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the R of R 7.55) and the text box of the dimension text (DimensionNote).",
-   "part": 15
+   "part": 16
   },
   {
    "name": "ModifyAngleDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text position and direction, the witness line form and value, the marker (DimensionMarker) and the text box of the dimension text with the style of its leader line (DimensionNote).",
-   "part": 15
+   "part": 16
   },
   {
    "name": "ModifyLevelDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).",
-   "part": 15
+   "part": 16
   },
   {
    "name": "ModifyWalls",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Wall elements based on the given parameters.",
-   "part": 15
+   "part": 16
   },
   {
    "name": "ModifyBeams",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Beam elements based on the given parameters.",
-   "part": 16
+   "part": 17
   },
   {
    "name": "ModifySlabs",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Slab elements based on the given parameters.",
-   "part": 16
+   "part": 17
   },
   {
    "name": "ModifyColumns",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Column elements based on the given parameters.",
-   "part": 16
+   "part": 17
   },
   {
    "name": "ModifyWindows",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Window elements based on the given parameters: size, position, sill anchor (verticalLink), sub-floor thickness, reveal and its anchor, surface, plane in slanted walls, fix point and floor plan and section settings.",
-   "part": 16
+   "part": 17
   },
   {
    "name": "ModifyDoors",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Door elements based on the given parameters: size, position, sill anchor (verticalLink), sub-floor thickness, reveal and its anchor, surface, plane in slanted walls, fix point and floor plan and section settings.",
-   "part": 16
+   "part": 17
   },
   {
    "name": "ModifyOpenings",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Opening elements: the width, the height and the base point CreateOpenings takes.",
-   "part": 16
+   "part": 17
   },
   {
    "name": "ModifyMorphs",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Morph elements based on the given parameters.",
-   "part": 17
+   "part": 18
   },
   {
    "name": "ModifyRoofs",
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies single-plane and multi-plane Roof elements based on the given parameters.",
-   "part": 17
+   "part": 18
   },
   {
    "name": "ModifyShells",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
-   "part": 17
+   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
+   "part": 18
   },
   {
    "name": "ModifyMeshes",
    "group": "Element Commands",
    "version": "1.5.4",
    "description": "Modifies the attributes of Mesh elements based on the given parameters.",
-   "part": 17
+   "part": 18
   },
   {
    "name": "ModifyRailings",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Railing elements in place: the height of all their segments, the bottom offset, the home story, the story visibility (visibility, isAutoOnStoryVisibility; Archicad 29 does not let the automatic story visibility be turned off), the pens of the reference line and the contour, and single segments (height, lateral offset) and nodes (post offset, elevation, whether the pattern continues across the node) by their index in the segments and nodes GetDetailsOfElements returns, and the top rail (visible), rails (visible, relative, horizontal offset, height) and handrails (visible, doubleHandrail, horizontal offset, height) of a segment by their index among that segment's rails and handrails, the pattern of a segment (segments[].pattern: the models of its inner posts, panels and baluster sets, with the panel's library part as a symbolId already used by a railing panel of the project, and its distribution, which the inner posts, panels and baluster sets the railing has then follow) and the post model of a node (nodes[].post: vertical position).",
-   "part": 18
+   "part": 19
   },
   {
    "name": "ModifyObjects",
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Modifies Object elements based on the given parameters.",
-   "part": 18
+   "part": 19
   },
   {
    "name": "ModifyLamps",
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Modifies Lamp elements based on the given parameters.",
-   "part": 18
+   "part": 19
   },
   {
    "name": "ModifyTexts",
    "group": "Element Commands",
    "version": "1.5.9",
    "description": "Modifies standalone Text elements based on the given parameters.",
-   "part": 18
+   "part": 19
   },
   {
    "name": "ModifyPictures",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Modifies Picture elements: moves them to a new position, resizes them to a width and height in model units (one of them keeps the picture's proportions), changes the anchor point, the angle, mirrored, transparent and the name.",
-   "part": 18
+   "part": 19
   },
   {
    "name": "ModifyLabels",
    "group": "Element Commands",
    "version": "1.5.9",
    "description": "Modifies Label elements based on the given parameters: the text and its style, the symbol label's style, the leader line, and the leader line's coordinates, which move or re-point the label.",
-   "part": 19
+   "part": 20
   },
   {
    "name": "ModifyCurtainWalls",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
-   "part": 19
+   "part": 20
   },
   {
    "name": "ModifyCurtainWallFrames",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "EXPERIMENTAL.",
-   "part": 19
+   "part": 20
   },
   {
    "name": "ModifyCurtainWallPanels",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type).",
-   "part": 19
+   "part": 20
   },
   {
    "name": "ModifyCurtainWallClasses",
    "group": "Element Commands",
    "version": "2.2.0",
-   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of a panel class.",
-   "part": 19
+   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel, and its panel type (Archicad 30 keeps no Generic class, so that is refused: its plain panel is a library part too).",
+   "part": 20
   },
   {
    "name": "ModifyStairs",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Stair elements in place, keeping their baseline and position: the flight width, total height, number of steps, riser height and going with their locks, the top link to a story with its offset, the Rules and Standards (each limit and whether it is applied), the headroom (generation method, height and left and right offset; read back, and one Archicad did not apply is reported as an error), the finish and structure visibility, the extra top and bottom treads, the walking line position and offset, the step numbering, the walking direction (the walking line and the direction are read back, and one Archicad did not apply is reported as an error), the uniform finish, monolith and draining settings, and for the flights and the landings the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) and the structure of each side (presence, type, underside shape and thickness, the monolith data of a Monolith structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line types and drainings, and the stringer data of a Side structure: width, height above tread and how it is measured; the monolith and stringer data are read back, and one Archicad did not apply is reported as an error), and the floor plan display: whether it is Custom or by the Model View Options, and for the floor plan and the reflected ceiling plan separately the stories the stair is shown on and whether its walking line, numbering, up/down text, description and structure are shown, the symbol on each story (above, top, middle, bottom and below the relevant stories), the break line (angle, gap and position) and the line type, pen and symbol fill overrides, and the line types, pens and fills of the structure symbols per structure type and view (structureSymbols) and of the monolithic structure per view and visible or hidden part (monolithStructureSymbols), and which structures, fills and monolithic parts are shown on each range of the relevant stories, per view (structureVisibilityOnStories); these are read back, and one Archicad did not apply is reported as an error.",
-   "part": 20
+   "part": 21
   },
   {
    "name": "RecreateCurtainWalls",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29).",
-   "part": 20
+   "part": 21
   },
   {
    "name": "RecreateRailings",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing.",
-   "part": 20
+   "part": 21
   },
   {
    "name": "RecreateStairs",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Stair elements on a new baseline (with its landings, winders and curved edges, as CreateStairs takes it), because the Archicad API cannot change the baseline of an existing stair.",
-   "part": 20
+   "part": 21
   },
   {
    "name": "RecreateWindows",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a window into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "part": 20
+   "part": 22
   },
   {
    "name": "RecreateDoors",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "part": 20
+   "part": 22
   },
   {
    "name": "RecreateSkylights",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Skylight elements on another roof or shell (ownerId, optionally at a new anchorPosition on it), because Archicad does not move a skylight onto another roof or shell through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "part": 21
+   "part": 22
   },
   {
    "name": "RecreateZones",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates automatic Zone elements as manual zones (makeManual), because Archicad does not turn an automatic zone into a manual one through ACAPI_Element_Change (seen in Archicad 29).",
-   "part": 21
+   "part": 22
   },
   {
    "name": "RecreateAngleDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Angle Dimension elements on new lines with a new arc position (firstLine, secondLine and arcPosition, as CreateAngleDimensions takes them), because Archicad does not move the lines or the arc of an angle dimension through ACAPI_Element_Change (seen in Archicad 29).",
-   "part": 21
+   "part": 22
   },
   {
    "name": "ChangeTextContent",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Replaces a range of the content of Text elements and text Labels, keeping the styles of the runs and the autotexts in the rest of the content.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "ModifyZones",
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor thickness, letter size (roomLSize, in millimetres), home story link (linkToSettings.homeStoryDifference), contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "MeasureTexts",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Measures texts before placing them: the length of every line for a given font, style and height, on paper in millimetres or in the model at the current drawing scale, and the font's capital size factor.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "GetElementPreviewImage",
    "group": "Element Commands",
    "version": "1.2.7",
    "description": "Returns the preview image of the given element.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "GetRoomImage",
    "group": "Element Commands",
    "version": "1.2.7",
    "description": "Returns the room image of the given zone.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "GetModelExtent",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "SetElementNotificationClient",
    "group": "Element Commands",
    "version": "1.2.8",
    "description": "Sets up a new notification client to receive element events.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "RemoveElementNotificationClient",
    "group": "Element Commands",
    "version": "1.2.8",
    "description": "Removes an element notification client.",
-   "part": 21
+   "part": 22
   },
   {
    "name": "RegularizePolygons",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Regularizes polygons with Archicad's own polygon regularization, before they are used to create slabs, zones or fills: removes duplicate points, fixes the orientation, resolves self-intersections and touching holes.",
-   "part": 21
+   "part": 23
   },
   {
    "name": "RegularizePolylines",
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Regularizes polylines with Archicad's own polyline regularization: removes repeated consecutive points.",
-   "part": 21
+   "part": 23
   },
   {
    "name": "GetSplineMaxDistances",
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.",
-   "part": 21
+   "part": 23
   },
   {
    "name": "GetProfileValuesOfElements",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).",
-   "part": 22
+   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile modifier (one item per Profile wall, one per Profile segment of a beam or column).",
+   "part": 23
+  },
+  {
+   "name": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included.",
+   "part": 23
+  },
+  {
+   "name": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does.",
+   "part": 23
+  },
+  {
+   "name": "CreateWallEnds",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or with the library part and the GDL parameters given.",
+   "part": 23
+  },
+  {
+   "name": "SetProfileValuesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or column per item.",
+   "part": 23
   }
  ]
 }

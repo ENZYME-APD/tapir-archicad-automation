@@ -2,7 +2,7 @@
 
 # Tapir commands: Navigator Commands, part 4 of 5
 
-17 commands of this group (CreateSections to GetAddOnViewpoints), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+15 commands of this group (CreateSections to GetAddOnViewpointRoots), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Navigator Commands
 
@@ -14,16 +14,7 @@ Group: Navigator Commands. Added in Tapir 1.5.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `sectionsData` (array of object, required)
-  - `startCoordinate` (Coordinate2D): The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead.
-  - `endCoordinate` (Coordinate2D): The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead.
-  - `mainCoordinates` (array of Coordinate2D): The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.
-  - `depth` (number): The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own.
-  - `name` (string): The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made.
-  - `id` (string): The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults (or the next automatic ID), or none with a favoriteName, as a Section favorite carries no ID. A given ID that Archicad does not keep fails the item, and no section is made.
-  - `favoriteName` (string): Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards.
-  - `floorIndex` (integer)
-  - `details` (SectionElevationSettableDetails)
+- `sectionsData` (array of SectionCreationData, required)
 
 Returns:
 
@@ -84,14 +75,7 @@ Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `elevationsData` (array of object, required)
-  - `startCoordinate` (Coordinate2D, required)
-  - `endCoordinate` (Coordinate2D, required)
-  - `depth` (number): The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own.
-  - `name` (string): The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no elevation is made.
-  - `id` (string): The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults. A given ID that Archicad does not keep fails the item, and no elevation is made.
-  - `floorIndex` (integer)
-  - `details` (SectionElevationSettableDetails)
+- `elevationsData` (array of ElevationCreationData, required)
 
 Returns:
 
@@ -103,7 +87,7 @@ Example: [archicad-addon/Examples/Navigator/CreateElevations.py](https://github.
 
 ### GetSectionsAndElevationsDetails
 
-Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.
+Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.
 
 Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetSectionsAndElevationsDetails
 
@@ -121,7 +105,7 @@ Example: [archicad-addon/Examples/Navigator/GetSectionsAndElevationsDetails.py](
 
 ### SetSectionsAndElevationsDetails
 
-Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.
+Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give continuous false before or in the same item, otherwise the item fails. The name and the reference ID are changed with ModifySections.
 
 Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#SetSectionsAndElevationsDetails
 
@@ -192,18 +176,20 @@ Example: [archicad-addon/Examples/Navigator/RenameNavigatorItem.py](https://gith
 
 ### DeleteNavigatorItems
 
-Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map. Layout subsets, View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. dryRun reports the result of the checks made before deleting (item not found, layout subset, View Map folder that is not empty) without deleting anything.
+Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts and subsets of the Layout Book, and independent worksheets and details of the Project Map. A layout subset is deleted from Archicad 29 on, and only when it is empty, unless deleteSubsetContents is true: then all the layouts and subsets in it are deleted too. View Map folders that are not empty, the other Project Map items and marker-linked worksheets and details cannot be deleted; the failed execution result says which case applies. An item that Archicad refuses to delete (in a Teamwork project: it is not reserved or the user has no right to delete it) is reported as a failed execution result. When the layout to delete is the one in the front window, the floor plan is opened first. dryRun reports the result of the checks made before deleting (item not found, layout subset that is not empty, View Map folder that is not empty) without deleting anything.
 
 Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/archicad-addon/#DeleteNavigatorItems
 
 Parameters:
 
 - `navigatorItemIds` (NavigatorItemIds, required)
-- `dryRun` (boolean): If true, nothing is deleted: each execution result says what the deletion would do for that item, from the checks made before deleting (corrupt id, item not found, layout subset, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved. Default is false.
+- `deleteSubsetContents` (boolean): If true, a Layout Book subset that is not empty is deleted together with all the layouts and subsets in it. If false, only an empty subset is deleted, and one that is not empty gives a failed result that says how many layouts and subsets it holds. Items of other types ignore it. Default is false.
+- `dryRun` (DryRun): The checks are the ones made before deleting (corrupt id, item not found, layout subset that is not empty while deleteSubsetContents is false, View Map folder that is not empty). Archicad can still refuse an item that passes them: a Project Map item other than an independent worksheet, detail or viewpoint created by the Tapir Add-On, a marker-linked worksheet or detail, or in a Teamwork project an item that is not reserved.
 
 Returns:
 
-- `executionResults` (ExecutionResults, required)
+- `dryRun` (DryRunFlag)
+- `executionResults` (DeletionExecutionResults, required): One result for each input navigator item, in the order of the input. On a dry run an item that passes the checks made before deleting gets wouldDelete.
 
 Grasshopper: `DeleteNavigatorItem`
 
@@ -294,42 +280,6 @@ Grasshopper: `GetAddOnViewpointRootsComponent`
 
 Example: [archicad-addon/Examples/Navigator/GetAddOnViewpointRoots.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpointRoots.py): Lists the roots of the add-on viewpoints (Project Map items made by add-ons) with GetAddOnViewpointRoots. Requires Archicad 27 or later.
 
-### GetAddOnViewpointChildren
-
-Returns the direct children of an add-on viewpoint root or group. Available from Archicad 27.
-
-Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetAddOnViewpointChildren
-
-Parameters:
-
-- `viewpointId` (AddOnViewpointId, required): The add-on viewpoint root or group to list the children of.
-
-Returns:
-
-- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
-
-Grasshopper: `GetAddOnViewpointChildrenComponent`
-
-Example: [archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py): Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren. Requires Archicad 27 or later.
-
-### GetAddOnViewpoints
-
-Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded). The output is aligned with the input array; an item that cannot be read gets an error. Available from Archicad 27.
-
-Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetAddOnViewpoints
-
-Parameters:
-
-- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
-
-Returns:
-
-- `viewpoints` (array of AddOnViewpointDetails or ErrorItem, required): The details of each given add-on viewpoint item, in the order of the input, or an error for an item that cannot be read.
-
-Grasshopper: `GetAddOnViewpointsComponent`
-
-Example: [archicad-addon/Examples/Navigator/GetAddOnViewpoints.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpoints.py): Prints the type, ID, name and data of the add-on viewpoint roots with GetAddOnViewpoints. Requires Archicad 27 or later.
-
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
@@ -361,17 +311,6 @@ object: The identifier of an element.
 object: The identifier of an attribute.
 - `guid` (Guid, required)
 
-### AddOnViewpointDetails
-
-object
-- `viewpointId` (AddOnViewpointId, required): The identifier of the add-on viewpoint item.
-- `parentViewpointId` (AddOnViewpointId): The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root.
-- `itemType` (AddOnViewpointTypeOrUndefined, required)
-- `displayId` (string, required): The ID shown for the item in the Project Map.
-- `displayName` (string, required): The name shown for the item in the Project Map.
-- `viewSettingsFlags` (integer, required): The view settings flags of the item, as Archicad stores them (a bit field).
-- `data` (string, required): The data the add-on attached to the item, base64 encoded. Empty when there is none.
-
 ### AddOnViewpointId
 
 object: The identifier of an add-on viewpoint item.
@@ -381,10 +320,6 @@ object: The identifier of an add-on viewpoint item.
 
 object: A wrapper containing an add-on viewpoint identifier.
 - `viewpointId` (AddOnViewpointId, required): The identifier of an add-on viewpoint item.
-
-### AddOnViewpointTypeOrUndefined
-
-string ("Root", "Group", "Leaf", "Undefined"): Whether the item is a root, a group or a leaf node.
 
 ### ScheduleSummary
 
@@ -433,6 +368,28 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### DryRun
+
+boolean: If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with "dryRun": true added, and says for each target what the real run would do. Default is false.
+
+### DryRunFlag
+
+boolean (true): Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.
+
+### WouldDeleteExecutionResult
+
+object: The result of a dry run for a target that passed every check: a real run would delete it.
+- `success` (boolean (true), required)
+- `wouldDelete` (boolean (true), required)
+
+### DeletionExecutionResult
+
+SuccessfulExecutionResult or WouldDeleteExecutionResult or FailedExecutionResult: The result of a deletion for one target. On a dry run a target that passed every check gets wouldDelete instead of being deleted.
+
+### DeletionExecutionResults
+
+array of DeletionExecutionResult: A list of deletion results.
 
 ### NavigatorItemType
 
@@ -504,6 +461,19 @@ object
 object: The identifier of a database
 - `guid` (Guid, required)
 
+### SectionCreationData
+
+object
+- `startCoordinate` (Coordinate2D): The start point of a straight section line. Give it with endCoordinate, or give mainCoordinates instead.
+- `endCoordinate` (Coordinate2D): The end point of a straight section line. Give it with startCoordinate, or give mainCoordinates instead.
+- `mainCoordinates` (array of Coordinate2D): The points of the section line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered section line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The section looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.
+- `depth` (number): The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own.
+- `name` (string): The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made.
+- `id` (string): The reference ID shown in the section marker and in the Project Map. A '/' splits it between the start and the end marker. Without it the section takes the ID of the Section tool defaults (or the next automatic ID), or none with a favoriteName, as a Section favorite carries no ID. A given ID that Archicad does not keep fails the item, and no section is made.
+- `favoriteName` (string): Optional name of a Section favorite to base the new section on, marker included. Its settings are applied first, then the explicitly given fields override them. The Section tool defaults are restored afterwards.
+- `floorIndex` (integer)
+- `details` (SectionElevationSettableDetails)
+
 ### InteriorElevationSegmentSettableDetails
 
 object: The changes to one segment of an Interior Elevation, for SetInteriorElevationsDetails. Only the fields given are changed.
@@ -550,9 +520,9 @@ object: The settings of a Section or Elevation element (API_SectionSegment / API
 - `showMarkerAtBeginning` (boolean): Put marker on the beginning point.
 - `showMarkerAtEnd` (boolean): Put marker on the end point.
 - `useElementPens` (boolean): Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex.
-- `showLineAtBeginning` (boolean): Show line at the beginning point.
-- `showLineAtMiddle` (boolean): Show line at the middle point.
-- `showLineAtEnd` (boolean): Show line at the end point.
+- `showLineAtBeginning` (boolean): Show the beginning of the line. It counts only while the line is segmented (continuous false): a continuous line is shown as a whole.
+- `showLineAtMiddle` (boolean): Show the line at its bends (a straight line has nothing to show there). As showLineAtBeginning, it counts only while the line is segmented.
+- `showLineAtEnd` (boolean): Show the end of the line. As showLineAtBeginning, it counts only while the line is segmented.
 - `lineLength` (number): Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
 - `textSize` (number): Text size [mm] of the marker text.
 - `fontIndex` (integer): Font index of the marker text.
@@ -564,7 +534,7 @@ object: The settings of a Section or Elevation element (API_SectionSegment / API
 - `shadowFillBackgroundPenIndex` (integer): Background pen index of the shadow's fill.
 - `limitLineTypeId` (AttributeId): Line type attribute of the horizontal limit line.
 - `limitLinePenIndex` (integer): Pen index of the horizontal limit line.
-- `continuous` (boolean): Continuous line if true, otherwise segmented.
+- `continuous` (boolean): Continuous line if true, otherwise segmented: a segmented line shows only the parts turned on with showLineAtBeginning, showLineAtMiddle and showLineAtEnd.
 - `sunAzimuth` (number): Custom sun azimuth relative to the cut plane.
 - `sunAltitude` (number): Custom sun altitude relative to the cut plane.
 - `useOneModelPen` (boolean): Use one pen for all elements in the Section/Elevation view (Model Effects).
@@ -578,6 +548,14 @@ object: The settings of a Section or Elevation element (API_SectionSegment / API
 - `distantAreaPenIndex` (integer): Pen index of elements in the distant area.
 - `distantAreaUncutSurfaceFillBackgroundPenIndex` (integer): Pencolor for uncut surface fills in the distant area if a uniform pencolor is selected.
 - `useUncutSurfaceFillInDistantArea` (boolean): Apply fills to uncut surfaces displayed in the distant area.
+- `distantAreaShadowFillId` (AttributeId): Fill attribute of the shadow polygons in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back.
+- `distantAreaShadowFillPenIndex` (integer): Pen index of the shadow fill in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back.
+- `distantAreaShadowFillBackgroundPenIndex` (integer): Background pen index of the shadow fill in the marked distant area. Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's): the item fails and the element is put back.
+- `distantAreaUncutSurfaceFillType` (DistantAreaUncutSurfaceFillType): Not taken when a Section or an Elevation is made. Archicad keeps no value of its own written through the API (it keeps the shadow's). The item fails and the element is put back.
+- `solidOperationsOnZones` (boolean): Use the solid operations on zones. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back.
+- `excludeViewBlockingWalls` (boolean): Exclude the walls that block the view. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back.
+- `showCutElements` (boolean): Show the cut elements. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back.
+- `detectByLimitLinesOnly` (boolean): Detect the elements the segment shows by its limit lines only. Interior Elevation segments only (SetInteriorElevationsDetails), refused for a Section or an Elevation. Archicad keeps no value written through the API: the item fails and the Interior Elevation is put back.
 - `storyHandleAppearance` (string ("None", "DisplayOnly", "All")): Options for displaying story lines on the Section/Elevation.
 - `storyHandleLineTypeId` (AttributeId): Line type attribute of the Story Level lines.
 - `storyHandleLinePenIndex` (integer): Pencolor index of the Story Level lines.
@@ -597,19 +575,33 @@ object: The settings of a Section or Elevation element (API_SectionSegment / API
 - `boundaryDisplayMode` (string ("UncutContours", "NoContours", "OverrideContours")): Boundary contour display mode.
 - `boundaryPenIndex` (integer): Boundary contour pen index.
 - `boundaryLineTypeId` (AttributeId): Line type attribute of the boundary contour.
+- `isActive` (boolean): Whether the segment is turned off or active (API_SectionSegment::active). Archicad keeps no value written through the API: the item fails and the element is put back.
+- `isInDrawingMode` (boolean): Whether the section is in drawing mode (API_SectionSegment::drawingModeON). Archicad keeps no value written through the API (intendedPlanConnectivity Drawing makes a static drawing): the item fails and the element is put back.
 - `showOnStories` (string ("All", "OneStory", "InRange", "PartRange")): Which stories to show the cut plane on.
 - `storyToShowOn` (integer): Story index to show the cut plane on, if showOnStories is 'OneStory'.
 - `markerShowType` (string ("MiddleMarker", "WingMarkers")): Show side (wing) markers or a single middle marker.
 - `intendedPlanConnectivity` (string ("Online", "Offline", "Drawing")): Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing).
-- `markerReference` (SectionMarkerReference): The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one, and fails the item when Archicad does not keep the change. A link to a viewpoint, view or drawing is only read: Archicad does not keep one written through its API, so it is refused. Not a setting of an Interior Elevation segment.
+- `markerReference` (SectionMarkerReference): The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment.
+
+### SectionMarkerType
+
+string ("Source", "Linked", "Unlinked"): Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. An unlinked or a linked marker is linked to a Project Map viewpoint (referringLevel Viewpoint) or a View Map view (View); a link to a drawing and a link of a source marker are refused; a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing.
+
+### SectionMarkerReferringLevel
+
+string ("NotReferred", "Viewpoint", "View", "Drawing"): What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Written with markerType Linked: Viewpoint and View are kept, Drawing is refused.
 
 ### SectionMarkerReference
 
-object: The marker reference of a Section or an Elevation (API_CutPlaneType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.
-- `markerType` (string ("Source", "Linked", "Unlinked")): Source: the marker has a viewpoint of its own (every new Section/Elevation; a linked or an unlinked marker cannot be made one again). Linked: the marker refers to another viewpoint, a view or a drawing, given by referringLevel and referredId. Read only: a marker cannot be made a linked one or linked to something else, as Archicad does not keep that link (it is set in the marker's settings dialog); a linked marker's reference sent back unchanged is accepted. Unlinked: a custom marker that refers to nothing.
+object: The marker reference of a Section, an Elevation, a Detail or a Worksheet marker (API_CutPlaneType and API_DetailType linkData). Read: every field but referredId is given, and referredId when referringLevel is not NotReferred. Write: only the fields given are changed.
+- `markerType` (SectionMarkerType)
 - `referToDrawing` (boolean): The marker shows the reference of the drawing placed from the viewpoint (true) instead of the viewpoint's own (false). Meaningful for a source and a linked marker.
-- `referringLevel` (string ("NotReferred", "Viewpoint", "View", "Drawing")): What a linked marker refers to: a Project Map viewpoint, a View Map view or a Drawing placed on a layout. NotReferred for a source and an unlinked marker. Read only, like markerType Linked: a write that would change it is refused.
-- `referredId` (ElementId): The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Read only, like referringLevel.
+- `referringLevel` (SectionMarkerReferringLevel)
+- `referredId` (ElementId): The guid of what referringLevel names: the navigator item of the viewpoint (GetNavigatorItemTree's navigatorItemId) or the view, or the Drawing element. Written with markerType Linked; a guid that is not a viewpoint (referringLevel Viewpoint) or a view (View) is refused before anything is written.
+
+### DistantAreaUncutSurfaceFillType
+
+string ("PenColor", "MaterialColorShaded", "MaterialColorNonShaded"): Method for displaying fills of uncut surfaces in the distant area.
 
 ### SectionElevationDetails
 
@@ -632,9 +624,9 @@ object: Full readable state of a Section or Elevation element: every field of Se
 - `showMarkerAtBeginning` (boolean): Put marker on the beginning point.
 - `showMarkerAtEnd` (boolean): Put marker on the end point.
 - `useElementPens` (boolean): Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex.
-- `showLineAtBeginning` (boolean): Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
-- `showLineAtMiddle` (boolean): Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
-- `showLineAtEnd` (boolean): Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
+- `showLineAtBeginning` (boolean): Show line at the beginning point. It counts only while the line is segmented (continuous false).
+- `showLineAtMiddle` (boolean): Show line at the middle point. It counts only while the line is segmented (continuous false).
+- `showLineAtEnd` (boolean): Show line at the end point. It counts only while the line is segmented (continuous false).
 - `lineLength` (number): Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
 - `textSize` (number): Text size [mm] of the marker text.
 - `fontIndex` (integer): Font index of the marker text.
@@ -683,20 +675,21 @@ object: Full readable state of a Section or Elevation element: every field of Se
 - `storyToShowOn` (integer): Story index to show the cut plane on, if showOnStories is 'OneStory'.
 - `markerShowType` (string ("MiddleMarker", "WingMarkers")): Show side (wing) markers or a single middle marker.
 - `intendedPlanConnectivity` (string ("Online", "Offline", "Drawing")): Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing).
-- `solidOperationsOnZones` (boolean): Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API.
-- `excludeViewBlockingWalls` (boolean): Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API.
-- `showCutElements` (boolean): Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API.
-- `detectByLimitLinesOnly` (boolean): Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API.
-- `distantAreaShadowFillId` (AttributeId): Read-only: fill attribute for shadow polygons in the distant area. Confirmed live on Archicad 27: this always mirrors shadowFillId and cannot be set independently through the API (ACAPI_Element_CreateExt/ACAPI_Element_Change silently ignore an explicit value here and copy it from shadowFillId instead).
-- `distantAreaShadowFillPenIndex` (integer): Read-only: fill pen index for shadow polygons in the distant area. Confirmed live on Archicad 27: always mirrors shadowFillPenIndex, cannot be set independently (see distantAreaShadowFillId).
-- `distantAreaShadowFillBackgroundPenIndex` (integer): Read-only: fill background pen index for shadow polygons in the distant area. Confirmed live on Archicad 27: always mirrors shadowFillBackgroundPenIndex, cannot be set independently (see distantAreaShadowFillId).
-- `distantAreaUncutSurfaceFillType` (string ("PenColor", "MaterialColorShaded", "MaterialColorNonShaded")): Read-only: method for displaying fills of uncut surfaces in the distant area. Confirmed live on Archicad 27: cannot be set independently through the API, always reads back as PenColor regardless of the value written (see distantAreaShadowFillId).
+- `solidOperationsOnZones` (boolean): Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back.
+- `excludeViewBlockingWalls` (boolean): Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back.
+- `showCutElements` (boolean): Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back.
+- `detectByLimitLinesOnly` (boolean): Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails writes it and reads it back, but Archicad 27 to 30 keep none of these switches written through the API, so the item fails and the Interior Elevation is put back.
+- `distantAreaShadowFillId` (AttributeId): Fill attribute for shadow polygons in the distant area. It mirrors shadowFillId: Archicad 27 and 30 keep no value of its own written through the API (SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse it).
+- `distantAreaShadowFillPenIndex` (integer): Fill pen index for shadow polygons in the distant area. It mirrors shadowFillPenIndex, and a value of its own is refused (see distantAreaShadowFillId).
+- `distantAreaShadowFillBackgroundPenIndex` (integer): Fill background pen index for shadow polygons in the distant area. A value of its own is refused (see distantAreaShadowFillId).
+- `distantAreaUncutSurfaceFillType` (DistantAreaUncutSurfaceFillType): Reads back PenColor regardless of the value written in Archicad 27 and 30. A write is refused (see distantAreaShadowFillId).
 - `markerReference` (SectionMarkerReference): The Marker Reference of the Section/Elevation: what its marker refers to. Not given for an Interior Elevation segment.
 - `currentPlanConnectivity` (string ("Online", "Offline", "Drawing")): Read-only: current plan connectivity state of the open Section/Elevation window.
 - `isWindowOpened` (boolean): Read-only: whether the Section/Elevation window is currently opened.
-- `isActive` (boolean): Read-only: whether the segment is turned off or active.
+- `isActive` (boolean): Whether the segment is turned off or active. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep.
 - `isSourceMarker` (boolean): Read-only: whether this segment is a source marker.
-- `isInDrawingMode` (boolean): Read-only: whether the section is in drawing mode.
+- `isInDrawingMode` (boolean): Whether the section is in drawing mode. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep.
+- `databaseId` (DatabaseId): Read-only: the database of the viewpoint this Section, Elevation or Interior Elevation segment made, under the same id GetDatabases returns. Pass it to ChangeWindow, GetSectionElements or the databaseId of a creation command to work in its window. Left out when Archicad keeps no database for the segment.
 - `beginMarkerElementId` (ElementIdArrayItem): Read-only: the Section Marker object at the starting point of the section line.
 - `middleMarkerElementId` (ElementIdArrayItem): Read-only: the Section Marker object at the center point of the section line.
 - `endMarkerElementId` (ElementIdArrayItem): Read-only: the Section Marker object at the end point of the section line.
@@ -705,3 +698,14 @@ object: Full readable state of a Section or Elevation element: every field of Se
 ### SectionElevationDetailsOrError
 
 SectionElevationDetails or ErrorItem
+
+### ElevationCreationData
+
+object
+- `startCoordinate` (Coordinate2D, required)
+- `endCoordinate` (Coordinate2D, required)
+- `depth` (number): The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own.
+- `name` (string): The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no elevation is made.
+- `id` (string): The reference ID shown in the elevation marker and in the Project Map. Without it the elevation takes the ID of the Elevation tool defaults. A given ID that Archicad does not keep fails the item, and no elevation is made.
+- `floorIndex` (integer)
+- `details` (SectionElevationSettableDetails)

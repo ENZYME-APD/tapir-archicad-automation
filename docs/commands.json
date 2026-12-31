@@ -75,7 +75,7 @@
     "Element Commands"
    ],
    "slug": "element",
-   "commandCount": 206,
+   "commandCount": 213,
    "json": "https://archicad-api.com/commands/element.json",
    "markdown": "https://archicad-api.com/commands/element.md",
    "parts": [
@@ -102,12 +102,12 @@
     {
      "json": "https://archicad-api.com/commands/element-5.json",
      "markdown": "https://archicad-api.com/commands/element-5.md",
-     "commandCount": 13
+     "commandCount": 12
     },
     {
      "json": "https://archicad-api.com/commands/element-6.json",
      "markdown": "https://archicad-api.com/commands/element-6.md",
-     "commandCount": 22
+     "commandCount": 21
     },
     {
      "json": "https://archicad-api.com/commands/element-7.json",
@@ -117,42 +117,42 @@
     {
      "json": "https://archicad-api.com/commands/element-8.json",
      "markdown": "https://archicad-api.com/commands/element-8.md",
-     "commandCount": 12
+     "commandCount": 15
     },
     {
      "json": "https://archicad-api.com/commands/element-9.json",
      "markdown": "https://archicad-api.com/commands/element-9.md",
-     "commandCount": 3
+     "commandCount": 2
     },
     {
      "json": "https://archicad-api.com/commands/element-10.json",
      "markdown": "https://archicad-api.com/commands/element-10.md",
-     "commandCount": 13
+     "commandCount": 3
     },
     {
      "json": "https://archicad-api.com/commands/element-11.json",
      "markdown": "https://archicad-api.com/commands/element-11.md",
-     "commandCount": 7
+     "commandCount": 13
     },
     {
      "json": "https://archicad-api.com/commands/element-12.json",
      "markdown": "https://archicad-api.com/commands/element-12.md",
-     "commandCount": 6
+     "commandCount": 7
     },
     {
      "json": "https://archicad-api.com/commands/element-13.json",
      "markdown": "https://archicad-api.com/commands/element-13.md",
-     "commandCount": 11
+     "commandCount": 6
     },
     {
      "json": "https://archicad-api.com/commands/element-14.json",
      "markdown": "https://archicad-api.com/commands/element-14.md",
-     "commandCount": 9
+     "commandCount": 11
     },
     {
      "json": "https://archicad-api.com/commands/element-15.json",
      "markdown": "https://archicad-api.com/commands/element-15.md",
-     "commandCount": 6
+     "commandCount": 9
     },
     {
      "json": "https://archicad-api.com/commands/element-16.json",
@@ -162,12 +162,12 @@
     {
      "json": "https://archicad-api.com/commands/element-17.json",
      "markdown": "https://archicad-api.com/commands/element-17.md",
-     "commandCount": 4
+     "commandCount": 6
     },
     {
      "json": "https://archicad-api.com/commands/element-18.json",
      "markdown": "https://archicad-api.com/commands/element-18.md",
-     "commandCount": 5
+     "commandCount": 4
     },
     {
      "json": "https://archicad-api.com/commands/element-19.json",
@@ -177,17 +177,22 @@
     {
      "json": "https://archicad-api.com/commands/element-20.json",
      "markdown": "https://archicad-api.com/commands/element-20.md",
-     "commandCount": 6
+     "commandCount": 5
     },
     {
      "json": "https://archicad-api.com/commands/element-21.json",
      "markdown": "https://archicad-api.com/commands/element-21.md",
-     "commandCount": 14
+     "commandCount": 4
     },
     {
      "json": "https://archicad-api.com/commands/element-22.json",
      "markdown": "https://archicad-api.com/commands/element-22.md",
-     "commandCount": 1
+     "commandCount": 13
+    },
+    {
+     "json": "https://archicad-api.com/commands/element-23.json",
+     "markdown": "https://archicad-api.com/commands/element-23.md",
+     "commandCount": 8
     }
    ]
   },
@@ -212,12 +217,12 @@
     {
      "json": "https://archicad-api.com/commands/favorites-1.json",
      "markdown": "https://archicad-api.com/commands/favorites-1.md",
-     "commandCount": 26
+     "commandCount": 19
     },
     {
      "json": "https://archicad-api.com/commands/favorites-2.json",
      "markdown": "https://archicad-api.com/commands/favorites-2.md",
-     "commandCount": 1
+     "commandCount": 8
     }
    ]
   },
@@ -247,7 +252,7 @@
     "Classification Commands"
    ],
    "slug": "classification",
-   "commandCount": 19,
+   "commandCount": 20,
    "json": "https://archicad-api.com/commands/classification.json",
    "markdown": "https://archicad-api.com/commands/classification.md"
   },
@@ -323,7 +328,7 @@
     {
      "json": "https://archicad-api.com/commands/library-1.json",
      "markdown": "https://archicad-api.com/commands/library-1.md",
-     "commandCount": 26
+     "commandCount": 25
     },
     {
      "json": "https://archicad-api.com/commands/library-2.json",
@@ -333,7 +338,7 @@
     {
      "json": "https://archicad-api.com/commands/library-3.json",
      "markdown": "https://archicad-api.com/commands/library-3.md",
-     "commandCount": 2
+     "commandCount": 3
     }
    ]
   },
@@ -363,22 +368,22 @@
     {
      "json": "https://archicad-api.com/commands/navigator-2.json",
      "markdown": "https://archicad-api.com/commands/navigator-2.md",
-     "commandCount": 24
+     "commandCount": 23
     },
     {
      "json": "https://archicad-api.com/commands/navigator-3.json",
      "markdown": "https://archicad-api.com/commands/navigator-3.md",
-     "commandCount": 24
+     "commandCount": 25
     },
     {
      "json": "https://archicad-api.com/commands/navigator-4.json",
      "markdown": "https://archicad-api.com/commands/navigator-4.md",
-     "commandCount": 17
+     "commandCount": 15
     },
     {
      "json": "https://archicad-api.com/commands/navigator-5.json",
      "markdown": "https://archicad-api.com/commands/navigator-5.md",
-     "commandCount": 3
+     "commandCount": 5
     }
    ]
   },
@@ -498,7 +503,7 @@
     "Script UI Commands"
    ],
    "slug": "script-ui",
-   "commandCount": 13,
+   "commandCount": 14,
    "json": "https://archicad-api.com/commands/script-ui.json",
    "markdown": "https://archicad-api.com/commands/script-ui.md"
   },
@@ -1462,7 +1467,7 @@
    "name": "GetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Gets the Project Notes of the project (File > Info > Project Notes): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes.",
+   "description": "Gets the project notes fields of the Project Info (File > Info > Project Info): client, project name, company, address, architect, draftsmen, project status, date of issue, keywords and notes. notes is the Notes field of the Project Info, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot read.",
    "groupFile": "https://archicad-api.com/commands/project-3.json",
    "groupMarkdown": "https://archicad-api.com/commands/project-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProjectNotes"
@@ -1471,7 +1476,7 @@
    "name": "SetProjectNotes",
    "group": "Project Commands",
    "version": "1.7.3",
-   "description": "Changes the Project Notes of the project (File > Info > Project Notes).",
+   "description": "Changes the project notes fields of the Project Info (File > Info > Project Info); notes is its Notes field, not the text of the Project Notes palette (File > Info > Project Notes), which the Archicad API cannot write.",
    "groupFile": "https://archicad-api.com/commands/project-3.json",
    "groupMarkdown": "https://archicad-api.com/commands/project-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetProjectNotes"
@@ -1972,6 +1977,15 @@
    "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DModelCounts"
   },
   {
+   "name": "Get3DModelBodiesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Lists the bodies of the 3D model Archicad currently holds (the one of the 3D window, as it was last built: a selection or marquee view and a cutaway included) by the element they belong to, without generating anything or changing the view, the selection or the filters: for each element its number of bodies, faces, edges and vertices, its owner when it is a part of another element (a Curtain Wall panel, a Stair tread) and, with includeSurfaces, the surface attributes of its faces.",
+   "groupFile": "https://archicad-api.com/commands/element-5.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-5.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DModelBodiesOfElements"
+  },
+  {
    "name": "DeleteUserDataOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
@@ -2030,17 +2044,17 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Reads fields of elements by their path in the element's struct in the Archicad API (e.g. note.noteFont of an angle dimension, u.planeRoof.angle of a roof): every field, or only the given ones.",
-   "groupFile": "https://archicad-api.com/commands/element-5.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-5.md",
+   "groupFile": "https://archicad-api.com/commands/element-6.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-6.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementFields"
   },
   {
    "name": "SetElementFields",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command.",
-   "groupFile": "https://archicad-api.com/commands/element-5.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-5.md",
+   "description": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields (cameras and pictures, which ACAPI_Element_Change refuses, with ACAPI_Element_ChangeParameters), in one undoable command.",
+   "groupFile": "https://archicad-api.com/commands/element-6.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-6.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementFields"
   },
   {
@@ -2219,8 +2233,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Sets how property objects (the library parts of the old listing system) are linked to the given elements, or to the element defaults of the given element types: whether the property objects matching their criteria are linked, and which one is assigned individually (0 removes the individual assignment).",
-   "groupFile": "https://archicad-api.com/commands/element-6.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-6.md",
+   "groupFile": "https://archicad-api.com/commands/element-7.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-7.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetLinkedPropertyObjectsOfElements"
   },
   {
@@ -2228,8 +2242,8 @@
    "group": "Element Commands",
    "version": "1.5.4",
    "description": "Updates Zones (recalculates their geometry, updates their Zone Stamps and the connected elements): the selected Zones, every Zone when nothing is selected, or the Zones given in zones.",
-   "groupFile": "https://archicad-api.com/commands/element-6.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-6.md",
+   "groupFile": "https://archicad-api.com/commands/element-7.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-7.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateZones"
   },
   {
@@ -2237,8 +2251,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Turns the automatic labeling of Zones on or off and selects the Label Favorite it places.",
-   "groupFile": "https://archicad-api.com/commands/element-6.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-6.md",
+   "groupFile": "https://archicad-api.com/commands/element-7.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-7.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetZoneLabelingSettings"
   },
   {
@@ -2426,8 +2440,8 @@
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Sets the given GDL parameters of the given elements.",
-   "groupFile": "https://archicad-api.com/commands/element-7.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-7.md",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLParametersOfElements"
   },
   {
@@ -2435,8 +2449,8 @@
    "group": "Element Commands",
    "version": "1.7.1",
    "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements.",
-   "groupFile": "https://archicad-api.com/commands/element-7.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-7.md",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetMarkerParametersOfElements"
   },
   {
@@ -2444,8 +2458,8 @@
    "group": "Element Commands",
    "version": "1.7.1",
    "description": "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker).",
-   "groupFile": "https://archicad-api.com/commands/element-7.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-7.md",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetMarkerParametersOfElements"
   },
   {
@@ -2474,6 +2488,24 @@
    "groupFile": "https://archicad-api.com/commands/element-8.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeLibraryPartOfElements"
+  },
+  {
+   "name": "GetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Returns the symbols of the Stair tool defaults on the floor plan and on the reflected ceiling plan (stair grid, break mark, walking line, numbering, up/down text, description), each with its library part and GDL parameters: the settings of the Floor Plan and Section pages of the Stair settings dialog.",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetStairSymbolParametersOfDefaults"
+  },
+  {
+   "name": "SetStairSymbolParametersOfDefaults",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Changes the GDL parameters of the symbols GetStairSymbolParametersOfDefaults returns, in the Stair tool defaults, which every new Stair starts from (CreateStairs, RecreateStairs).",
+   "groupFile": "https://archicad-api.com/commands/element-8.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetStairSymbolParametersOfDefaults"
   },
   {
    "name": "GetZoneStampOfDefaults",
@@ -2515,7 +2547,7 @@
    "name": "SetMarkerLibraryPartOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted.",
+   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, and the marker, story handle marker and common marker of Sections, Elevations, Interior Elevations (per segment), Details and Worksheets (marker and segmentIndex), given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the element's type, or of the subtype of the marker's present library part, is accepted.",
    "groupFile": "https://archicad-api.com/commands/element-8.json",
    "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetMarkerLibraryPartOfElements"
@@ -2543,8 +2575,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Wall elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-8.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
+   "groupFile": "https://archicad-api.com/commands/element-9.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-9.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWalls"
   },
   {
@@ -2552,8 +2584,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Beam elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-8.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-8.md",
+   "groupFile": "https://archicad-api.com/commands/element-9.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-9.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateBeams"
   },
   {
@@ -2561,8 +2593,8 @@
    "group": "Element Commands",
    "version": "1.5.0",
    "description": "Creates Stair elements based on the given baseline and parameters, optionally with the segment type of each baseline edge and the turn at each baseline point (landings and winders), and with curved baseline edges (baseLineArcs) for curved and spiral stairs.",
-   "groupFile": "https://archicad-api.com/commands/element-9.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-9.md",
+   "groupFile": "https://archicad-api.com/commands/element-10.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateStairs"
   },
   {
@@ -2570,8 +2602,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Runs the Archicad stair solver on the given Stair baselines (straight or with curved edges) and parameters without creating any element.",
-   "groupFile": "https://archicad-api.com/commands/element-9.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-9.md",
+   "groupFile": "https://archicad-api.com/commands/element-10.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SolveStairBaseline"
   },
   {
@@ -2579,8 +2611,8 @@
    "group": "Element Commands",
    "version": "1.0.3",
    "description": "Creates Slab elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-9.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-9.md",
+   "groupFile": "https://archicad-api.com/commands/element-10.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSlabs"
   },
   {
@@ -2588,8 +2620,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Window elements in host walls based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWindows"
   },
   {
@@ -2597,8 +2629,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Door elements in host walls based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateDoors"
   },
   {
@@ -2606,8 +2638,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Opening elements in the given host elements.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateOpenings"
   },
   {
@@ -2615,8 +2647,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Returns the settings of the Opening tool defaults: the extrusion parameters (as GetOpeningDetails returns them) and the floor plan parameters (as GetOpeningFloorPlanParameters returns them).",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningDefault"
   },
   {
@@ -2624,8 +2656,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Changes the settings of the Opening tool defaults, with the names GetOpeningDefault returns.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningDefault"
   },
   {
@@ -2633,8 +2665,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Places openings with the Opening tool settings at points of their parent elements.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#PlaceOpenings"
   },
   {
@@ -2642,8 +2674,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Returns the floor plan parameters of Opening elements: the floor plan display mode, the divided opening mode, the open edge style, the reference axis, the cut surface and outline lines, the cover fills and the cut and uncut symbols.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningFloorPlanParameters"
   },
   {
@@ -2651,8 +2683,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Changes the floor plan parameters of Opening elements returned by GetOpeningFloorPlanParameters, and sets or removes their cut and uncut symbols.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningFloorPlanParameters"
   },
   {
@@ -2660,8 +2692,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Returns the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of GetGDLParametersOfElements.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningSymbolParameters"
   },
   {
@@ -2669,8 +2701,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Changes the GDL parameters of the cut and uncut floor plan symbols of Opening elements, in the format of SetGDLParametersOfElements.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningSymbolParameters"
   },
   {
@@ -2678,8 +2710,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Returns the details of Opening elements: whether they exist, the parent element, the cut and connected elements, the geometry (anchor point, extrusion direction, axes, polygon) and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides).",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningDetails"
   },
   {
@@ -2687,8 +2719,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Changes the details of Opening elements: the parent element, the cut elements, the polygon, a transformation of the geometry and the extrusion parameters (constraint, limit type, linked status, shape type, size, anchor, offsets, surface overrides) returned by GetOpeningDetails.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetOpeningDetails"
   },
   {
@@ -2696,8 +2728,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Morph elements from simple box definitions or arbitrary bodies.",
-   "groupFile": "https://archicad-api.com/commands/element-10.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-10.md",
+   "groupFile": "https://archicad-api.com/commands/element-11.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMorphs"
   },
   {
@@ -2705,8 +2737,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates Roof elements based on footprint, level and roof profile data.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRoofs"
   },
   {
@@ -2714,8 +2746,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Creates extruded, revolved and ruled Shell elements from profile polylines, with thickness, structure, an optional clipping contour and holes.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateShells"
   },
   {
@@ -2723,8 +2755,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Creates Skylight elements with a roof or shell owner and a floor plan anchor position.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSkylights"
   },
   {
@@ -2732,8 +2764,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Skylight elements: anchor position and anchor point, fix mode, width, height, azimuth and elevation angles, mirroring, floor plan display option, pens, line types, section fill and pens, surface and the use-the-library-part's-settings flags - the same settings CreateSkylights takes and GetDetailsOfElements returns.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifySkylights"
   },
   {
@@ -2741,8 +2773,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Creates Railing elements along a reference polyline.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRailings"
   },
   {
@@ -2750,17 +2782,17 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Creates Railing elements along a 3D reference polyline: each node has its own elevation and segments can be arcs.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRailingsFromPolyline"
   },
   {
    "name": "CreateCurtainWalls",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Creates Curtain Wall elements along a reference polyline with a column (primary) and row (secondary) pattern.",
-   "groupFile": "https://archicad-api.com/commands/element-11.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-11.md",
+   "description": "Creates Curtain Wall elements along a reference polyline of straight and curved (arcs) segments with a column (primary) and row (secondary) pattern.",
+   "groupFile": "https://archicad-api.com/commands/element-12.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCurtainWalls"
   },
   {
@@ -2768,8 +2800,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates associative dimensions from explicit witness point references: linear by default, or cumulative, baseline or elevation dimensions (appearance).",
-   "groupFile": "https://archicad-api.com/commands/element-12.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
+   "groupFile": "https://archicad-api.com/commands/element-13.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAssociativeDimensions"
   },
   {
@@ -2777,8 +2809,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks.",
-   "groupFile": "https://archicad-api.com/commands/element-12.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
+   "groupFile": "https://archicad-api.com/commands/element-13.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAssociativeDimensionsOnSection"
   },
   {
@@ -2786,8 +2818,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Creates associative wall thickness dimensions for the given walls.",
-   "groupFile": "https://archicad-api.com/commands/element-12.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
+   "groupFile": "https://archicad-api.com/commands/element-13.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWallThicknessDimensions"
   },
   {
@@ -2795,8 +2827,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands.",
-   "groupFile": "https://archicad-api.com/commands/element-12.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
+   "groupFile": "https://archicad-api.com/commands/element-13.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyAssociativeDimensions"
   },
   {
@@ -2804,8 +2836,8 @@
    "group": "Element Commands",
    "version": "1.5.0",
    "description": "Gets the data of existing dimension chains: the line pen, the marker type, pen and size, the text placement method and the default witness line, and per witness point the coordinates, measured value, witness line, the text height, pen, frame, font and style, and the text content (measured value or custom text), superscript and whether the text was moved by hand.",
-   "groupFile": "https://archicad-api.com/commands/element-12.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
+   "groupFile": "https://archicad-api.com/commands/element-13.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetDimensionData"
   },
   {
@@ -2813,8 +2845,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Gets the placement of Opening elements, Windows, Doors and Skylights without changing them: a global-to-local transformation matrix, its inverse, and the origin and axes in world coordinates derived from the inverse.",
-   "groupFile": "https://archicad-api.com/commands/element-12.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-12.md",
+   "groupFile": "https://archicad-api.com/commands/element-13.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetOpeningTransformations"
   },
   {
@@ -2822,8 +2854,8 @@
    "group": "Element Commands",
    "version": "1.1.8",
    "description": "Creates Zone elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateZones"
   },
   {
@@ -2831,8 +2863,8 @@
    "group": "Element Commands",
    "version": "1.1.5",
    "description": "Creates Polyline elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePolylines"
   },
   {
@@ -2840,8 +2872,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Changes existing Polyline elements with the keys CreatePolylines takes and GetDetailsOfElements returns: the pen, the line type, zone boundary (roomSeparator), the dash mode (drawSegmentMode), the arrowheads at both ends, and the polygon (coordinates with its arcs, replaced as a whole; the polyline keeps its GUID).",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyPolylines"
   },
   {
@@ -2849,8 +2881,8 @@
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Line elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLineElements"
   },
   {
@@ -2858,8 +2890,8 @@
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Arc elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateArcs"
   },
   {
@@ -2867,8 +2899,8 @@
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Circle elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateCircles"
   },
   {
@@ -2876,8 +2908,8 @@
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Hotspot elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHotspots"
   },
   {
@@ -2885,8 +2917,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Creates Picture elements from PNG, JPEG, GIF, TIFF or BMP images, given as a file path or as base64 text, at an exact size in model units: give the width, the height or both (one of them keeps the image's proportions).",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreatePictures"
   },
   {
@@ -2894,8 +2926,8 @@
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Hatch elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateHatches"
   },
   {
@@ -2903,8 +2935,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Changes existing Hatch (Fill) elements with the keys CreateHatches takes and GetDetailsOfElements returns: the contour pen and line type, the fill pen and background pen or their RGB colors, the fill or building material, the fill category, the fill orientation, the area text and the percentage subtracted from the zone area, and the polygon (coordinates with its arcs and holes, replaced as a whole; the hatch keeps its GUID).",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyHatches"
   },
   {
@@ -2912,8 +2944,8 @@
    "group": "Element Commands",
    "version": "1.5.6",
    "description": "Creates Spline elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-13.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-13.md",
+   "groupFile": "https://archicad-api.com/commands/element-14.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateSplines"
   },
   {
@@ -2921,8 +2953,8 @@
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Creates Object elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateObjects"
   },
   {
@@ -2930,8 +2962,8 @@
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Creates Lamp elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLamps"
   },
   {
@@ -2939,17 +2971,17 @@
    "group": "Element Commands",
    "version": "1.7.2",
    "description": "Returns the Grid Tool defaults: library part, size and GDL parameters of a new grid element.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGridElementDefaults"
   },
   {
    "name": "GetGridElements",
    "group": "Element Commands",
    "version": "1.7.2",
-   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, library part and optionally GDL parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "description": "Lists the grid elements (placed with the Grid Tool or created by CreateGridElements) with their position, angle, size, the start and end point of the grid line (begCoordinate, endCoordinate), library part and optionally GDL parameters.",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGridElements"
   },
   {
@@ -2957,8 +2989,8 @@
    "group": "Element Commands",
    "version": "1.7.2",
    "description": "Creates grid elements, the elements the Grid Tool places, from begin and end coordinates, with optional story, layer and GDL parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateGridElements"
   },
   {
@@ -2966,8 +2998,8 @@
    "group": "Element Commands",
    "version": "1.2.0",
    "description": "Creates Mesh elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateMeshes"
   },
   {
@@ -2975,8 +3007,8 @@
    "group": "Element Commands",
    "version": "1.2.5",
    "description": "Creates Label elements based on the given parameters, optionally on a given layer.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLabels"
   },
   {
@@ -2984,8 +3016,8 @@
    "group": "Element Commands",
    "version": "1.5.0",
    "description": "Creates standalone Text elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateTexts"
   },
   {
@@ -2993,8 +3025,8 @@
    "group": "Element Commands",
    "version": "1.7.2",
    "description": "Creates Level Dimension elements (the Level Dimension tool) based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-14.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-14.md",
+   "groupFile": "https://archicad-api.com/commands/element-15.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLevelDimensions"
   },
   {
@@ -3002,8 +3034,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between two lines, each given by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite.",
-   "groupFile": "https://archicad-api.com/commands/element-15.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
+   "groupFile": "https://archicad-api.com/commands/element-16.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateAngleDimensions"
   },
   {
@@ -3011,8 +3043,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and the text box of the dimension text (DimensionNote).",
-   "groupFile": "https://archicad-api.com/commands/element-15.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
+   "groupFile": "https://archicad-api.com/commands/element-16.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateRadialDimensions"
   },
   {
@@ -3020,8 +3052,8 @@
    "group": "Element Commands",
    "version": "2.0.2",
    "description": "Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the R of R 7.55) and the text box of the dimension text (DimensionNote).",
-   "groupFile": "https://archicad-api.com/commands/element-15.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
+   "groupFile": "https://archicad-api.com/commands/element-16.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyRadialDimensions"
   },
   {
@@ -3029,8 +3061,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text position and direction, the witness line form and value, the marker (DimensionMarker) and the text box of the dimension text with the style of its leader line (DimensionNote).",
-   "groupFile": "https://archicad-api.com/commands/element-15.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
+   "groupFile": "https://archicad-api.com/commands/element-16.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyAngleDimensions"
   },
   {
@@ -3038,8 +3070,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).",
-   "groupFile": "https://archicad-api.com/commands/element-15.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
+   "groupFile": "https://archicad-api.com/commands/element-16.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLevelDimensions"
   },
   {
@@ -3047,8 +3079,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Wall elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-15.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-15.md",
+   "groupFile": "https://archicad-api.com/commands/element-16.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyWalls"
   },
   {
@@ -3056,8 +3088,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Beam elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-16.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
+   "groupFile": "https://archicad-api.com/commands/element-17.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyBeams"
   },
   {
@@ -3065,8 +3097,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Slab elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-16.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
+   "groupFile": "https://archicad-api.com/commands/element-17.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifySlabs"
   },
   {
@@ -3074,8 +3106,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Column elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-16.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
+   "groupFile": "https://archicad-api.com/commands/element-17.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyColumns"
   },
   {
@@ -3083,8 +3115,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Window elements based on the given parameters: size, position, sill anchor (verticalLink), sub-floor thickness, reveal and its anchor, surface, plane in slanted walls, fix point and floor plan and section settings.",
-   "groupFile": "https://archicad-api.com/commands/element-16.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
+   "groupFile": "https://archicad-api.com/commands/element-17.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyWindows"
   },
   {
@@ -3092,8 +3124,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Door elements based on the given parameters: size, position, sill anchor (verticalLink), sub-floor thickness, reveal and its anchor, surface, plane in slanted walls, fix point and floor plan and section settings.",
-   "groupFile": "https://archicad-api.com/commands/element-16.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
+   "groupFile": "https://archicad-api.com/commands/element-17.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyDoors"
   },
   {
@@ -3101,8 +3133,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Opening elements: the width, the height and the base point CreateOpenings takes.",
-   "groupFile": "https://archicad-api.com/commands/element-16.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-16.md",
+   "groupFile": "https://archicad-api.com/commands/element-17.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyOpenings"
   },
   {
@@ -3110,8 +3142,8 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies Morph elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-17.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
+   "groupFile": "https://archicad-api.com/commands/element-18.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMorphs"
   },
   {
@@ -3119,17 +3151,17 @@
    "group": "Element Commands",
    "version": "1.4.0",
    "description": "Modifies single-plane and multi-plane Roof elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-17.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
+   "groupFile": "https://archicad-api.com/commands/element-18.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyRoofs"
   },
   {
    "name": "ModifyShells",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Upward or Downward Extrusion), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-17.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
+   "description": "Modifies the structure (Basic or Composite, building material or composite), the thickness of Basic shells, the side of the reference surface the thickness is applied to (isFlipped), the trimming body (cutBodyType: Editable, Upward or Downward Extrusion; the value the shell already has is left as it is, another is read back), the clipping contour and the holes (each with its polygon, plane and depth), the top, side (edge) and bottom surface overrides, the custom surface of individual edges (edgeMaterials) and the floor plan and section settings (floor plan display, show on stories, cut fill pens, contour pens and line types, cover fill) of Shell elements, the extrusion vector or length and the profile of extruded Shells (keeping their GUID, base plane and extrusion start), the profile, axis, revolution, begin, slant and shear angles and segments of revolved Shells, and the two profiles, their planes and the morphing rule of ruled Shells (keeping their GUID and base plane), based on the given parameters.",
+   "groupFile": "https://archicad-api.com/commands/element-18.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyShells"
   },
   {
@@ -3137,8 +3169,8 @@
    "group": "Element Commands",
    "version": "1.5.4",
    "description": "Modifies the attributes of Mesh elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-17.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-17.md",
+   "groupFile": "https://archicad-api.com/commands/element-18.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMeshes"
   },
   {
@@ -3146,8 +3178,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Railing elements in place: the height of all their segments, the bottom offset, the home story, the story visibility (visibility, isAutoOnStoryVisibility; Archicad 29 does not let the automatic story visibility be turned off), the pens of the reference line and the contour, and single segments (height, lateral offset) and nodes (post offset, elevation, whether the pattern continues across the node) by their index in the segments and nodes GetDetailsOfElements returns, and the top rail (visible), rails (visible, relative, horizontal offset, height) and handrails (visible, doubleHandrail, horizontal offset, height) of a segment by their index among that segment's rails and handrails, the pattern of a segment (segments[].pattern: the models of its inner posts, panels and baluster sets, with the panel's library part as a symbolId already used by a railing panel of the project, and its distribution, which the inner posts, panels and baluster sets the railing has then follow) and the post model of a node (nodes[].post: vertical position).",
-   "groupFile": "https://archicad-api.com/commands/element-18.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
+   "groupFile": "https://archicad-api.com/commands/element-19.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyRailings"
   },
   {
@@ -3155,8 +3187,8 @@
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Modifies Object elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-18.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
+   "groupFile": "https://archicad-api.com/commands/element-19.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyObjects"
   },
   {
@@ -3164,8 +3196,8 @@
    "group": "Element Commands",
    "version": "1.5.7",
    "description": "Modifies Lamp elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-18.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
+   "groupFile": "https://archicad-api.com/commands/element-19.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLamps"
   },
   {
@@ -3173,8 +3205,8 @@
    "group": "Element Commands",
    "version": "1.5.9",
    "description": "Modifies standalone Text elements based on the given parameters.",
-   "groupFile": "https://archicad-api.com/commands/element-18.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
+   "groupFile": "https://archicad-api.com/commands/element-19.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyTexts"
   },
   {
@@ -3182,8 +3214,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Modifies Picture elements: moves them to a new position, resizes them to a width and height in model units (one of them keeps the picture's proportions), changes the anchor point, the angle, mirrored, transparent and the name.",
-   "groupFile": "https://archicad-api.com/commands/element-18.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-18.md",
+   "groupFile": "https://archicad-api.com/commands/element-19.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyPictures"
   },
   {
@@ -3191,8 +3223,8 @@
    "group": "Element Commands",
    "version": "1.5.9",
    "description": "Modifies Label elements based on the given parameters: the text and its style, the symbol label's style, the leader line, and the leader line's coordinates, which move or re-point the label.",
-   "groupFile": "https://archicad-api.com/commands/element-19.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
+   "groupFile": "https://archicad-api.com/commands/element-20.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyLabels"
   },
   {
@@ -3200,8 +3232,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
-   "groupFile": "https://archicad-api.com/commands/element-19.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
+   "groupFile": "https://archicad-api.com/commands/element-20.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWalls"
   },
   {
@@ -3209,8 +3241,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "EXPERIMENTAL.",
-   "groupFile": "https://archicad-api.com/commands/element-19.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
+   "groupFile": "https://archicad-api.com/commands/element-20.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallFrames"
   },
   {
@@ -3218,17 +3250,17 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type).",
-   "groupFile": "https://archicad-api.com/commands/element-19.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
+   "groupFile": "https://archicad-api.com/commands/element-20.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallPanels"
   },
   {
    "name": "ModifyCurtainWallClasses",
    "group": "Element Commands",
    "version": "2.2.0",
-   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of a panel class.",
-   "groupFile": "https://archicad-api.com/commands/element-19.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-19.md",
+   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness, the outer, inner and edge surfaces, the library part of a panel class, such as 'Curtain Wall Panel - Door' for a door panel, and its panel type (Archicad 30 keeps no Generic class, so that is refused: its plain panel is a library part too).",
+   "groupFile": "https://archicad-api.com/commands/element-20.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallClasses"
   },
   {
@@ -3236,8 +3268,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Modifies Stair elements in place, keeping their baseline and position: the flight width, total height, number of steps, riser height and going with their locks, the top link to a story with its offset, the Rules and Standards (each limit and whether it is applied), the headroom (generation method, height and left and right offset; read back, and one Archicad did not apply is reported as an error), the finish and structure visibility, the extra top and bottom treads, the walking line position and offset, the step numbering, the walking direction (the walking line and the direction are read back, and one Archicad did not apply is reported as an error), the uniform finish, monolith and draining settings, and for the flights and the landings the tread and riser settings (presence, thickness, offset, nosing, riser cross section and position) and the structure of each side (presence, type, underside shape and thickness, the monolith data of a Monolith structure: thinning, thickness, bottom oversize, building material and fill, surfaces, pens, line types and drainings, and the stringer data of a Side structure: width, height above tread and how it is measured; the monolith and stringer data are read back, and one Archicad did not apply is reported as an error), and the floor plan display: whether it is Custom or by the Model View Options, and for the floor plan and the reflected ceiling plan separately the stories the stair is shown on and whether its walking line, numbering, up/down text, description and structure are shown, the symbol on each story (above, top, middle, bottom and below the relevant stories), the break line (angle, gap and position) and the line type, pen and symbol fill overrides, and the line types, pens and fills of the structure symbols per structure type and view (structureSymbols) and of the monolithic structure per view and visible or hidden part (monolithStructureSymbols), and which structures, fills and monolithic parts are shown on each range of the relevant stories, per view (structureVisibilityOnStories); these are read back, and one Archicad did not apply is reported as an error.",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-21.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyStairs"
   },
   {
@@ -3245,8 +3277,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-21.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateCurtainWalls"
   },
   {
@@ -3254,8 +3286,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing.",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-21.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateRailings"
   },
   {
@@ -3263,8 +3295,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Stair elements on a new baseline (with its landings, winders and curved edges, as CreateStairs takes it), because the Archicad API cannot change the baseline of an existing stair.",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-21.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateStairs"
   },
   {
@@ -3272,8 +3304,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a window into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateWindows"
   },
   {
@@ -3281,8 +3313,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Door elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a door into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-20.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-20.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateDoors"
   },
   {
@@ -3290,8 +3322,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Skylight elements on another roof or shell (ownerId, optionally at a new anchorPosition on it), because Archicad does not move a skylight onto another roof or shell through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateSkylights"
   },
   {
@@ -3299,8 +3331,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates automatic Zone elements as manual zones (makeManual), because Archicad does not turn an automatic zone into a manual one through ACAPI_Element_Change (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateZones"
   },
   {
@@ -3308,8 +3340,8 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "description": "Recreates Angle Dimension elements on new lines with a new arc position (firstLine, secondLine and arcPosition, as CreateAngleDimensions takes them), because Archicad does not move the lines or the arc of an angle dimension through ACAPI_Element_Change (seen in Archicad 29).",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RecreateAngleDimensions"
   },
   {
@@ -3317,8 +3349,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Replaces a range of the content of Text elements and text Labels, keeping the styles of the runs and the autotexts in the rest of the content.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeTextContent"
   },
   {
@@ -3326,8 +3358,8 @@
    "group": "Element Commands",
    "version": "1.8.0",
    "description": "Modifies Zone elements: name, number, category, zone stamp, stamp pen, height, base offset, top link, floor thickness, letter size (roomLSize, in millimetres), home story link (linkToSettings.homeStoryDifference), contour line, cover fill, 3D surface (one surface on all sides, or the surfaces of the bounding walls), polygon display (gross or net) and area reduction - the same settings as CreateZones, applied by the same helpers.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyZones"
   },
   {
@@ -3335,8 +3367,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Measures texts before placing them: the length of every line for a given font, style and height, on paper in millimetres or in the model at the current drawing scale, and the font's capital size factor.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#MeasureTexts"
   },
   {
@@ -3344,8 +3376,8 @@
    "group": "Element Commands",
    "version": "1.2.7",
    "description": "Returns the preview image of the given element.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementPreviewImage"
   },
   {
@@ -3353,8 +3385,8 @@
    "group": "Element Commands",
    "version": "1.2.7",
    "description": "Returns the room image of the given zone.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetRoomImage"
   },
   {
@@ -3362,8 +3394,8 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetModelExtent"
   },
   {
@@ -3371,8 +3403,8 @@
    "group": "Element Commands",
    "version": "1.2.8",
    "description": "Sets up a new notification client to receive element events.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetElementNotificationClient"
   },
   {
@@ -3380,8 +3412,8 @@
    "group": "Element Commands",
    "version": "1.2.8",
    "description": "Removes an element notification client.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-22.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RemoveElementNotificationClient"
   },
   {
@@ -3389,8 +3421,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Regularizes polygons with Archicad's own polygon regularization, before they are used to create slabs, zones or fills: removes duplicate points, fixes the orientation, resolves self-intersections and touching holes.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RegularizePolygons"
   },
   {
@@ -3398,8 +3430,8 @@
    "group": "Element Commands",
    "version": "1.7.3",
    "description": "Regularizes polylines with Archicad's own polyline regularization: removes repeated consecutive points.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#RegularizePolylines"
   },
   {
@@ -3407,18 +3439,54 @@
    "group": "Element Commands",
    "version": "2.0.0",
    "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline.",
-   "groupFile": "https://archicad-api.com/commands/element-21.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-21.md",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetSplineMaxDistances"
   },
   {
    "name": "GetProfileValuesOfElements",
    "group": "Element Commands",
    "version": "2.0.1",
-   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column).",
-   "groupFile": "https://archicad-api.com/commands/element-22.json",
-   "groupMarkdown": "https://archicad-api.com/commands/element-22.md",
+   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile modifier (one item per Profile wall, one per Profile segment of a beam or column).",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements"
+  },
+  {
+   "name": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included.",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenovationStatusOfElements"
+  },
+  {
+   "name": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does.",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetRenovationStatusOfElements"
+  },
+  {
+   "name": "CreateWallEnds",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or with the library part and the GDL parameters given.",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWallEnds"
+  },
+  {
+   "name": "SetProfileValuesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or column per item.",
+   "groupFile": "https://archicad-api.com/commands/element-23.json",
+   "groupMarkdown": "https://archicad-api.com/commands/element-23.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetProfileValuesOfElements"
   },
   {
    "name": "CreateGroups",
@@ -3712,7 +3780,7 @@
    "name": "GetFavoriteSettings",
    "group": "Favorites Commands",
    "version": "1.7.3",
-   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements.",
+   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the Archicad API).",
    "groupFile": "https://archicad-api.com/commands/favorites-1.json",
    "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteSettings"
@@ -3731,8 +3799,8 @@
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Gives an existing Favorite the settings of another Favorite or of the current Opening tool default.",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeFavorite"
   },
   {
@@ -3740,8 +3808,8 @@
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool.",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ApplyFavoriteToToolDefault"
   },
   {
@@ -3749,8 +3817,8 @@
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder.",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#MoveFavoriteFolder"
   },
   {
@@ -3758,8 +3826,8 @@
    "group": "Favorites Commands",
    "version": "2.0.0",
    "description": "Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager.",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteContents"
   },
   {
@@ -3767,8 +3835,8 @@
    "group": "Favorites Commands",
    "version": "2.0.0",
    "description": "Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder.",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteFavoritesWithManager"
   },
   {
@@ -3776,8 +3844,8 @@
    "group": "Favorites Commands",
    "version": "1.8.0",
    "description": "Moves Favorites given by their names into a folder of the Favorites palette given by its path.",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#MoveFavorites"
   },
   {
@@ -3785,8 +3853,8 @@
    "group": "Favorites Commands",
    "version": "2.0.0",
    "description": "Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...).",
-   "groupFile": "https://archicad-api.com/commands/favorites-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/favorites-1.md",
+   "groupFile": "https://archicad-api.com/commands/favorites-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/favorites-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteDefaults"
   },
   {
@@ -4247,6 +4315,15 @@
    "groupFile": "https://archicad-api.com/commands/classification.json",
    "groupMarkdown": "https://archicad-api.com/commands/classification.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ImportClassificationsXml"
+  },
+  {
+   "name": "MoveClassificationItems",
+   "group": "Classification Commands",
+   "version": "3.2.0",
+   "description": "Moves Classification Items within their Classification System: right before or after another item, or to the first or last place in a parent item or on the top level.",
+   "groupFile": "https://archicad-api.com/commands/classification.json",
+   "groupMarkdown": "https://archicad-api.com/commands/classification.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveClassificationItems"
   },
   {
    "name": "GetClassificationItemVisibility",
@@ -5261,8 +5338,8 @@
    "group": "Library Commands",
    "version": "2.0.0",
    "description": "Sets the date GDL scripts see: year, month, day, hour, minute and second, as GetGDLDate returns them.",
-   "groupFile": "https://archicad-api.com/commands/library-1.json",
-   "groupMarkdown": "https://archicad-api.com/commands/library-1.md",
+   "groupFile": "https://archicad-api.com/commands/library-2.json",
+   "groupMarkdown": "https://archicad-api.com/commands/library-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetGDLDate"
   },
   {
@@ -5468,8 +5545,8 @@
    "group": "Library Commands",
    "version": "2.0.0",
    "description": "Creates a library part in the embedded library (or in a given local library folder, which is added to the loaded libraries when needed) whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, arcs, circles, splines, fills, texts and hotspots), under the given parent subtype, with optional master, 2D, 3D and parameter scripts, comment and keywords.",
-   "groupFile": "https://archicad-api.com/commands/library-2.json",
-   "groupMarkdown": "https://archicad-api.com/commands/library-2.md",
+   "groupFile": "https://archicad-api.com/commands/library-3.json",
+   "groupMarkdown": "https://archicad-api.com/commands/library-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateLibraryPartFromElements"
   },
   {
@@ -5674,7 +5751,7 @@
    "name": "UpdateDrawings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "description": "Performs a drawing update on the given elements.",
+   "description": "Updates the given Drawings from their sources. executionResults has one result per Drawing: it fails when the Drawing is not up to date afterwards, for example because Archicad cannot reach its source; success is true only when all were updated.",
    "groupFile": "https://archicad-api.com/commands/navigator-1.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-1.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#UpdateDrawings"
@@ -5890,7 +5967,7 @@
    "name": "SetViewOptions",
    "group": "Navigator Commands",
    "version": "1.8.0",
-   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options and on-screen view options.",
+   "description": "Switches the current plan window to a model view option combination by index, and/or changes the given model view options, library part settings (gdlOptions, as GetModelViewOptionDetails returns them) and on-screen view options.",
    "groupFile": "https://archicad-api.com/commands/navigator-2.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetViewOptions"
@@ -5908,7 +5985,7 @@
    "name": "SetViewSettings",
    "group": "Navigator Commands",
    "version": "1.1.4",
-   "description": "Sets the view settings of navigator items",
+   "description": "Sets the view settings of navigator items.",
    "groupFile": "https://archicad-api.com/commands/navigator-2.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetViewSettings"
@@ -6080,8 +6157,8 @@
    "group": "Navigator Commands",
    "version": "1.7.2",
    "description": "Gets the 3D projection settings of the 3D window: whether it is perspective or axonometric, the camera and target position, view cone, roll angle, distance and azimuth of a perspective, or the projection type, azimuth and transformation matrix of an axonometry, and the sun position of either (date and time or azimuth and altitude).",
-   "groupFile": "https://archicad-api.com/commands/navigator-2.json",
-   "groupMarkdown": "https://archicad-api.com/commands/navigator-2.md",
+   "groupFile": "https://archicad-api.com/commands/navigator-3.json",
+   "groupMarkdown": "https://archicad-api.com/commands/navigator-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#Get3DProjectionSettings"
   },
   {
@@ -6097,7 +6174,7 @@
    "name": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
+   "description": "Gets the Camera Sets (camera paths) of the project, or only those given in cameraSets, in their order, with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order.",
    "groupFile": "https://archicad-api.com/commands/navigator-3.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-3.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetCameras"
@@ -6340,7 +6417,7 @@
    "name": "GetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name and reference ID.",
+   "description": "Gets every configurable setting of the given Section and Elevation elements, with their name, their reference ID and the databaseId of their viewpoint, as GetDatabases returns it.",
    "groupFile": "https://archicad-api.com/commands/navigator-4.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetSectionsAndElevationsDetails"
@@ -6349,7 +6426,7 @@
    "name": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item).",
+   "description": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, links an unlinked or a linked one to a viewpoint of the Project Map or a view of the View Map, and whether it refers to the drawing; a link to a drawing is refused, and a change Archicad does not keep fails the item). showLineAtBeginning, showLineAtMiddle and showLineAtEnd can be changed only when the line is segmented: give continuous false before or in the same item, otherwise the item fails.",
    "groupFile": "https://archicad-api.com/commands/navigator-4.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#SetSectionsAndElevationsDetails"
@@ -6385,7 +6462,7 @@
    "name": "DeleteNavigatorItems",
    "group": "Navigator Commands",
    "version": "1.1.7",
-   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts and master layouts of the Layout Book, and independent worksheets and details of the Project Map.",
+   "description": "Deletes navigator items from the navigator tree: views and folders of the View Map, layouts, master layouts and subsets of the Layout Book, and independent worksheets and details of the Project Map.",
    "groupFile": "https://archicad-api.com/commands/navigator-4.json",
    "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteNavigatorItems"
@@ -6440,8 +6517,8 @@
    "group": "Navigator Commands",
    "version": "1.8.0",
    "description": "Returns the direct children of an add-on viewpoint root or group.",
-   "groupFile": "https://archicad-api.com/commands/navigator-4.json",
-   "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
+   "groupFile": "https://archicad-api.com/commands/navigator-5.json",
+   "groupMarkdown": "https://archicad-api.com/commands/navigator-5.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpointChildren"
   },
   {
@@ -6449,8 +6526,8 @@
    "group": "Navigator Commands",
    "version": "1.8.0",
    "description": "Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded).",
-   "groupFile": "https://archicad-api.com/commands/navigator-4.json",
-   "groupMarkdown": "https://archicad-api.com/commands/navigator-4.md",
+   "groupFile": "https://archicad-api.com/commands/navigator-5.json",
+   "groupMarkdown": "https://archicad-api.com/commands/navigator-5.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAddOnViewpoints"
   },
   {
@@ -7258,7 +7335,7 @@
    "name": "ModifyMEPPreferenceTables",
    "group": "MEP Commands",
    "version": "1.8.0",
-   "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29).",
+   "description": "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to the reference set (first, so a new circular segment table has their rows) and deletes them from it, and adds and deletes angles of the angle set (from Archicad 29).",
    "groupFile": "https://archicad-api.com/commands/mep-2.json",
    "groupMarkdown": "https://archicad-api.com/commands/mep-2.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyMEPPreferenceTables"
@@ -8099,6 +8176,15 @@
    "groupFile": "https://archicad-api.com/commands/script-ui.json",
    "groupMarkdown": "https://archicad-api.com/commands/script-ui.md",
    "docsUrl": "https://archicad-api.com/archicad-addon/#PickAttributeFolder"
+  },
+  {
+   "name": "ShowQuickPick",
+   "group": "Script UI Commands",
+   "version": "3.2.0",
+   "description": "Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail.",
+   "groupFile": "https://archicad-api.com/commands/script-ui.json",
+   "groupMarkdown": "https://archicad-api.com/commands/script-ui.md",
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ShowQuickPick"
   },
   {
    "name": "GenerateDocumentation",

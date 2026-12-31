@@ -2,6 +2,8 @@
 
 #include "MigrationHelper.hpp"
 
+#include <cmath>
+
 namespace {
 
 GS::ObjectState CreateDatabasesResponse (const GS::Array<GS::ObjectState>& databases)
@@ -124,6 +126,30 @@ GS::Optional<API_NavigatorItem> FindMasterLayoutNavigatorItem (const API_Databas
         }
     }
     return {};
+}
+
+bool IsMasterLayoutDatabase (const API_DatabaseUnId& targetUnId)
+{
+    GS::Array<API_DatabaseUnId> masterLayoutUnIds;
+    if (ACAPI_Database_GetMasterLayoutDatabases (nullptr, &masterLayoutUnIds) == NoError && masterLayoutUnIds.Contains (targetUnId)) {
+        return true;
+    }
+    return FindMasterLayoutNavigatorItem (targetUnId).HasValue ();
+}
+
+// The database name of a layout or master layout (the name CreateLayout and SetLayoutSettings take),
+// or NoValue when it cannot be read. API_LayoutInfo::layoutName is not used for it: Archicad 28 and
+// later put the layout's number in front of it there ("A.18.1 Name", #4206). A database id carries
+// no database type, but ACAPI_Window_GetDatabaseInfo needs it (#2524), so it is set here.
+GS::Optional<GS::UniString> GetLayoutDatabaseName (API_DatabaseInfo dbInfo)
+{
+    if (dbInfo.typeID != APIWind_LayoutID && dbInfo.typeID != APIWind_MasterLayoutID) {
+        dbInfo.typeID = IsMasterLayoutDatabase (dbInfo.databaseUnId) ? APIWind_MasterLayoutID : APIWind_LayoutID;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&dbInfo) != NoError) {
+        return {};
+    }
+    return GS::UniString (dbInfo.name);
 }
 
 // Adds the master layout of a layout database (masterLayoutDatabaseId, masterNavigatorItemId,
@@ -444,15 +470,7 @@ GS::Optional<GS::UniString> CreateDetailsCommand::GetInputParametersSchema () co
         "properties": {
             "detailsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": { "type": "string", "minLength": 1 },
-                        "referenceId": { "type": "string", "minLength": 1 }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name", "referenceId"]
-                }
+                "items": { "$ref": "#/DetailWorksheetCreationData" }
             }
         },
         "additionalProperties": false,
@@ -526,15 +544,7 @@ GS::Optional<GS::UniString> CreateWorksheetsCommand::GetInputParametersSchema ()
         "properties": {
             "worksheetsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": { "type": "string", "minLength": 1 },
-                        "referenceId": { "type": "string", "minLength": 1 }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name", "referenceId"]
-                }
+                "items": { "$ref": "#/DetailWorksheetCreationData" }
             }
         },
         "additionalProperties": false,
@@ -591,15 +601,7 @@ GS::Optional<GS::UniString> Create3DDocumentsCommand::GetInputParametersSchema (
             "documentsData": {
                 "type": "array",
                 "description": "One item per new 3D Document.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": { "type": "string", "minLength": 1, "description": "The name of the new 3D Document." },
-                        "referenceId": { "type": "string", "minLength": 1, "description": "The reference ID of the new 3D Document." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name", "referenceId"]
-                }
+                "items": { "$ref": "#/Document3DCreationData" }
             }
         },
         "additionalProperties": false,
@@ -655,43 +657,7 @@ GS::Optional<GS::UniString> CreateLayoutCommand::GetInputParametersSchema () con
         "properties": {
             "layoutsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "masterLayoutName":      { "type": "string", "minLength": 1 },
-                        "masterNavigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "layoutName":            { "type": "string", "minLength": 1 },
-                        "parentNavigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "previousNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The sibling after which the new layout is placed, as in MoveNavigatorItem. It must be a child of parentNavigatorItemId (or of the Layout Book root when that is omitted). Cannot be combined with position."
-                        },
-                        "position": {
-                            "$ref": "#/LayoutInsertionPosition",
-                            "description": "Archicad inserts new layouts at the first place, which renumbers the sheets after them; \"last\" appends it after the existing children instead. Cannot be combined with previousNavigatorItemId."
-                        },
-                        "paperWidth":            { "type": "number", "description": "Optional paper width in mm, used together with paperHeight. Sets the size of the new layout, and of the master layout when this command creates it from masterLayoutName: a new master starts with the template's default size, which layoutParameters cannot change. An existing master keeps its size. Wins over layoutParameters.horizontalSize." },
-                        "paperHeight":           { "type": "number", "description": "Optional paper height in mm, used together with paperWidth. See paperWidth. Wins over layoutParameters.verticalSize." },
-                        "layoutParameters": {
-                            "type": "object",
-                            "properties": {
-                                "horizontalSize":           { "type": "number" },
-                                "verticalSize":             { "type": "number" },
-                                "leftMargin":               { "type": "number" },
-                                "topMargin":                { "type": "number" },
-                                "rightMargin":              { "type": "number" },
-                                "bottomMargin":             { "type": "number" },
-                                "customLayoutNumber":       { "type": "string", "description": "The layout's own number, used when customLayoutNumbering is true. It only replaces this layout's displayed number: the layout still counts in its subset's numbering, so the sheets after it are renumbered. Use doNotIncludeInNumbering to leave it out." },
-                                "customLayoutNumbering":    { "type": "boolean", "description": "Use customLayoutNumber instead of the automatic number. Does not leave the layout out of the subset's numbering; see doNotIncludeInNumbering." },
-                                "doNotIncludeInNumbering":  { "type": "boolean", "description": "Leave the new layout out of its subset's automatic numbering, so the numbers of the other sheets do not change." },
-                                "displayMasterLayoutBelow": { "type": "boolean" }
-                            },
-                            "additionalProperties": false
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["layoutName"]
-                }
+                "items": { "$ref": "#/LayoutCreationData" }
             }
         },
         "additionalProperties": false,
@@ -957,26 +923,7 @@ GS::Optional<GS::UniString> CreateLayoutSubsetCommand::GetInputParametersSchema 
         "properties": {
             "subsetsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name":                  { "type": "string", "minLength": 1 },
-                        "parentNavigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "ownPrefix":             { "type": "string" },
-                        "customNumber":          { "type": "string" },
-                        "numberingStyle":        {
-                            "$ref": "#/NumberingStyle"
-                        },
-                        "startAt":               { "type": "integer" },
-                        "continueNumbering":     { "type": "boolean" },
-                        "useUpperPrefix":        { "type": "boolean" },
-                        "includeToIDSequence":   { "type": "boolean" },
-                        "customNumbering":       { "type": "boolean" },
-                        "addOwnPrefix":          { "type": "boolean" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["name"]
-                }
+                "items": { "$ref": "#/LayoutSubsetCreationData" }
             }
         },
         "additionalProperties": false,
@@ -1271,10 +1218,10 @@ static GSErrCode MoveLayoutBookItemsInto (const GS::Array<API_Guid>& itemGuids, 
 }
 
 // ChangeLayoutSubsetSettings for one subset. The Archicad API has no function that changes the settings
-// of an existing subset (only ACAPI_Navigator_CreateSubSet and ACAPI_Navigator_GetSubSet), nor one that
-// deletes a subset, so a new subset is created with the old one's settings changed as asked, put right
-// after the old one, and the old one's layouts and subsets are moved into it in their order. These are
-// non-undoable functions: when a move fails, the items moved before are moved back.
+// of an existing subset (only ACAPI_Navigator_CreateSubSet and ACAPI_Navigator_GetSubSet), so a new subset
+// is created with the old one's settings changed as asked, put right after the old one, and the old one's
+// layouts and subsets are moved into it in their order. These are non-undoable functions: when a move
+// fails, the items moved before are moved back.
 static GS::ObjectState ChangeOneLayoutSubset (const GS::ObjectState& item)
 {
     const GS::ObjectState* idOS = item.Get ("navigatorItemId");
@@ -1321,10 +1268,10 @@ static GS::ObjectState ChangeOneLayoutSubset (const GS::ObjectState& item)
     }
     const GS::Optional<API_Guid> newGuid = FindNewLayoutSubsetGuid (subsetsBefore);
     if (!newGuid.HasValue ()) {
-        return CreateErrorResponse (APIERR_GENERAL, "The subset with the new settings was created in the old one but could not be found, so nothing was moved into it. Delete the new, empty subset in Archicad: the Archicad API cannot delete a subset.");
+        return CreateErrorResponse (APIERR_GENERAL, "The subset with the new settings was created in the old one but could not be found, so nothing was moved into it. Delete the new, empty subset in Archicad.");
     }
     const GS::UniString newLeftMessage = " The new, empty subset (navigatorItemId " + APIGuidToString (newGuid.Get ()) +
-        ") was left in the Layout Book: the Archicad API cannot delete a subset, delete it in Archicad.";
+        ") was left in the Layout Book: delete it with DeleteNavigatorItems (from Archicad 29 on) or in Archicad.";
 
     // The moves run in a command scope, as MoveNavigatorItem runs them.
     GS::Optional<GS::ObjectState> result;
@@ -1420,59 +1367,7 @@ GS::Optional<GS::UniString> CreateDrawingsCommand::GetInputParametersSchema () c
         "properties": {
             "drawingsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "layoutDatabaseId": { "$ref": "#/DatabaseId" },
-                        "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "Custom title name of the new Drawing. Giving a name implies nameType CustomName unless nameType is set explicitly."
-                        },
-                        "nameType": {
-                            "$ref": "#/DrawingNameType",
-                            "description": "Defaults to CustomName when name is given, otherwise to the Drawing tool's current default."
-                        },
-                        "position": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "Where the Drawing is placed on the layout, in meters; this becomes its pos. Without clipPolygon it is the lower left corner of the Drawing (before rotation). With clipPolygon it is the point where the origin of the source view lands (on a floor plan the project origin), also when the source view stores its zoom: a model point (x, y) appears at position + scale * drawing scale * (x, y), rotated by angle, and the clipPolygon chooses which part is shown."
-                        },
-                        "scale": {
-                            "type": "number",
-                            "minimum": 0.0, "not": {"enum": [0.0]},
-                            "description": "Scale ratio applied to the drawing relative to its source view (API_DrawingType::ratio). Defaults to 1.0."
-                        },
-                        "angle": {
-                            "type": "number",
-                            "description": "Rotation angle of the drawing in radians. Defaults to the Drawing tool's current default."
-                        },
-                        "drawingScale": {
-                            "type": "number",
-                            "description": "Ignored: Archicad takes the scale from the source view (API_DrawingType::drawingScale is output only). GetDetailsOfElements returns the scale the Drawing got."
-                        },
-                        "modelOffset": {
-                            "$ref": "#/Coordinate2D",
-                            "description": "Offset of the model origin within the drawing, in model meters. Archicad uses it only with clipPolygon and then adds modelOffset * drawing scale (times scale, rotated by angle) to the new Drawing's pos; without clipPolygon it is ignored. Defaults to the Drawing tool's current default."
-                        },
-                        "anchorPoint": {
-                            "$ref": "#/DrawingAnchorPoint",
-                            "description": "The node of the drawing's bounding box the drawing is placed by. Used only when useOwnOriginAsAnchor is false; giving anchorPoint makes useOwnOriginAsAnchor default to false. Defaults to Center."
-                        },
-                        "useOwnOriginAsAnchor": {
-                            "type": "boolean",
-                            "description": "Whether the drawing is placed by its own origin instead of anchorPoint. Defaults to false when anchorPoint is given, otherwise to the Drawing tool's current default."
-                        },
-                        "clipPolygon": {
-                            "type": "array",
-                            "items": { "$ref": "#/Coordinate2D" },
-                            "minItems": 3,
-                            "description": "Optional polygon to clip the drawing with, in layout coordinates (meters on the layout, the same coordinate system as position) - not the coordinates of the source view's model. Stored as given: position, angle, scale and modelOffset are not applied to it, and it does not move the content (see position)."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": ["navigatorItemId", "position"]
-                }
+                "items": { "$ref": "#/DrawingCreationData" }
             }
         },
         "additionalProperties": false,
@@ -1519,6 +1414,27 @@ static API_Coord DrawingVectorOnLayout (const API_DrawingType& drawing, const AP
     const double c = cos (drawing.angle);
     const double s = sin (drawing.angle);
     return { drawing.ratio * (c * v.x - s * v.y), drawing.ratio * (s * v.x + c * v.y) };
+}
+
+bool FillDrawingClipPolygon (API_DrawingType& drawing, API_ElementMemo& memo, const GS::Array<API_Coord>& coords)
+{
+    const Int32 nCoords = static_cast<Int32> (coords.GetSize ());
+    drawing.isCutWithFrame = true;
+    drawing.poly.nSubPolys = 1;
+    drawing.poly.nCoords   = nCoords + 1;   // with the closing point
+    drawing.poly.nArcs     = 0;
+    memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    memo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || memo.pends == nullptr) {
+        return false;
+    }
+    // coords[1..nCoords] are the points, coords[nCoords + 1] repeats the first one, coords[0] is unused.
+    for (Int32 i = 0; i < nCoords; ++i) {
+        (*memo.coords)[i + 1] = coords[i];
+    }
+    (*memo.coords)[nCoords + 1] = (*memo.coords)[1];
+    (*memo.pends)[1] = nCoords + 1;
+    return true;
 }
 
 // The lower left corner of the zoom box a saved view stores ("saveZoom"), in the Drawing's own
@@ -1612,7 +1528,8 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
     // forced true to keep it made Archicad store pos as -(position * drawingScale * ratio)
     // (seen live on AC27). So a requested anchorPoint is not set here: CreateDrawingsCommand::Execute
     // applies it after the creation with ApplyDrawingAnchor, the same calls SetDetailsOfElements
-    // makes. useOwnOriginAsAnchor alone is set here. ChangeDrawingLink never passes an anchor.
+    // makes, and ChangeDrawingLinkCommand::Execute the old Drawing's with ApplyDrawingPlacement.
+    // useOwnOriginAsAnchor alone is set here.
     element.drawing.anchorPoint = APIAnc_MM;
     GS::UniString anchorPointStr;
     if (!item.Get ("anchorPoint", anchorPointStr)) {
@@ -1656,18 +1573,11 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
         element.drawing.poly.nCoords   = 0;
         element.drawing.poly.nArcs     = 0;
     } else {
-        element.drawing.isCutWithFrame = true;
-        element.drawing.poly.nSubPolys = 1;
-        element.drawing.poly.nCoords   = nClip + 1;
-        element.drawing.poly.nArcs     = 0;
-        memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nClip + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-        memo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-        if (memo.coords != nullptr && memo.pends != nullptr) {
-            for (Int32 i = 0; i < nClip; ++i)
-                (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
-            (*memo.coords)[nClip + 1] = (*memo.coords)[1];
-            (*memo.pends)[1] = nClip + 1;
-
+        GS::Array<API_Coord> clipPoints;
+        for (const GS::ObjectState& coordState : clipCoords) {
+            clipPoints.Push (Get2DCoordinateFromObjectState (coordState));
+        }
+        if (FillDrawingClipPolygon (element.drawing, memo, clipPoints)) {
             // When a clipped Drawing is created, Archicad keeps the clip polygon where it is
             // given but takes the lower left corner of its bounding box off pos (times ratio,
             // rotated by angle), so the content moved away from the clip and the window could
@@ -1714,46 +1624,115 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
     return CreateElementIdObjectState (element.header.guid);
 }
 
-// Places a freshly created Drawing by anchorPoint, with the calls SetDetailsOfElements makes
-// (checked live on AC27: pos and offset come out right every time): first anchorPoint together
-// with useOwnOrigoAsAnchor true, then, unless the Drawing is to be placed by its own origin,
-// useOwnOrigoAsAnchor false alone, then pos written back to the position the Drawing was created
-// at. Called in a SEPARATE undo step from the creation, never right after it in the same one
-// (see ChangeDrawingLink's comment on that crash), with the Drawing's layout database current.
-static GSErrCode ApplyDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor, const API_Coord& pos)
+static GSErrCode GetDrawingElement (const API_Guid& guid, API_Element& element)
+{
+    element = {};
+    element.header.guid = guid;
+    return ACAPI_Element_Get (&element);
+}
+
+// To a hundredth of a millimeter on the layout.
+static bool IsSameLayoutPoint (const API_Coord& c1, const API_Coord& c2)
+{
+    return std::abs (c1.x - c2.x) < 1e-5 && std::abs (c1.y - c2.y) < 1e-5;
+}
+
+static bool HasDrawingAnchor (const API_DrawingType& drawing, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor)
+{
+    return drawing.anchorPoint == anchorPoint && drawing.useOwnOrigoAsAnchor == useOwnOrigoAsAnchor;
+}
+
+static GSErrCode WriteDrawingPos (const API_Guid& guid, const API_Coord& pos)
 {
     API_Element element = {};
-    element.header.guid = guid;
-    GSErrCode err = ACAPI_Element_Get (&element);
+    const GSErrCode err = GetDrawingElement (guid, element);
+    if (err != NoError || IsSameLayoutPoint (element.drawing.pos, pos)) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.drawing.pos = pos;
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, pos);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// The two halves of SetDrawingAnchor, each on the Drawing as it is now.
+static GSErrCode WriteDrawingAnchorPoint (const API_Guid& guid, API_AnchorID anchorPoint)
+{
+    API_Element element = {};
+    const GSErrCode err = GetDrawingElement (guid, element);
     if (err != NoError) {
         return err;
     }
-
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     element.drawing.anchorPoint = anchorPoint;
     element.drawing.useOwnOrigoAsAnchor = true;
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, anchorPoint);
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
-    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+static GSErrCode ClearDrawingOwnOriginAsAnchor (const API_Guid& guid)
+{
+    API_Element element = {};
+    const GSErrCode err = GetDrawingElement (guid, element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.drawing.useOwnOrigoAsAnchor = false;
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+GSErrCode SetDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor)
+{
+    const GSErrCode err = WriteDrawingAnchorPoint (guid, anchorPoint);
+    return err != NoError || useOwnOrigoAsAnchor ? err : ClearDrawingOwnOriginAsAnchor (guid);
+}
+
+GSErrCode KeepDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor)
+{
+    API_Element before = {};
+    GSErrCode err = GetDrawingElement (guid, before);
+    if (err != NoError || HasDrawingAnchor (before.drawing, anchorPoint, useOwnOrigoAsAnchor)) {
+        return err;
+    }
+    if (UndoableBatchScope::IsOpen ()) {
+        return APIERR_REFUSEDPAR;
+    }
+
+    err = CallUndoableCommand ("Set Drawing Anchor", [&]() -> GSErrCode {
+        return WriteDrawingAnchorPoint (guid, anchorPoint);
+    });
+    if (err == NoError) {
+        err = CallUndoableCommand ("Set Drawing Anchor", [&]() -> GSErrCode {
+            const GSErrCode clearErr = useOwnOrigoAsAnchor ? NoError : ClearDrawingOwnOriginAsAnchor (guid);
+            return clearErr != NoError ? clearErr : WriteDrawingPos (guid, before.drawing.pos);
+        });
+    }
     if (err != NoError) {
         return err;
     }
 
-    if (!useOwnOrigoAsAnchor) {
-        ACAPI_ELEMENT_MASK_CLEAR (mask);
-        element.drawing.useOwnOrigoAsAnchor = false;
-        ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, useOwnOrigoAsAnchor);
-        err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
-        if (err != NoError) {
-            return err;
-        }
+    API_Element after = {};
+    err = GetDrawingElement (guid, after);
+    if (err != NoError) {
+        return err;
     }
+    return HasDrawingAnchor (after.drawing, anchorPoint, useOwnOrigoAsAnchor) ? NoError : APIERR_REFUSEDPAR;
+}
 
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    element.drawing.pos = pos;
-    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, pos);
-    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+// Places a freshly created Drawing by anchorPoint (SetDrawingAnchor), then writes pos back to the
+// position the Drawing was created at (checked live on AC27: pos and offset come out right every
+// time). Called in a SEPARATE undo step from the creation, never right after it in the same one
+// (see ChangeDrawingLink's comment on that crash), with the Drawing's layout database current.
+static GSErrCode ApplyDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPoint, bool useOwnOrigoAsAnchor, const API_Coord& pos)
+{
+    const GSErrCode err = SetDrawingAnchor (guid, anchorPoint, useOwnOrigoAsAnchor);
+    return err != NoError ? err : WriteDrawingPos (guid, pos);
 }
 
 // Moves a freshly created clipped Drawing of a view that stores its zoom to the pos it must have
@@ -1859,6 +1838,17 @@ static void RestoreActiveWindow (const ActiveWindowState& state)
     }
 }
 
+// Whether the front window and the current database are both the given layout.
+static bool IsLayoutActive (const API_DatabaseUnId& layoutDatabaseUnId)
+{
+    API_WindowInfo window = {};
+    API_DatabaseInfo database = {};
+    return ACAPI_Window_GetCurrentWindow (&window) == NoError &&
+           ACAPI_Database_GetCurrentDatabase (&database) == NoError &&
+           window.databaseUnId.elemSetId == layoutDatabaseUnId.elemSetId &&
+           database.databaseUnId.elemSetId == layoutDatabaseUnId.elemSetId;
+}
+
 GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> items;
@@ -1867,102 +1857,132 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
         return errorResponse;
     }
 
+    // The items of each layout together. The items without a layoutDatabaseId go on the database
+    // that was current when the command started, so they come first, before any switch.
+    struct LayoutGroup {
+        API_Guid          layoutDatabaseGuid;
+        GS::Array<UIndex> itemIndices;
+    };
+    GS::Array<LayoutGroup> groups;
+    groups.Push ({ APINULLGuid, {} });
+    for (UIndex i = 0; i < items.GetSize (); ++i) {
+        const GS::ObjectState* layoutDatabaseId = items[i].Get ("layoutDatabaseId");
+        if (layoutDatabaseId == nullptr) {
+            groups[0].itemIndices.Push (i);
+            continue;
+        }
+        const API_Guid layoutDatabaseGuid = GetGuidFromObjectState (*layoutDatabaseId);
+        UIndex groupIndex = 1;
+        while (groupIndex < groups.GetSize () && groups[groupIndex].layoutDatabaseGuid != layoutDatabaseGuid) {
+            ++groupIndex;
+        }
+        if (groupIndex == groups.GetSize ()) {
+            groups.Push ({ layoutDatabaseGuid, {} });
+        }
+        groups[groupIndex].itemIndices.Push (i);
+    }
+
     API_DatabaseInfo startingDatabase = {};
     const GSErrCode startingDatabaseErr = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
+    const ActiveWindowState startingWindow = GetActiveWindowState ();
+    bool windowSwitched = false;
 
     GS::Array<GS::ObjectState> elementResults;
-    // Drawings created with an anchorPoint, which is applied below (see CreateOneDrawing), in a
-    // separate undo step, in their own layout database.
-    struct AnchorFixup {
-        UIndex       resultIndex;
-        API_Guid     drawingGuid;
-        bool         hasLayoutDatabase;
-        API_Guid     layoutDatabaseGuid;
-        API_AnchorID anchorPoint;
-        bool         useOwnOrigoAsAnchor;
-        API_Coord    createdPos;
+    elementResults.SetSize (items.GetSize ());
+    const auto failGroup = [&] (const LayoutGroup& group, GSErrCode err, const GS::UniString& message) {
+        for (const UIndex itemIndex : group.itemIndices) {
+            elementResults[itemIndex] = CreateErrorResponse (err, message);
+        }
     };
-    GS::Array<AnchorFixup> anchorFixups;
-    // Clipped Drawings of views that store their zoom, created without an anchorPoint, whose pos
-    // is checked and written back in the same separate undo step (see ApplySavedZoomPlacement).
-    struct PlacementFixup {
-        UIndex       resultIndex;
-        API_Guid     drawingGuid;
-        bool         hasLayoutDatabase;
-        API_Guid     layoutDatabaseGuid;
-        API_Coord    pos;
-    };
-    GS::Array<PlacementFixup> placementFixups;
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
-        for (const auto& item : items) {
-            if (startingDatabaseErr == NoError) {
-                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
-                if (layoutDatabaseId != nullptr) {
-                    const GSErrCode err = ActivateLayoutDatabase (GetGuidFromObjectState (*layoutDatabaseId));
-                    if (err != NoError) {
-                        elementResults.Push (CreateErrorResponse (err, "Failed to activate the layout database."));
-                        continue;
-                    }
-                }
+
+    for (UIndex groupIndex = 0; groupIndex < groups.GetSize (); ++groupIndex) {
+        const LayoutGroup& group = groups[groupIndex];
+        if (group.itemIndices.IsEmpty ()) {
+            continue;
+        }
+
+        // ACAPI_Window_ChangeWindow is a non-undoable operation (see ACAPI_Automate.h), so the
+        // layout is made active here and never inside an undoable command. Archicad 30 crashed once
+        // when a layout got its Drawing with the switch in the undo scope and was deleted later.
+        if (groupIndex > 0) {
+            windowSwitched = true;
+            const GSErrCode err = ActivateLayoutDatabase (group.layoutDatabaseGuid);
+            if (err != NoError) {
+                failGroup (group, err, "Failed to activate the layout database.");
+                continue;
             }
-
-            API_Coord createdPos = {};
-            API_Coord savedZoomPos = {};
-            bool savedZoomPlaced = false;
-            const GS::ObjectState result = CreateOneDrawing (item, &createdPos, &savedZoomPos, &savedZoomPlaced);
-            elementResults.Push (result);
-
-            GS::UniString anchorPointStr;
-            bool useOwnOriginAsAnchor = false;
-            item.Get ("useOwnOriginAsAnchor", useOwnOriginAsAnchor);
-            const GS::ObjectState* elementIdState = result.Get ("elementId");
-            if (elementIdState != nullptr && item.Get ("anchorPoint", anchorPointStr)) {
-                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
-                anchorFixups.Push ({ elementResults.GetSize () - 1,
-                                     GetGuidFromObjectState (*elementIdState),
-                                     layoutDatabaseId != nullptr,
-                                     layoutDatabaseId != nullptr ? GetGuidFromObjectState (*layoutDatabaseId) : APINULLGuid,
-                                     AnchorIdFromString (anchorPointStr, APIAnc_MM),
-                                     useOwnOriginAsAnchor,
-                                     createdPos });
-            } else if (elementIdState != nullptr && savedZoomPlaced) {
-                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
-                placementFixups.Push ({ elementResults.GetSize () - 1,
-                                        GetGuidFromObjectState (*elementIdState),
-                                        layoutDatabaseId != nullptr,
-                                        layoutDatabaseId != nullptr ? GetGuidFromObjectState (*layoutDatabaseId) : APINULLGuid,
-                                        savedZoomPos });
+            const API_DatabaseInfo layoutDatabase = DatabaseIdResolver::Instance ().GetDatabaseWithId (group.layoutDatabaseGuid);
+            if (!IsLayoutActive (layoutDatabase.databaseUnId)) {
+                failGroup (group, APIERR_BADDATABASE, "Archicad did not make the layout the active one, so no Drawing was created on it.");
+                continue;
             }
         }
 
-        return NoError;
-    });
+        // Drawings created with an anchorPoint, which is applied below (see CreateOneDrawing), in
+        // a separate undo step, while their layout is still the current database.
+        struct AnchorFixup {
+            UIndex       resultIndex;
+            API_Guid     drawingGuid;
+            API_AnchorID anchorPoint;
+            bool         useOwnOrigoAsAnchor;
+            API_Coord    createdPos;
+        };
+        GS::Array<AnchorFixup> anchorFixups;
+        // Clipped Drawings of views that store their zoom, created without an anchorPoint, whose
+        // pos is checked and written back in the same separate undo step (see ApplySavedZoomPlacement).
+        struct PlacementFixup {
+            UIndex       resultIndex;
+            API_Guid     drawingGuid;
+            API_Coord    pos;
+        };
+        GS::Array<PlacementFixup> placementFixups;
 
-    if (undoErr == NoError && (!anchorFixups.IsEmpty () || !placementFixups.IsEmpty ())) {
-        // Each Drawing lives in its layout's database, so that database must be current again
-        // before it can be read and changed.
-        ACAPI_CallUndoableCommand ("CreateDrawingsCommand - anchor", [&]() -> GSErrCode {
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
+            for (const UIndex itemIndex : group.itemIndices) {
+                const GS::ObjectState& item = items[itemIndex];
+                API_Coord createdPos = {};
+                API_Coord savedZoomPos = {};
+                bool savedZoomPlaced = false;
+                const GS::ObjectState result = CreateOneDrawing (item, &createdPos, &savedZoomPos, &savedZoomPlaced);
+                elementResults[itemIndex] = result;
+
+                const GS::ObjectState* elementIdState = result.Get ("elementId");
+                if (elementIdState == nullptr) {
+                    continue;
+                }
+                GS::UniString anchorPointStr;
+                if (item.Get ("anchorPoint", anchorPointStr)) {
+                    bool useOwnOriginAsAnchor = false;
+                    item.Get ("useOwnOriginAsAnchor", useOwnOriginAsAnchor);
+                    anchorFixups.Push ({ itemIndex,
+                                         GetGuidFromObjectState (*elementIdState),
+                                         AnchorIdFromString (anchorPointStr, APIAnc_MM),
+                                         useOwnOriginAsAnchor,
+                                         createdPos });
+                } else if (savedZoomPlaced) {
+                    placementFixups.Push ({ itemIndex, GetGuidFromObjectState (*elementIdState), savedZoomPos });
+                }
+            }
+            return NoError;
+        });
+        if (undoErr != NoError) {
+            failGroup (group, undoErr, "Failed to execute command in undo scope.");
+            continue;
+        }
+
+        if (anchorFixups.IsEmpty () && placementFixups.IsEmpty ()) {
+            continue;
+        }
+        const GSErrCode fixupErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand - anchor", [&]() -> GSErrCode {
             for (const PlacementFixup& fixup : placementFixups) {
-                GSErrCode err = NoError;
-                if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {
-                    err = ActivateLayoutDatabase (fixup.layoutDatabaseGuid);
-                }
-                if (err == NoError) {
-                    err = ApplySavedZoomPlacement (fixup.drawingGuid, fixup.pos);
-                }
+                const GSErrCode err = ApplySavedZoomPlacement (fixup.drawingGuid, fixup.pos);
                 if (err != NoError) {
                     elementResults[fixup.resultIndex] = CreateErrorResponse (err,
                         "The Drawing was created, but Archicad did not keep the saved zoom view's origin at position.");
                 }
             }
             for (const AnchorFixup& fixup : anchorFixups) {
-                GSErrCode err = NoError;
-                if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {
-                    err = ActivateLayoutDatabase (fixup.layoutDatabaseGuid);
-                }
-                if (err == NoError) {
-                    err = ApplyDrawingAnchor (fixup.drawingGuid, fixup.anchorPoint, fixup.useOwnOrigoAsAnchor, fixup.createdPos);
-                }
+                const GSErrCode err = ApplyDrawingAnchor (fixup.drawingGuid, fixup.anchorPoint, fixup.useOwnOrigoAsAnchor, fixup.createdPos);
                 if (err != NoError) {
                     elementResults[fixup.resultIndex] = CreateErrorResponse (err,
                         "The Drawing was created, but its anchorPoint could not be applied.");
@@ -1970,12 +1990,38 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
             }
             return NoError;
         });
+        // An anchor Archicad dropped in the undo step above is set again in steps of its own.
+        for (const AnchorFixup& fixup : anchorFixups) {
+            const GS::ObjectState& fixedResult = elementResults[fixup.resultIndex];
+            if (fixupErr != NoError || fixedResult.Get ("elementId") == nullptr) {
+                continue;
+            }
+            const GSErrCode err = KeepDrawingAnchor (fixup.drawingGuid, fixup.anchorPoint, fixup.useOwnOrigoAsAnchor);
+            if (err != NoError) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (err,
+                    "The Drawing was created, but its anchorPoint could not be applied.");
+            }
+        }
+        if (fixupErr != NoError) {
+            for (const PlacementFixup& fixup : placementFixups) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (fixupErr,
+                    "The Drawing was created, but Archicad did not keep the saved zoom view's origin at position.");
+            }
+            for (const AnchorFixup& fixup : anchorFixups) {
+                elementResults[fixup.resultIndex] = CreateErrorResponse (fixupErr,
+                    "The Drawing was created, but its anchorPoint could not be applied.");
+            }
+        }
     }
-    if (startingDatabaseErr == NoError) {
-        ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-    }
-    if (undoErr != NoError) {
-        elementResults.Push (CreateErrorResponse (undoErr, "Failed to execute command in undo scope."));
+
+    // The window and the current database are put back together: with the front window left on the
+    // last layout and only the database put back, the commands after this one read the elements of
+    // the starting database while that layout was in front.
+    if (windowSwitched) {
+        RestoreActiveWindow (startingWindow);
+        if (startingDatabaseErr == NoError) {
+            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        }
     }
 
     GS::ObjectState response;
@@ -2003,11 +2049,137 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
 // a follow-up ACAPI_Element_Change - calling Change on an element immediately after creating
 // it, within the same undoable command, crashed Archicad's command layer in testing.
 //
+// The new Drawing is then compared with the old one. Where Archicad placed it differently (a
+// clipped Drawing's pos moved by about half the new view, and the anchor always came back
+// BottomLeft, #2970), pos, clip polygon and anchor are written in a second undo step, as a relink
+// in Archicad leaves all three alone. Only what differs is written, so a Drawing whose anchor was
+// never set, which reads BottomLeft like every new one, gets no anchor written. The old Drawing is
+// deleted once the new one is placed like it; when Archicad does not keep the placement, the new
+// one is deleted instead.
+//
 // Known gap: the Drawing Title marker's own position (a "Neig" sub-element,
 // APINeig_DrawingTitle) is not carried over. Neither the ACAPI documentation nor
 // Graphisoft's own support responses address this - it appears to be an unresolved,
 // undocumented corner of the API rather than something this command works around.
 // ============================================================================
+
+// The bounding box of a clip polygon as AddPolygonFromMemoCoords returns it.
+static API_Box GetClipPolygonBox (const GS::Array<GS::ObjectState>& clipCoords)
+{
+    API_Box box = {};
+    bool first = true;
+    for (const GS::ObjectState& coordState : clipCoords) {
+        const API_Coord c = Get2DCoordinateFromObjectState (coordState);
+        box.xMin = first ? c.x : std::min (box.xMin, c.x);
+        box.yMin = first ? c.y : std::min (box.yMin, c.y);
+        box.xMax = first ? c.x : std::max (box.xMax, c.x);
+        box.yMax = first ? c.y : std::max (box.yMax, c.y);
+        first = false;
+    }
+    return box;
+}
+
+// How the old Drawing of ChangeDrawingLink was placed: what a relink in Archicad leaves alone.
+struct DrawingPlacement {
+    API_Coord                  pos;
+    API_AnchorID               anchorPoint;
+    bool                       useOwnOrigoAsAnchor;
+    GS::Array<GS::ObjectState> clipCoords;      // empty when it is not clipped
+};
+
+static bool HasClipPolygon (const API_Guid& guid, const API_DrawingType& drawing, const GS::Array<GS::ObjectState>& clipCoords)
+{
+    if (clipCoords.IsEmpty ()) {
+        return true;
+    }
+    if (!drawing.isCutWithFrame) {
+        return false;
+    }
+    GS::ObjectState clipState;
+    AddPolygonFromMemoCoords (guid, clipState, "clipPolygon");
+    GS::Array<GS::ObjectState> coords;
+    clipState.Get ("clipPolygon", coords);
+    const API_Box wanted = GetClipPolygonBox (clipCoords);
+    const API_Box got = GetClipPolygonBox (coords);
+    return !coords.IsEmpty () &&
+        IsSameLayoutPoint (API_Coord { wanted.xMin, wanted.yMin }, API_Coord { got.xMin, got.yMin }) &&
+        IsSameLayoutPoint (API_Coord { wanted.xMax, wanted.yMax }, API_Coord { got.xMax, got.yMax });
+}
+
+// What of placement the Drawing does not have, comma separated; empty when it has all of it.
+static GS::UniString DescribeDrawingPlacementNotKept (const API_Guid& guid, const DrawingPlacement& placement)
+{
+    API_Element element = {};
+    if (GetDrawingElement (guid, element) != NoError) {
+        return "placement (the new Drawing could not be read back)";
+    }
+    GS::UniString notKept;
+    const auto add = [&notKept] (const char* name) {
+        notKept += notKept.IsEmpty () ? GS::UniString (name) : ", " + GS::UniString (name);
+    };
+    if (!IsSameLayoutPoint (element.drawing.pos, placement.pos)) {
+        add ("pos");
+    }
+    if (!HasClipPolygon (guid, element.drawing, placement.clipCoords)) {
+        add ("clipPolygon");
+    }
+    if (!HasDrawingAnchor (element.drawing, placement.anchorPoint, placement.useOwnOrigoAsAnchor)) {
+        add ("anchorPoint");
+    }
+    return notKept;
+}
+
+static GSErrCode WriteDrawingClipPolygon (const API_Guid& guid, const GS::Array<GS::ObjectState>& clipCoords)
+{
+    API_Element element = {};
+    GSErrCode err = GetDrawingElement (guid, element);
+    if (err != NoError || HasClipPolygon (guid, element.drawing, clipCoords)) {
+        return err;
+    }
+
+    GS::Array<API_Coord> coords;
+    for (const GS::ObjectState& coordState : clipCoords) {
+        coords.Push (Get2DCoordinateFromObjectState (coordState));
+    }
+    if (coords.GetSize () > 1 && IsSameLayoutPoint (coords.GetFirst (), coords.GetLast ())) {
+        coords.Pop ();
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (!FillDrawingClipPolygon (element.drawing, memo, coords)) {
+        return APIERR_MEMFULL;
+    }
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
+    return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
+}
+
+// Gives the new Drawing of ChangeDrawingLink the placement of the old one, writing only what
+// differs. The order is the one that worked on AC29 (#2970): pos, which moves the clip polygon
+// with it, then the clip polygon, then the anchor; pos again in case the anchor moved it. Called
+// in a SEPARATE undo step from the creation, with the Drawing's layout database current.
+static GSErrCode ApplyDrawingPlacement (const API_Guid& guid, const DrawingPlacement& placement)
+{
+    GSErrCode err = WriteDrawingPos (guid, placement.pos);
+    if (err == NoError) {
+        err = WriteDrawingClipPolygon (guid, placement.clipCoords);
+    }
+    API_Element element = {};
+    if (err == NoError) {
+        err = GetDrawingElement (guid, element);
+    }
+    if (err == NoError && !HasDrawingAnchor (element.drawing, placement.anchorPoint, placement.useOwnOrigoAsAnchor)) {
+        err = SetDrawingAnchor (guid, placement.anchorPoint, placement.useOwnOrigoAsAnchor);
+        if (err == NoError) {
+            err = WriteDrawingPos (guid, placement.pos);
+        }
+    }
+    return err;
+}
 
 ChangeDrawingLinkCommand::ChangeDrawingLinkCommand () :
     CommandBase (CommonSchema::Used)
@@ -2027,15 +2199,7 @@ GS::Optional<GS::UniString> ChangeDrawingLinkCommand::GetInputParametersSchema (
             "drawingsWithNewLinks": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "description": "An existing Drawing and the navigator item it should be relinked to.",
-                    "properties": {
-                        "elementId": { "$ref": "#/ElementId" },
-                        "navigatorItemId": { "$ref": "#/NavigatorItemId" },
-                        "layoutDatabaseId": { "$ref": "#/DatabaseId" }
-                    },
-                    "additionalProperties": false,
-                    "required": ["elementId", "navigatorItemId", "layoutDatabaseId"]
+                    "$ref": "#/DrawingsWithNewLink"
                 }
             }
         },
@@ -2074,6 +2238,23 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
     const GSErrCode startingDatabaseErr = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
     const ActiveWindowState startingWindow = GetActiveWindowState ();
     bool windowSwitched = false;
+
+    const auto deleteDrawing = [] (const API_Guid& guid) -> GSErrCode {
+        GS::Array<API_Guid> toDelete;
+        toDelete.Push (guid);
+        return ACAPI_Element_Delete (toDelete);
+    };
+    const char* const oldNotDeletedMessage = "The relinked Drawing was created, but the old one could not be deleted.";
+
+    // The new Drawings Archicad did not place like the old ones, which are still there.
+    struct PlacementFixup {
+        UIndex           resultIndex;
+        API_Guid         oldGuid;
+        API_Guid         newGuid;
+        API_Guid         layoutDatabaseGuid;
+        DrawingPlacement placement;
+    };
+    GS::Array<PlacementFixup> fixups;
 
     GS::Array<GS::ObjectState> results;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("ChangeDrawingLinkCommand", [&]() -> GSErrCode {
@@ -2166,14 +2347,9 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
             newDrawingItem.Add ("drawingScale", oldElement.drawing.drawingScale);
             newDrawingItem.Add ("modelOffset", Create2DCoordinateObjectState (oldElement.drawing.modelOffset));
             newDrawingItem.Add ("manualUpdate", oldElement.drawing.manualUpdate);
-            // anchorPoint/useOwnOriginAsAnchor are deliberately NOT carried over here.
-            // oldElement.drawing.anchorPoint cannot tell a deliberately set anchor from Archicad's
-            // own default: a Drawing whose anchor was never touched already reads back BottomLeft
-            // (ACAPI_Element_Create does not keep the anchor), so carrying it over would apply an
-            // anchor on every relink - confirmed live to move a relinked Drawing's content
-            // (right scale and rotation, wrong X/Y), which broke a real sales plan generator run.
-            // A caller that set an anchor on the old Drawing reapplies it afterward with
-            // SetDetailsOfElements.
+            // anchorPoint/useOwnOriginAsAnchor are NOT passed to the creation, which does not keep
+            // them: setting an anchor there on every relink moved the content (right scale and
+            // rotation, wrong X/Y). They are written below, only when the new Drawing differs.
             if (!oldClipCoords.IsEmpty ()) {
                 const auto& clipList = newDrawingItem.AddList<GS::ObjectState> ("clipPolygon");
                 for (const auto& coord : oldClipCoords) {
@@ -2189,11 +2365,18 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
             }
             const API_Guid newGuid = GetGuidFromObjectState (*newElementIdState);
 
-            GS::Array<API_Guid> toDelete;
-            toDelete.Push (oldGuid);
-            err = ACAPI_Element_Delete (toDelete);
+            const DrawingPlacement placement = { oldElement.drawing.pos, oldElement.drawing.anchorPoint,
+                                                 oldElement.drawing.useOwnOrigoAsAnchor, oldClipCoords };
+            // A new Drawing's anchor is BottomLeft, so any other one has to be written.
+            if (placement.anchorPoint != APIAnc_LB || !DescribeDrawingPlacementNotKept (newGuid, placement).IsEmpty ()) {
+                fixups.Push ({ results.GetSize (), oldGuid, newGuid, GetGuidFromObjectState (*layoutDatabaseIdState), placement });
+                results.Push (CreateElementIdObjectState (newGuid));
+                continue;
+            }
+
+            err = deleteDrawing (oldGuid);
             if (err != NoError) {
-                results.Push (CreateErrorResponse (err, "The relinked Drawing was created, but the old one could not be deleted."));
+                results.Push (CreateErrorResponse (err, oldNotDeletedMessage));
                 continue;
             }
 
@@ -2202,6 +2385,62 @@ GS::ObjectState ChangeDrawingLinkCommand::Execute (const GS::ObjectState& parame
 
         return NoError;
     });
+
+    for (UIndex first = 0; undoErr == NoError && first < fixups.GetSize (); ) {
+        // The Drawings of one layout share the undo steps.
+        UIndex end = first + 1;
+        while (end < fixups.GetSize () && fixups[end].layoutDatabaseGuid == fixups[first].layoutDatabaseGuid) {
+            ++end;
+        }
+        GSErrCode groupErr = NoError;
+        if (startingDatabaseErr == NoError) {
+            windowSwitched = true;
+            groupErr = ActivateLayoutDatabase (fixups[first].layoutDatabaseGuid);
+        }
+
+        if (groupErr == NoError) {
+            groupErr = ACAPI_CallUndoableCommand ("ChangeDrawingLinkCommand - placement", [&]() -> GSErrCode {
+                for (UIndex i = first; i < end; ++i) {
+                    ApplyDrawingPlacement (fixups[i].newGuid, fixups[i].placement);     // read back below
+                }
+                return NoError;
+            });
+        }
+        GS::Array<GS::UniString> notKept;
+        for (UIndex i = first; i < end; ++i) {
+            const PlacementFixup& fixup = fixups[i];
+            GS::UniString missing = DescribeDrawingPlacementNotKept (fixup.newGuid, fixup.placement);
+            // An anchor Archicad dropped in the undo step above is set again in steps of its own.
+            if (missing == "anchorPoint" && groupErr == NoError &&
+                KeepDrawingAnchor (fixup.newGuid, fixup.placement.anchorPoint, fixup.placement.useOwnOrigoAsAnchor) == NoError) {
+                missing = DescribeDrawingPlacementNotKept (fixup.newGuid, fixup.placement);
+            }
+            notKept.Push (missing);
+        }
+
+        const GSErrCode deleteStepErr = ACAPI_CallUndoableCommand ("ChangeDrawingLinkCommand - delete", [&]() -> GSErrCode {
+            for (UIndex i = first; i < end; ++i) {
+                const PlacementFixup& fixup = fixups[i];
+                const GS::UniString& missing = notKept[i - first];
+                const GSErrCode deleteErr = deleteDrawing (missing.IsEmpty () ? fixup.oldGuid : fixup.newGuid);
+                if (!missing.IsEmpty ()) {
+                    results[fixup.resultIndex] = CreateErrorResponse (groupErr != NoError ? groupErr : APIERR_REFUSEDPAR,
+                        "Archicad did not keep the " + missing + " of the old Drawing on the relinked one. " +
+                        (deleteErr == NoError ? GS::UniString ("The relinked one was deleted again, and the old Drawing is as it was.")
+                                              : "The old Drawing is as it was, but the relinked one (" + APIGuidToString (fixup.newGuid) + ") could not be deleted."));
+                } else if (deleteErr != NoError) {
+                    results[fixup.resultIndex] = CreateErrorResponse (deleteErr, oldNotDeletedMessage);
+                }
+            }
+            return NoError;
+        });
+        if (deleteStepErr != NoError) {
+            for (UIndex i = first; i < end; ++i) {
+                results[fixups[i].resultIndex] = CreateErrorResponse (deleteStepErr, oldNotDeletedMessage);
+            }
+        }
+        first = end;
+    }
 
     if (windowSwitched) {
         RestoreActiveWindow (startingWindow);
@@ -2257,12 +2496,7 @@ GS::Optional<GS::UniString> GetLayoutSettingsCommand::GetInputParametersSchema (
             "layoutDatabaseIds": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "databaseId":      { "$ref": "#/DatabaseId" },
-                        "navigatorItemId": { "$ref": "#/NavigatorItemId" }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/LayoutDatabaseId"
                 }
             }
         },
@@ -2279,39 +2513,7 @@ GS::Optional<GS::UniString> GetLayoutSettingsCommand::GetRawResponseSchema () co
             "layoutSettings": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "layoutName":               { "type": "string" },
-                        "horizontalSize":           { "type": "number" },
-                        "verticalSize":             { "type": "number" },
-                        "leftMargin":               { "type": "number" },
-                        "topMargin":                { "type": "number" },
-                        "rightMargin":              { "type": "number" },
-                        "bottomMargin":             { "type": "number" },
-                        "customLayoutNumber":       { "type": "string" },
-                        "customLayoutNumbering":    { "type": "boolean" },
-                        "doNotIncludeInNumbering":  { "type": "boolean" },
-                        "displayMasterLayoutBelow": { "type": "boolean" },
-                        "masterLayoutDatabaseId": {
-                            "$ref": "#/DatabaseId",
-                            "description": "The database of the master layout of the layout. Not present for master layouts."
-                        },
-                        "masterNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The Layout Book navigator item of the master layout of the layout. Not present for master layouts."
-                        },
-                        "masterLayoutName": {
-                            "type": "string",
-                            "description": "The name of the master layout of the layout. Not present for master layouts."
-                        },
-                        "customData": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/LayoutCustomData"
-                            }
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/LayoutSettingsOrError"
                 }
             }
         },
@@ -2362,8 +2564,9 @@ GS::ObjectState GetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
             continue;
         }
 
+        const GS::Optional<GS::UniString> databaseName = GetLayoutDatabaseName (dbInfo);
         GS::ObjectState layoutResult (
-            "layoutName",               GS::UniString (layoutInfo.layoutName),
+            "layoutName",               databaseName.HasValue () ? databaseName.Get () : GS::UniString (layoutInfo.layoutName),
             "horizontalSize",           layoutInfo.sizeX,
             "verticalSize",             layoutInfo.sizeY,
             "leftMargin",               layoutInfo.leftMargin,
@@ -2427,47 +2630,7 @@ GS::Optional<GS::UniString> SetLayoutSettingsCommand::GetInputParametersSchema (
         "properties": {
             "layoutsData": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "layoutDatabaseId":         { "$ref": "#/DatabaseId" },
-                        "layoutNavigatorItemId":    { "$ref": "#/NavigatorItemId" },
-                        "layoutName": {
-                            "type": "string",
-                            "description": "The new name of the layout or master layout (its database name, as returned by GetDatabases and GetLayoutSettings). A custom name of its Navigator item is changed with RenameNavigatorItem instead."
-                        },
-                        "horizontalSize":           { "type": "number" },
-                        "verticalSize":             { "type": "number" },
-                        "leftMargin":               { "type": "number" },
-                        "topMargin":                { "type": "number" },
-                        "rightMargin":              { "type": "number" },
-                        "bottomMargin":             { "type": "number" },
-                        "customLayoutNumber":       { "type": "string" },
-                        "customLayoutNumbering":    { "type": "boolean" },
-                        "doNotIncludeInNumbering":  { "type": "boolean" },
-                        "showMasterBelow":          { "type": "boolean" },
-                        "masterNavigatorItemId": {
-                            "$ref": "#/NavigatorItemId",
-                            "description": "The master layout to assign to the layout, as its Layout Book navigator item. Only layouts can be given a master layout, master layouts cannot."
-                        },
-                        "masterLayoutDatabaseId": {
-                            "$ref": "#/DatabaseId",
-                            "description": "The master layout to assign to the layout, as its database. Used when masterNavigatorItemId is not given."
-                        },
-                        "masterLayoutName": {
-                            "type": "string",
-                            "minLength": 1,
-                            "description": "The master layout to assign to the layout, by name. Used when neither masterNavigatorItemId nor masterLayoutDatabaseId is given."
-                        },
-                        "customData": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/LayoutCustomDataToSet"
-                            }
-                        }
-                    },
-                    "additionalProperties": false
-                }
+                "items": { "$ref": "#/LayoutSettingsModificationData" }
             }
         },
         "additionalProperties": false,
@@ -2478,15 +2641,6 @@ GS::Optional<GS::UniString> SetLayoutSettingsCommand::GetInputParametersSchema (
 GS::Optional<GS::UniString> SetLayoutSettingsCommand::GetRawResponseSchema () const
 {
     return R"({"type":"object","properties":{"executionResults":{"$ref":"#/ExecutionResults"}},"additionalProperties":false,"required":["executionResults"]})";
-}
-
-bool IsMasterLayoutDatabase (const API_DatabaseUnId& targetUnId)
-{
-    GS::Array<API_DatabaseUnId> masterLayoutUnIds;
-    if (ACAPI_Database_GetMasterLayoutDatabases (nullptr, &masterLayoutUnIds) == NoError && masterLayoutUnIds.Contains (targetUnId)) {
-        return true;
-    }
-    return FindMasterLayoutNavigatorItem (targetUnId).HasValue ();
 }
 
 GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
@@ -2574,16 +2728,30 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
                 executionResults.Push (CreateFailedExecutionResult (err, "Failed to change the master layout of the layout."));
                 continue;
             }
+
+            // ACAPI_Database_ModifyDatabase answering NoError does not prove the change, so the
+            // master layout is read back. ACAPI_Navigator_ChangeLayoutSets, which failed on some
+            // layouts (#3109), is not called for an item that changes nothing else (#4206).
+            API_DatabaseInfo changedDbInfo = dbInfo;
+            err = ACAPI_Window_GetDatabaseInfo (&changedDbInfo);
+            if (err != NoError || !(changedDbInfo.masterLayoutUnId == requestedMasterLayoutUnId.Get ())) {
+                executionResults.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, err != NoError
+                    ? "The master layout of the layout could not be read back after the change."
+                    : "Archicad did not change the master layout of the layout: ACAPI_Database_ModifyDatabase answered NoError, but the layout still has another one."));
+                continue;
+            }
         }
 
         // ACAPI_Navigator_ChangeLayoutSets does not modify the name of the layout (see its DevKit
         // documentation), so the name is changed through the layout's database, and checked afterwards.
+        const char* layoutKind = isMasterLayout ? "master layout" : "layout";
         GS::UniString requestedLayoutName;
-        if (item.Get ("layoutName", requestedLayoutName)) {
+        const bool nameRequested = item.Get ("layoutName", requestedLayoutName);
+        if (nameRequested) {
             API_DatabaseInfo layoutDbInfo = dbInfo;
             err = ACAPI_Window_GetDatabaseInfo (&layoutDbInfo);
             if (err != NoError) {
-                executionResults.Push (CreateFailedExecutionResult (err, "Failed to get the database of the layout."));
+                executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to get the database of the %s.", layoutKind)));
                 continue;
             }
             if (GS::UniString (layoutDbInfo.name) != requestedLayoutName) {
@@ -2592,21 +2760,43 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
                 if (dbInfo.typeID == APIWind_LayoutID || dbInfo.typeID == APIWind_MasterLayoutID) {
                     layoutDbInfo.typeID = dbInfo.typeID;
                 }
-                const char* layoutKind = isMasterLayout ? "master layout" : "layout";
                 SetUCharProperty (&item, "layoutName", layoutDbInfo.name);
-                err = ACAPI_Database_ModifyDatabase (&layoutDbInfo);
-                if (err != NoError) {
-                    executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the name of the %s.", layoutKind)));
-                    continue;
-                }
-                API_DatabaseInfo verifyDbInfo = dbInfo;
-                err = ACAPI_Window_GetDatabaseInfo (&verifyDbInfo);
-                if (err != NoError || GS::UniString (verifyDbInfo.name) != requestedLayoutName) {
-                    executionResults.Push (CreateFailedExecutionResult (APIERR_GENERAL,
-                        GS::UniString::Printf ("The name of the %s was not changed to the requested layoutName.", layoutKind)));
+                const GSErrCode modifyErr = ACAPI_Database_ModifyDatabase (&layoutDbInfo);
+                const GS::Optional<GS::UniString> nameAfterRename = GetLayoutDatabaseName (dbInfo);
+                if (modifyErr != NoError || !nameAfterRename.HasValue () || nameAfterRename.Get () != requestedLayoutName) {
+                    GS::UniString message = modifyErr != NoError
+                        ? GS::UniString::Printf ("Failed to change the name of the %s: ACAPI_Database_ModifyDatabase refused it.", layoutKind)
+                        : GS::UniString::Printf ("The name of the %s was not changed to the requested layoutName: ACAPI_Database_ModifyDatabase answered NoError.", layoutKind);
+                    if (nameAfterRename.HasValue ()) {
+                        message += GS::UniString::Printf (" The %s kept the name \"%T\".", layoutKind, nameAfterRename.Get ().ToPrintf ());
+                    }
+                    // The DevKit documents this call for a master layout, and its Database_Control example renames one
+                    // so, but Archicad 28, 29 and 30 refuse it with APIERR_GENERAL (#2524, #4206), and no other call
+                    // renames one: ACAPI_Navigator_ChangeNavigatorItem takes only View Map items.
+                    if (isMasterLayout) {
+                        message += " Archicad 28 and later refuse a new name for a master layout: rename it in the Layout Book of the Navigator.";
+                    }
+                    executionResults.Push (CreateFailedExecutionResult (modifyErr != NoError ? modifyErr : APIERR_GENERAL, message));
                     continue;
                 }
             }
+        }
+
+        // An item that only renames (or only changes the master layout) has nothing for
+        // ACAPI_Navigator_ChangeLayoutSets, so it is not called: it answers APIERR_GENERAL when the
+        // database has no master layout (a master layout itself), and writing back the settings it
+        // read is no change (#4206).
+        static const char* const layoutSettingKeys[] = {
+            "horizontalSize", "verticalSize", "leftMargin", "topMargin", "rightMargin", "bottomMargin",
+            "customLayoutNumber", "customLayoutNumbering", "doNotIncludeInNumbering", "showMasterBelow", "customData"
+        };
+        bool layoutSettingsGiven = false;
+        for (const char* key : layoutSettingKeys) {
+            layoutSettingsGiven |= item.Contains (key);
+        }
+        if (!layoutSettingsGiven) {
+            executionResults.Push (CreateSuccessfulExecutionResult ());
+            continue;
         }
 
         API_LayoutInfo layoutInfo = {};
@@ -2663,8 +2853,15 @@ GS::ObjectState SetLayoutSettingsCommand::Execute (const GS::ObjectState& parame
         delete layoutInfo.customData;
         layoutInfo.customData = nullptr;
 
+        // The settings were read after the rename; make sure writing them back did not put another name on it.
+        const GS::Optional<GS::UniString> nameAfterSettings = nameRequested ? GetLayoutDatabaseName (dbInfo) : GS::Optional<GS::UniString> ();
+
         if (err != NoError) {
-            executionResults.Push (CreateFailedExecutionResult (err, "Failed to change layout settings."));
+            executionResults.Push (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the settings of the %s.", layoutKind)));
+        } else if (nameRequested && (!nameAfterSettings.HasValue () || nameAfterSettings.Get () != requestedLayoutName)) {
+            executionResults.Push (CreateFailedExecutionResult (APIERR_GENERAL,
+                GS::UniString::Printf ("The %s was renamed, but changing its settings gave it the name \"%T\" instead of the requested layoutName.",
+                                       layoutKind, (nameAfterSettings.HasValue () ? nameAfterSettings.Get () : GS::UniString ()).ToPrintf ())));
         } else if (showMasterBelowProvided) {
             API_LayoutInfo verifyInfo = {};
             const GSErrCode verifyErr = ACAPI_Navigator_GetLayoutSets (&verifyInfo, &dbInfo.databaseUnId);
@@ -2705,13 +2902,7 @@ GS::Optional<GS::UniString> GetLayoutCustomSchemeCommand::GetRawResponseSchema (
             "customScheme": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "customSchemeKey":  { "type": "string" },
-                        "customSchemeName": { "type": "string" }
-                    },
-                    "required": ["customSchemeKey", "customSchemeName"],
-                    "additionalProperties": false
+                    "$ref": "#/CustomSchemeItem"
                 }
             }
         },

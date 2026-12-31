@@ -21,9 +21,9 @@ Excel. It reads only; nothing in the project is changed.
 - Walls: Archicad's walls surface of the zone, which uses the real height of
   each wall and leaves out the doors, windows and covered parts. It is split by
   the surface the boundary walls show, in proportion to the length of each
-  wall around the zone times the zone's height, less the doors and windows that
-  open into the zone (width x height of each); these are the Length, Height and
-  Openings columns. A wall whose two sides have the same surface override, or
+  wall around the zone times its height within the zone, less the doors and
+  windows that open into the zone (width x height of each); these are the
+  Length, Height (the mean of the walls of the surface) and Openings columns. A wall whose two sides have the same surface override, or
   whose model shows a single surface on its faces, gives that surface. When the
   sides differ, the surfaces are listed with "(side not reported)", because
   Archicad does not report which side faces the zone.
@@ -147,7 +147,9 @@ class RoomFinishesSchedule:
                         lengths[wall] += abs(part.get("endDistance", 0.0) - part.get("begDistance", 0.0))
                 walls_of_zone.append(lengths)
 
-            wall_surfaces = self._wall_surface_labels(sorted({w for lengths in walls_of_zone for w in lengths}), problems)
+            walls = sorted({w for lengths in walls_of_zone for w in lengths})
+            wall_details = dict(zip(walls, get_details_of_elements([{"elementId": {"guid": w}} for w in walls], ["details"])))
+            wall_surfaces = self._wall_surface_labels(walls, wall_details, problems)
 
             self.window.set_status("Reading the doors and windows...")
             openings_of_zone = self._openings_by_zone(problems)
@@ -171,11 +173,22 @@ class RoomFinishesSchedule:
             parts_total = sum(wall_lengths.values())
             walls_length = q.get("wallsPerimeter") or parts_total
             lengths: dict[str, float] = defaultdict(float)
+            faces: dict[str, float] = defaultdict(float)  # length x height of each wall within the zone
+            floor_level = info.get("zCoordinate", 0.0) + info.get("floorThickness", 0.0)
+            top_level = floor_level + height
             if parts_total > 0:
                 for wall, length in wall_lengths.items():
-                    lengths[wall_surfaces.get(wall, NOT_REPORTED)] += walls_length * length / parts_total
+                    label = wall_surfaces.get(wall, NOT_REPORTED)
+                    lengths[label] += walls_length * length / parts_total
+                    wall_info = wall_details.get(wall, {}).get("details") or {}
+                    wall_height = height
+                    if "zCoordinate" in wall_info and "height" in wall_info:
+                        wall_height = max(0.0, min(top_level, wall_info["zCoordinate"] + wall_info["height"])
+                                          - max(floor_level, wall_info["zCoordinate"]))
+                    faces[label] += walls_length * length / parts_total * wall_height
             if not lengths and walls_length > 0:
                 lengths[NOT_REPORTED] = walls_length
+                faces[NOT_REPORTED] = walls_length * height
 
             # Each opening comes off the surface of its own wall; one in a wall that is not listed
             # around the zone comes off every surface in proportion.
@@ -189,12 +202,12 @@ class RoomFinishesSchedule:
                         openings[other] += area * length / walls_length
 
             # Archicad's walls surface uses the real height of each wall and leaves out the doors, windows
-            # and covered parts, so it is the wall area; length x height less openings only splits it.
+            # and covered parts, so it is the wall area; length x height less openings only splits it by surface.
             # Add-ons that do not report it get length x height less openings.
             walls_surface = q.get("wallsSurface")
             if not lengths and walls_surface:
                 lengths[NOT_REPORTED] = 0.0
-            shares = {label: max(0.0, lengths[label] * height - openings[label]) for label in lengths}
+            shares = {label: max(0.0, faces[label] - openings[label]) for label in lengths}
             shares_total = sum(shares.values())
             for label in sorted(lengths, key=lambda s: (s == NOT_REPORTED, s.lower())):
                 if walls_surface is None:
@@ -203,7 +216,8 @@ class RoomFinishesSchedule:
                     area = walls_surface * shares[label] / shares_total
                 else:
                     area = walls_surface / len(lengths)
-                rows.append([floor_index, *head, "Wall", label, round(lengths[label], 2), round(height, 2),
+                rows.append([floor_index, *head, "Wall", label, round(lengths[label], 2),
+                             round(faces[label] / lengths[label] if lengths[label] else height, 2),
                              round(openings[label], 2), round(area, 2)])
 
             rows.append([floor_index, *head, "Ceiling", "", "", "", "", round(floor_area, 2)])
@@ -222,7 +236,7 @@ class RoomFinishesSchedule:
         attributes = run_tapir("GetAttributesByType", {"attributeType": "Surface"}).get("attributes", [])
         return {guid_of(a.get("attributeId")): a.get("name", "") for a in attributes}
 
-    def _wall_surface_labels(self, walls: list[str], problems: list[str]) -> dict[str, str]:
+    def _wall_surface_labels(self, walls: list[str], wall_details: dict[str, dict], problems: list[str]) -> dict[str, str]:
         """ The surface label of each wall: the one surface it shows, or its surfaces with
         "(side not reported)" when they differ. """
         if not walls:
@@ -236,7 +250,7 @@ class RoomFinishesSchedule:
             return " / ".join(sorted({name(g) for g in guids}, key=str.lower)) + " (side not reported)"
 
         wall_ids = [{"elementId": {"guid": w}} for w in walls]
-        details = get_details_of_elements(wall_ids, ["details"])
+        details = [wall_details[w] for w in walls]
         problems += item_errors(details)
         # coverElements [] makes Archicad list every surface of the wall without the costly overlap check.
         try:

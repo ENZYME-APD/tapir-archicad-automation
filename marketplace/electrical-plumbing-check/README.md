@@ -45,7 +45,11 @@ lists; the highlight is cleared when the window closes.
 - The checks of electrical devices and circuits need Archicad 30; in older versions they are
   listed as skipped.
 - A sanitary object is outside every zone when its insertion point is outside the zones of its
-  story. Curved zone edges are taken as straight.
+  story. On the edge of a zone, as a WC against the wall, it is in the zone.
+- The parameters of an object whose library part is missing cannot be read. The script says how many
+  such objects it could not check.
+- Run it with the floor plan or the 3D window in front. With a worksheet, a section or a layout in
+  front Archicad does not list the project's elements, and the script says so.
 - At most 2000 findings are shown per check; selecting the group selects them all.
 - Works in Archicad 25 to 30 with Tapir 1.8.0 or later.
 - It needs the `utilities/` and `aclib/` folders of

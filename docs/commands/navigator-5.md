@@ -2,9 +2,45 @@
 
 # Tapir commands: Navigator Commands, part 5 of 5
 
-3 commands of this group (CreateAddOnViewpoints to ReorderNavigatorItems), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+5 commands of this group (GetAddOnViewpointChildren to ReorderNavigatorItems), with their parameters, results and examples. The group is split into files of about 100 KB; which command is in which: [commands/navigator.md](https://archicad-api.com/commands/navigator.md). Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Navigator Commands
+
+### GetAddOnViewpointChildren
+
+Returns the direct children of an add-on viewpoint root or group. Available from Archicad 27.
+
+Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetAddOnViewpointChildren
+
+Parameters:
+
+- `viewpointId` (AddOnViewpointId, required): The add-on viewpoint root or group to list the children of.
+
+Returns:
+
+- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
+
+Grasshopper: `GetAddOnViewpointChildrenComponent`
+
+Example: [archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpointChildren.py): Lists the direct children of every add-on viewpoint root with GetAddOnViewpointChildren. Requires Archicad 27 or later.
+
+### GetAddOnViewpoints
+
+Returns the details of the given add-on viewpoint items: their parent, type (Root, Group or Leaf), ID, name, view settings flags and attached data (base64 encoded). The output is aligned with the input array; an item that cannot be read gets an error. Available from Archicad 27.
+
+Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetAddOnViewpoints
+
+Parameters:
+
+- `viewpointIds` (array of AddOnViewpointIdArrayItem, required)
+
+Returns:
+
+- `viewpoints` (array of AddOnViewpointDetails or ErrorItem, required): The details of each given add-on viewpoint item, in the order of the input, or an error for an item that cannot be read.
+
+Grasshopper: `GetAddOnViewpointsComponent`
+
+Example: [archicad-addon/Examples/Navigator/GetAddOnViewpoints.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/GetAddOnViewpoints.py): Prints the type, ID, name and data of the add-on viewpoint roots with GetAddOnViewpoints. Requires Archicad 27 or later.
 
 ### CreateAddOnViewpoints
 
@@ -14,13 +50,7 @@ Group: Navigator Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `viewpoints` (array of object, required): The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.
-  - `itemType` (AddOnViewpointType, required)
-  - `parentViewpointId` (AddOnViewpointId): The root or group to create the item in. Required for a group or a leaf node, ignored for a root.
-  - `displayId` (string): The ID shown for the item in the Project Map.
-  - `displayName` (string): The name shown for the item in the Project Map.
-  - `viewSettingsFlags` (integer): The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.
-  - `data` (string): Data to attach to the item, base64 encoded.
+- `viewpoints` (array of AddOnViewpointCreationData, required): The add-on viewpoint items to create. The identifier of a new root or group is only known from the response, so create the parents in an earlier call.
 
 Returns:
 
@@ -71,6 +101,27 @@ Example: [archicad-addon/Examples/Navigator/ReorderNavigatorItems.py](https://gi
 
 Types that parameters and results refer to by name.
 
+### AddOnViewpointCreationData
+
+object
+- `itemType` (AddOnViewpointType, required)
+- `parentViewpointId` (AddOnViewpointId): The root or group to create the item in. Required for a group or a leaf node, ignored for a root.
+- `displayId` (string): The ID shown for the item in the Project Map.
+- `displayName` (string): The name shown for the item in the Project Map.
+- `viewSettingsFlags` (integer): The view settings flags of a leaf node, as Archicad stores them (a bit field). Ignored for a root or a group.
+- `data` (string): Data to attach to the item, base64 encoded.
+
+### AddOnViewpointDetails
+
+object
+- `viewpointId` (AddOnViewpointId, required): The identifier of the add-on viewpoint item.
+- `parentViewpointId` (AddOnViewpointId): The identifier of the root or group the item is in. Missing when Archicad reports no parent, as for a root.
+- `itemType` (AddOnViewpointTypeOrUndefined, required)
+- `displayId` (string, required): The ID shown for the item in the Project Map.
+- `displayName` (string, required): The name shown for the item in the Project Map.
+- `viewSettingsFlags` (integer, required): The view settings flags of the item, as Archicad stores them (a bit field).
+- `data` (string, required): The data the add-on attached to the item, base64 encoded. Empty when there is none.
+
 ### AddOnViewpointType
 
 string ("Root", "Group", "Leaf"): Whether to create a root, a group or a leaf node. Roots and groups can't be created in a Teamwork project.
@@ -93,6 +144,10 @@ object: The identifier of an add-on viewpoint item.
 
 object: A wrapper containing an add-on viewpoint identifier.
 - `viewpointId` (AddOnViewpointId, required): The identifier of an add-on viewpoint item.
+
+### AddOnViewpointTypeOrUndefined
+
+string ("Root", "Group", "Leaf", "Undefined"): Whether the item is a root, a group or a leaf node.
 
 ### Guid
 

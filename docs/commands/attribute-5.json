@@ -25,7 +25,7 @@
    "name": "GetGraphicOverrideRulesByName",
    "group": "Attribute Commands",
    "version": "1.7.3",
-   "description": "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. Available from Archicad 27.",
+   "description": "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and includeCriterion has no effect.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -68,8 +68,8 @@
    "example": {
     "path": "archicad-addon/Examples/Attribute/GetGraphicOverrideRulesByName.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRulesByName.py",
-    "description": "Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName. Requires Archicad 27 or later.",
-    "code": "\"\"\"Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nrules = aclib.RunTapirCommand ('GetGraphicOverrideRules')['graphicOverrideRules']\nif not rules:\n    raise SystemExit ('No graphic override rule in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGraphicOverrideRulesByName', {\n    'graphicOverrideRules': [{'name': rules[0]['name']}]\n}))\n"
+    "description": "Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName.",
+    "code": "\"\"\"Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName.\n\"\"\"\nimport aclib\n\nrules = aclib.RunTapirCommand ('GetGraphicOverrideRules')['graphicOverrideRules']\nif not rules:\n    raise SystemExit ('No graphic override rule in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGraphicOverrideRulesByName', {\n    'graphicOverrideRules': [{'name': rules[0]['name']}]\n}))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGraphicOverrideRulesByName"
   }
@@ -3144,7 +3144,7 @@
     },
     "ruleGroupName": {
      "type": "string",
-     "description": "The name of the rule group to search the rule in. Left out: every rule group is searched."
+     "description": "The name of the rule group to search the rule in. Left out: every rule group is searched. Archicad 25 and 26 have no rule groups and ignore it."
     }
    },
    "additionalProperties": false,

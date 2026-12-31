@@ -39,6 +39,7 @@ depthmapX does, so the numbers compare with depthmapX's.
 - **Grid**: one point at the centre of each grid cell that lies in the open space. The grid starts at the
   project origin, so the same plan always gets the same points.
 - **Visibility graph**: two points are joined when the straight line between them crosses no obstacle.
+  A gap narrower than 1 cm between two walls is closed.
 - **Connectivity**: how many points a point sees.
 - **Visual mean depth**: the average number of visual steps from the point to every point it can reach
   (1 when it sees all of them).
@@ -78,8 +79,8 @@ either side unconnected. 0.5 m (1.5 ft) suits buildings; use 1 m for a quick fir
 **Speed and memory**: the graph grows with the square of the number of points. Testing the sight lines
 takes about n² / 2 line tests and the depths about n³ multiply-adds done by numpy, so twice the points
 take about four to eight times as long, and the graph needs about 4 × n² bytes (100 MB at 5,000 points).
-As a rough guide, not yet measured in Archicad: a floor of 1,000 m² of open space gets about 4,000 points
-at 0.5 m and 1,000 at 1 m, taking of the order of a minute and of a few seconds. The script computes at
+As a rough guide: a floor of 1,000 m² of open space gets about 4,000 points at 0.5 m and 1,000 at 1 m,
+taking of the order of a minute or two and of a few seconds; curved walls take longer. The script computes at
 most 12,000 points.
 
 ## Settings
@@ -122,13 +123,14 @@ you choose (default name `Visibility graph analysis <date> <time>.xlsx`), with e
 - Windows count as part of their wall, and curtain walls block the view: the analysis does not see
   through glass.
 - Walls, columns and curtain walls count by their floor plan cut fill on their home story; a wall of
-  another story shown on this one does not block. A wall without a floor plan outline is taken from its
-  reference line and thickness.
-- Curved zone edges are read as straight lines between their ends.
+  another story shown on this one does not block. A wall that the floor plan does not cut is taken from
+  its reference line and thickness; a column or curtain wall that it does not cut does not block.
+- Curves (of zones, walls, round columns and objects) are followed in short straight pieces, at most 5 mm
+  off the curve.
 - The floor plan should be the current window, for *Draw map*, *Draw isovist* and for objects as obstacles.
 - Works in Archicad 25 to 30 with Tapir 1.8.1 or later; the progress ring in the palette needs Tapir 3.0.0
-  (an older one shows the progress in the window only). It installs `numpy`, `scipy` and `shapely` from
-  PyPI the first time it runs.
+  (an older one shows the progress in the window only). It installs `numpy` and `shapely` from PyPI
+  the first time it runs.
 - It needs the `utilities/` and `aclib/` folders of
   [`builtin-scripts/`](../../builtin-scripts/) next to it (see
   [The helpers `utilities` and `aclib`](../README.md#the-helpers-utilities-and-aclib)).

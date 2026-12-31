@@ -9,6 +9,12 @@
     "entry": "EvacuationSimulation.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Evacuation times of earlier runs were too short, or there was no result at all: run them again. An exit door let people through about twice as fast as a real door, because they were taken away in the doorway itself: 100 people left a room by a 1 m door in 43 s where the hand estimate is 77 s; it now takes 80 s. Queues at doors of 0.8 to 1 m could block for ever; people now turn sideways and get through. Buildings turned on the plan and exit zones that are not a plain rectangle often stopped with an error, stairs did not count as exits although ticked, and round rooms were left out; all of these work now. People could walk through a window where two zones meet inside the wall. The number of people from an area per person is rounded up: a 9 m² office at 10 m² per person holds one person, not nobody. Draw density always failed with an error and works again. The generalized centrifugal force and social force models now get people out of a door, and the window says what to watch for with them."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

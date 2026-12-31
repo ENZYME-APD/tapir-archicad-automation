@@ -1,0 +1,156 @@
+{
+  "title": "ModifyObjects answers a failure that names offset and useFixedAngle when Archicad does not keep them, and leaves the Object as it was (#4619)",
+  "minTapir": "3.2.0",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "own object library part",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Offset Object 4619",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckOffset4619/Tapir Check Offset Object 4619.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "create the object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Offset Object 4619",
+            "coordinates": { "x": 980.0, "y": 970.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "modify the angle, which Archicad keeps",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          { "elementId": { "guid": "${object}" }, "angle": 0.5 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "angle modified" }
+      ]
+    },
+    {
+      "id": "read back the angle",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.angle", "approx": 0.5, "tol": 0.0001, "name": "angle kept" }
+      ]
+    },
+    {
+      "id": "modify useFixedAngle to true",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          { "elementId": { "guid": "${object}" }, "useFixedAngle": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "useFixedAngle true, which Archicad does not keep, is a failure" },
+        { "path": "executionResults[0].error.message", "contains": "useFixedAngle (read back false)", "name": "the error names useFixedAngle and the value kept" }
+      ]
+    },
+    {
+      "id": "read back useFixedAngle true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.useFixedAngle", "eq": false, "name": "useFixedAngle is as it was" },
+        { "path": "detailsOfElements[0].details.angle", "approx": 0.5, "tol": 0.0001, "name": "angle unchanged" }
+      ]
+    },
+    {
+      "id": "modify useFixedAngle to false",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          { "elementId": { "guid": "${object}" }, "useFixedAngle": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "useFixedAngle false modified" }
+      ]
+    },
+    {
+      "id": "read back useFixedAngle false",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.useFixedAngle", "eq": false, "name": "useFixedAngle false kept" }
+      ]
+    },
+    {
+      "id": "modify the offset",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          { "elementId": { "guid": "${object}" }, "offset": { "x": 0.25, "y": 0.125 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": false, "name": "an offset Archicad does not keep is a failure" },
+        { "path": "executionResults[0].error.message", "contains": "offset (read back x 0.0000, y 0.0000)", "name": "the error names offset and the value kept" }
+      ]
+    },
+    {
+      "id": "read back the offset",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.offset.x", "approx": 0, "tol": 0.0001, "name": "offset x is as it was" },
+        { "path": "detailsOfElements[0].details.offset.y", "approx": 0, "tol": 0.0001, "name": "offset y is as it was" },
+        { "path": "detailsOfElements[0].details.angle", "approx": 0.5, "tol": 0.0001, "name": "angle unchanged" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckOffset4619" }
+        ]
+      }
+    }
+  ]
+}

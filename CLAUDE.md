@@ -107,13 +107,16 @@ docs/                    Generated docs (archicad-addon command reference),
                          pages), assets/fonts/ (the fonts, served by the site itself); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
-                         expanded-schema dump and compare (expand_schemas.py),
+                         schema refactor check (check_schema_refinement.py) and expanded
+                         schema inspection (expand_schemas.py), both using schemas.py,
                          verbatim move of C++ definitions between files (move_functions.py)
                          and the add-on's C++ lines per command (code_size.py), for #3214,
                          ordered schema merge queue (queue_schema_refinements.py),
                          command scaffolder (new_command.py),
                          Grasshopper component scaffolder (new_gh_component.py, its icon
                          renderer pinned in requirements-icons.txt),
+                         the fixed words of the commands' inputs the plugin's options lists
+                         offer (generate_gh_input_options.py),
                          one-example-per-command checker (check_examples.py),
                          the checks a pull request's change reaches, which the community
                          test runner runs besides its own (related_checks.py),
@@ -123,6 +126,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          next issue of its open items for the issue bot (api_coverage_issue.py),
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
+                         Grasshopper component inventory and the parity of old Create/Modify
+                         components with the tool components that replace them (gh_inventory.py),
                          element field coverage generator (generate_field_coverage.py,
                          field_coverage_rules/) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
@@ -137,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
-                         jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
+                         jsDelivr's public statistics (generate_script_downloads.py), who can be supported on GitHub
+                         Sponsors (generate_sponsors.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
@@ -155,6 +161,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
     triage-command/      The Discord /triage slash command and the "File as issue" message command
                          (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
+  share-service/         The server behind Tapir > Share a Script... (Cloudflare Worker): turns a script into a
+                         script-share issue and answers My Shared Scripts; stores nothing (README.md)
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
 
@@ -193,18 +201,30 @@ tools/                   Version bump scripts (update_version.py), package_info.
   - Only parameters that are specific to one command (its own flags, a one-off option object)
     stay inline. Name definitions in PascalCase after what they describe (`WallDetails`,
     `Hole2D`), and keep their descriptions as complete as the inline text was.
-  - Moving a schema into a definition must not change what the command accepts or returns. Check
-    it with `python tools/generate_addon_docs.py` and then `python tools/expand_schemas.py --out`
-    before and after the change, and `python tools/expand_schemas.py --compare before.json after.json`:
-    the expanded schemas must be the same (the generator writes the `$ref`s as they are; only
-    `expand_schemas.py` and the docs page in the browser expand them).
+  - Explain the general meaning on the shared definition or the field itself. At a `$ref`, add
+    only usage-specific defaults, restrictions, effects or readback notes. The reference page
+    shows the definition first, then the caller's text in a separate paragraph. Preserve both
+    the meaning and the usage details when extracting a definition.
+  - Moving a schema into a definition must preserve what commands accept and return. Commit
+    the change on a topic branch, fetch the latest upstream main, then run from the repo root
+    (replace `origin/main` if upstream uses another remote).
+
+    ```sh
+    python tools/check_schema_refinement.py --base origin/main --head HEAD --out schema-report.json
+    ```
+
+    This compares the base with the proposed merge using freshly generated schemas. It excludes
+    uncommitted edits. Require an empty `structural_differences` list and review
+    `annotation_differences` for lost usage details. Keep the report out of commits.
+    Use `tools/expand_schemas.py` to inspect individual expanded schemas.
 - **Built-in scripts:** `builtin-scripts/` is packed into the add-on while its resources compile
   (`Tools/PackBuiltInScripts.py`, the 'FILE' resource `ID_BUILTIN_SCRIPTS_FILE`), and the palette
   writes the files out to the Tapir temporary folder instead of downloading them from GitHub
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
-  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Online Checks submenu),
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Settings... window, `SettingsDialog.cpp`, which also sets
+  `askUpdatingAddOnAtStart`, `askUpdatingAddOnBeforeEachExecution`, `uvLocation` and `pythonLocation`),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
@@ -231,6 +251,14 @@ tools/                   Version bump scripts (update_version.py), package_info.
   `--finishUpdate <request>` to run at the next login (Windows: a `RunOnce` value of the
   user while it waits; macOS: a LaunchAgent when it is quit by a logout), so a shutdown
   with Archicad open does not lose the update.
+  *Update Tapir Automatically* in the Tapir menu (`autoUpdateAddOn` of `config.json`, off by default and never
+  turned on for the user, as an update nobody asked for could replace a build they rely on) does this by itself
+  (`StartAutomaticUpdate`, its rules in `AutomaticUpdateRules.cpp`): the start's online check or its saved result finds a
+  newer release, the installer is downloaded on a thread and started in the waiting mode with `--automatic`, which shows
+  no window and asks for no administrator rights; the marker gets `automatic=1`, and deleting it calls the update off. It
+  follows `onlineChecks` and the office policy, never touches an Add-On the user cannot replace (the update is offered as
+  before), and gives up on a release after three tries. Only a release build does it (`ADDON_RELEASE_BUILD`, a CMake
+  option the release workflow sets on a tag), so the build a tester runs never replaces itself.
   Already released Add-Ons instead download
   [Tools/update_addon_and_restart_archicad.py](archicad-addon/Tools/update_addon_and_restart_archicad.py)
   from `main` and run it with uv (`--port`, `--downloadUrl`, `--addOnLocation`), so
@@ -486,7 +514,7 @@ python test_examples.py
 - Tests that need no Archicad at all, all standard-library `unittest`:
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
-  release runs, the schema expander a schema refactor is compared with, the matching rules
+  release runs, schema expansion and structural comparison, the matching rules
   of the field coverage, the C++ reader of move_functions.py, which parses every source file, and the compact
   schemas Archicad gets, `Sources/SchemaCompaction.cpp`, and the file filters of `config.json`,
   `Sources/FilterPattern.cpp`, each compiled with the machine's C++ compiler, and that no workflow value
@@ -518,6 +546,20 @@ python test_examples.py
   `missing` lists the commands without a component; `check`, which the Grasshopper build check runs,
   fails on a placeholder icon or a missing icon resource. `grasshopper_coverage_issues.yml` (see CI)
   hands the commands without one to the issue bot.
+
+- **Pass-through output:** a component whose name says it changes elements (`Set…`, `Modify…`, `Move…`,
+  `Rotate…`, `Apply…`, … in `Component.ChangesElements`) and that takes `ElementGuids`, `Elements` or
+  `ElementGuid` but gives none back gets a last output of the same name, which hands those elements on
+  unchanged (`Component.AddPassThroughOutput`, filled in `AfterSolveInstance`), so such components chain and run
+  in order. `Component.Read` reads a definition's outputs by their saved names, so one saved before an output
+  was added opens without Grasshopper's "Output parameter chunk is missing" message.
+- **Options lists:** a component's *Add options lists* menu (`Component.cs`) places a drop-down,
+  `UtilitiesComponents/ArchicadOptionsValueList`, on each input that takes fixed words or a project
+  item, found by `Components/InputOptions.cs` from the input's name: the fixed words from
+  `Resources/InputOptions.json`, which `python tools/generate_gh_input_options.py` writes from the
+  commands' schemas (the Grasshopper check warns when it is stale), and the stories, layers and other
+  attributes, favorites and classification systems read from Archicad. So name an input after its key
+  (`FloorIndex`, `BuildingMaterialGuids`, `ReferenceLineLocations`), and its list comes by itself.
 
 ### Naming from the Archicad GUI
 
@@ -580,6 +622,11 @@ twin); new work on an element tool follows these rules:
   the Grasshopper guide (`docs/grasshopper/index.html`, "One per Archicad tool"), with the
   translations of any new text. `tools/check_site_lists.py` fails the build check otherwise and
   names the row to add or change.
+- **Settings and Read Settings** (`ToolSettingsComponentBase`): one dialog panel of any tool as plain inputs
+  (Settings, out the panel's `_JSON`) or outputs (Read Settings, from it), one per setting of the table, named by
+  its label (else its API name); the tool and panel are picked in the menu. The kind of each value comes from the
+  "settings" of `Resources/InputOptions.json` (`generate_gh_input_options.py`), and `OptionsKey` gives the options
+  lists the API key behind each label. A label added to a table reaches them, and the tool components, at once.
 - A `<Tool>_API` twin with the raw API names may exist for testing.
 - The old per-command components stay until the tool component reaches parity, then get
   `Exposure` `GH_Exposure.hidden` for one release and are removed in the next. Keep a component's
@@ -594,12 +641,20 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 [listing.schema.json](marketplace/listing.schema.json)), the `# /// tapir` header and its
 `changes` key, and the rules for adapting a shared script for public use. An issue labelled
 `script-share` becomes one pull request adding its folder, adapted by those rules, keeping what
-the script does, listing every change in plain words and asking the author to confirm it.
+the script does, listing every change in plain words and asking the author to confirm it. The issue
+is public and holds the file as it was sent, so the adapted folder, the commits, the pull request and
+the comments leave out anything confidential (client, project, office and company names, trademarks,
+internal paths and codes) and say only what kind of thing was removed, never the removed text.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue the Discord
 issue bot opened credits the Discord user it names: `author` `name` their display name and `discord`
-their user name, README "Requested by <name> on Discord in #<n>, ..."), in one pull request with
+their user name, README "Requested by <name> on Discord in #<n>, ..."; an issue the share service
+opened, marked `<!-- tapir-share-service: v1 -->`, is credited as its **Credit:** line says: a GitHub
+user as `author.github` and a `Co-authored-by` trailer with their no-reply address, a name as
+`author.name` only, nobody as `author` `Tapir` with "Shared anonymously from Archicad" in the README;
+the service's own account is never credited or tagged, and the person reads the bot's comments in
+Archicad, *Tapir > My Shared Scripts...*), in one pull request with
 the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
@@ -696,6 +751,11 @@ merged since the last release has a line, the Roadmap page says so instead of hi
 
 ## CI
 
+In a fork these workflows do not run on their own: a job that an event or a schedule can
+start requires this repository or the fork's variable `RUN_ACTIONS=true` (the weekly release
+and the Discord issue bot keep their own repository check). Give a new such job the same
+condition, and also a job with `!cancelled()` or `always()` that would run after it is skipped.
+
 GitHub Actions in [.github/workflows/](.github/workflows/):
 - `archicad_addon_build_check.yml`, `grasshopper_plugin_build_check.yml`,
   `installer_build_check.yml` — PR build checks for each component, also run
@@ -742,12 +802,17 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
   again), its `prune_caches` job (no checkout, `actions: write`) then deletes every older copy of
   each cache, so the 10 GB of cache hold one copy per name and the Intel caches are not evicted
-  first, and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  first, and the release still builds with Xcode from scratch, its Mac jobs always on Intel
+  (`macos-15-intel`). `build_mac` builds on Apple silicon
   (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
   own (`ccache-macintel-…`, as ccache's compiler check names the host's chip) that a nightly run
-  (`schedule`, Mac only) keeps current. A dispatch chooses with its `mac_runner` input
+  (`schedule`, Mac only) keeps current. That choice is made before the jobs start: when GitHub runs
+  short only later, a Mac job ends cancelled without ever getting a runner ("not acquired"), and the
+  `mac_fallback` job (no checkout, no model) starts the build check again on the same branch with
+  `mac_runner: intel`, whose check runs replace those of the run it follows (never from an Intel run,
+  a fork's pull request or the nightly run). A dispatch chooses with its `mac_runner` input
   (`auto`/`arm`/`intel`); one on `main` also saves the cache. Intel always was #3319, reverted for
   its cold builds of up to 11 minutes. `build_win` does the same with Ninja
   and ccache in depend mode (`CCACHE_DEPEND`, reading MSVC's `/showIncludes`, so an empty cache
@@ -755,7 +820,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   release still builds with Visual Studio. Both compare the compiler by content or version, not
   date (`CCACHE_COMPILERCHECK`), as a new runner image dates the same compiler anew.
   Its `schema_compare` job (pull requests and dispatches that build) compares every command's
-  expanded schemas with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
+  validation rules with the base (`tools/check_schema_refinement.py`) and puts the C++ lines per
   command before and after in the job summary (`tools/code_size.py`). It fails only a refactor:
   a pull request labelled `refactor`, or one whose body says `Part <k> of <N> of #<n>` for an
   issue in the `REFACTOR_ISSUES` repository variable (default `3214`), must not change what any
@@ -879,7 +944,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). A park takes back the steward's own earlier
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward's sweep lifts a park on an open issue once the head has a
+  trusted tester's INT pass and no failed test status left (an INT pass that came later outweighed the failure,
+  #3932), as the pending status would keep auto-merge from it for good. A park takes back the steward's own earlier
   hand-over (`needs-maintainer` set by the automation for a failed test no review had traced, or for a fix
   run that found nothing to change), as the steward leaves a labelled PR alone and would never merge `main`
   in once #N is fixed; a label a person set, or one for spent fix rounds, stays. Never for a check the PR adds or changes: a
@@ -891,7 +958,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   lifts the park too, as the failure it found is the change's own; a failure outside the change that
   remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
-  hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
+  hands it over when #N is closed without one. What a person with write access, or the tester the bot asked to try
+  the build, asks for in the pull request's conversation blocks too, over every later head, until the head does it or a
+  person with write access says there to leave it out or move it to another issue: `.github/scripts/review_requests.py`
+  lists their comments, the review says in a marker what became of each, and a step without a model makes a clean
+  verdict blocking while one is open (#4444). It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. It records its verdict on every PR
   as the `claude-review` commit status (set by a job without a model, from a nonce-tagged marker in
@@ -945,7 +1016,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
-  as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
+  as nothing would merge it otherwise (#3676), except an INT failure whose every row `main` fails too (its status
+  says `FAIL 3/5 INT new 0, ...`, #4443): the sweep parks that head on the open `test-blocker` issue that names one
+  of its failing checks, or waits up to three days for one to be opened, unless the check is that of the
+  `test-blocker` issue the PR itself fixes; when such an issue was fixed after the `main` the head carries, it merges
+  `main` in at once. No PR stays parked, on an issue or another PR, longer than `BOT_PR_PARK_MAX_DAYS` (default 7): it is
+  handed over then, as the fix it waits for may itself wait for a person. Handed over too is a PR parked on an issue whose fix is parked on this PR's own
   issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split from before the
   issue bot stopped splitting (`Part <k> of <N> of #<n>`) parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
   once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
@@ -1005,7 +1081,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   API or runner error in a step before the model (#3161) at most 3 times, each at least
   6 hours after its last failure, and the steward neither counts
   failed review or fix runs as rounds nor starts one within 50 minutes of a
-  failure, nor a review within 50 minutes of one that recorded no verdict on
+  failure (a failed fix run older than the head commit does not count, as it pushed before it failed, #4443), nor a review within 50 minutes of one that recorded no verdict on
   the same head (`BOT_PR_MAX_EMPTY_REVIEWS`, default 8, such reviews hand the
   PR over). A review posts its summary from `.review-context/summary.md`, and
   a step after it posts that file when the review's own `gh pr comment` did
@@ -1033,7 +1109,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
   failure in another language's Archicad (*Testing the Add-On*). Only a pass or try in the international
   Archicad counts (`PASS 5/5 INT, …`): one in another language's Archicad, or one that names no language,
-  neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
+  neither merges nor counts, and a failure there is listed in the log, informative only. The one exception is a
+  fix of an open `test-blocker` issue that fails only in another language's Archicad, as the runners test it only
+  there: a trusted pass in an Archicad the issue names (`archicad-test/AC26-GER`) merges it (`language_pass` in
+  `auto_merge.sh`, which reads the title and the body's first line of text). Not when the issue names INT or a version
+  without its language, and not when a result in an Archicad it names failed, "informative only" included, as that
+  cannot tell whether the fix works: a person merges those. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
   the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels
@@ -1135,9 +1216,25 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `TRY_AGAIN_NOTICE=false` turns it off.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
   then mark ready and merge: `gh workflow run schema_refinement.yml --ref main -f pr=123 -f merge=true`.
+  The check-only mode reports stale Grasshopper `InputOptions.json` without pushing.
+  With `merge=true`, the action can refresh that file on a same-repository `schema/` draft.
+  It generates from the proposed merge, includes current main in the refreshed commit,
+  and requires all three builds to pass on that exact head before merging.
+  If main brings workflow changes, the push uses STEWARD_MERGE_TOKEN and waits
+  for automatic PR builds. Without that secret, update the draft from main first.
+  Otherwise GITHUB_TOKEN pushes the change and the action dispatches the builds.
+  The queue allows a failed generate_docs job to reach validation only when the
+  job log confirms the stale table assertion was the sole test failure and other
+  checks passed. Missing logs or unrelated failures block dispatch.
+  Forks and other branches must regenerate the resource themselves. Keep dependent
+  drafts out of the queue until they target main.
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.
+- `cancel_closed_pr_builds.yml` — when a pull request of this repository is merged or closed, cancels the build
+  checks still queued or running on its branch, whatever started them (`.github/scripts/cancel_pr_builds.sh`, #4445);
+  never on `main`, a fork's branch, a commit pushed after the close or a branch another open pull request uses.
+  `auto_merge.sh` runs the same script, as a merge with `GITHUB_TOKEN` starts no workflow. No model.
 - `delete_merged_branches.yml` — deletes the head branch of every merged pull
   request of this repository, however it was merged, when its tip is still the
   merged head and no open pull request uses it; run by hand (dry run by default)
@@ -1306,7 +1403,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   manual runs then read jsDelivr's daily hits of each version's entry file
   (`tools/generate_script_downloads.py`) into `script-downloads.json` on the same branch, kept day by day
   as jsDelivr keeps only a rolling window, and every run adds the totals to `catalogue.json` as each
-  script's `downloads`; an answer it does not expect keeps the counts read before. Every run also
+  script's `downloads`; an answer it does not expect keeps the counts read before. Every run then asks
+  GitHub which of the people Tapir credits (the top contributors, the marketplace authors and the About
+  page's list) have a public GitHub Sponsors page (`tools/generate_sponsors.py`): `sponsors.json`, read by
+  the Community page ("Support the people behind Tapir" and the profiles), and `"sponsors": true` on the
+  author in `catalogue.json`, which the script's page and the Script Manager turn into a link. Nobody keeps a
+  list by hand, it reads no amount or sponsor, and a failed call keeps the people read before. Every run also
   writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
   in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of

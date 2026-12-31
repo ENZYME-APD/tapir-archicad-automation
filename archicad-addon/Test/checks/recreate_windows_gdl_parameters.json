@@ -68,6 +68,7 @@
       "id": "reload the libraries, so the new part can be placed",
       "command": "ReloadLibraries",
       "creates": false,
+      "timeout": 180,
       "params": {},
       "expect": [ { "path": "success", "eq": true, "name": "libraries reloaded" } ],
       "stopOnFail": true
@@ -132,6 +133,21 @@
         { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": "${oldNames}", "name": "the same parameters as the old window, in the same order" },
         { "path": "gdlParametersOfElements[0].parameters[*].value", "eq": "${oldValues}", "name": "the old window's values, tapirNote included, not the part's defaults" }
       ]
+    },
+    {
+      "id": "delete the new window, the last one placed from the own part",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw}" } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "new window deleted" } ]
+    },
+    {
+      "id": "delete the own part's folder from the embedded library (this reloads the libraries, which may take longer than the 60 s a teardown step gets, #4640)",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "timeout": 180,
+      "params": { "embeddedLibraryItems": [ { "path": "TapirCheckRecreateWindow" } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "folder deleted" } ]
     }
   ],
   "teardown": [

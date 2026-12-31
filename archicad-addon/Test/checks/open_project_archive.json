@@ -1,0 +1,352 @@
+{
+  "title": "OpenProject opens an archive (.pla) without a dialog that someone has to answer, with the project and the library parts in it, and leaves a new, empty project (#3271)",
+  "minTapir": "3.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "untitled project",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "isUntitled",
+          "eq": true,
+          "name": "the runner's untitled project is open"
+        }
+      ]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "folderTypes": [
+          "Temporary"
+        ]
+      },
+      "save": {
+        "tmp": "folderPaths[0].path"
+      },
+      "expect": [
+        {
+          "path": "folderPaths[0].path",
+          "exists": true,
+          "name": "a temporary folder"
+        }
+      ]
+    },
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "floor plan window"
+        }
+      ]
+    },
+    {
+      "id": "the subtype of the check's own library part: the parent of the built-in Label subtype (by its main GUID, the same in every language)",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "libraryParts": [
+          {
+            "unId": "{BDB8C3EE-4019-46C8-91D0-7A8DE0A5EC6D}-{00000000-0000-0000-0000-000000000000}"
+          }
+        ]
+      },
+      "save": {
+        "docElement": "libraryParts[0].parentUnId"
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].parentUnId",
+          "contains": "}-{",
+          "name": "its parent's unique ID"
+        }
+      ]
+    },
+    {
+      "id": "a library part of its own",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Archive Object",
+            "parentId": "${docElement}",
+            "type": "Object",
+            "path": "TapirCheckArchive/Tapir Check Archive Object.gsm",
+            "a": 0.5,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].path",
+          "exists": true,
+          "name": "library part created"
+        }
+      ]
+    },
+    {
+      "id": "an object with it",
+      "command": "CreateObjects",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Archive Object",
+            "coordinates": {
+              "x": 2200,
+              "y": 2200,
+              "z": 0
+            }
+          }
+        ]
+      },
+      "save": {
+        "object": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "object created"
+        }
+      ]
+    },
+    {
+      "id": "the project as an archive",
+      "command": "SaveProjectAsArchive",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "archiveFilePath": "${tmp}/TapirCheckOpenArchive.pla",
+        "includeLibraryParts": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "archive written"
+        }
+      ]
+    },
+    {
+      "id": "a new project instead",
+      "command": "NewProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "new project"
+        }
+      ]
+    },
+    {
+      "id": "the new project is untitled",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "isUntitled",
+          "eq": true,
+          "name": "untitled"
+        }
+      ]
+    },
+    {
+      "id": "without the object of the archive",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${object}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.libPart.name",
+          "exists": false,
+          "name": "no such object"
+        }
+      ]
+    },
+    {
+      "id": "the runner's dialog auto close off, which would answer a dialog and so hide it",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "enabled": false
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "off"
+        }
+      ]
+    },
+    {
+      "id": "open the archive",
+      "command": "OpenProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "projectFilePath": "${tmp}/TapirCheckOpenArchive.pla"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "opened, with nobody to answer a dialog"
+        }
+      ]
+    },
+    {
+      "id": "the auto close is off again after OpenProject",
+      "command": "GetDialogAutoClose",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "enabled",
+          "eq": false,
+          "name": "as before the command"
+        }
+      ]
+    },
+    {
+      "id": "the auto close on again, as the runner has it",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "enabled": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "on"
+        }
+      ]
+    },
+    {
+      "id": "the archive is the open project",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "isUntitled",
+          "eq": false,
+          "name": "a saved project"
+        },
+        {
+          "path": "projectPath",
+          "contains": "TapirCheckOpenArchive.pla",
+          "name": "the file of the archive"
+        }
+      ],
+      "save": {
+        "archivePath": "projectPath"
+      }
+    },
+    {
+      "id": "the object of the archive is there, with its library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${object}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.libPart.name",
+          "eq": "Tapir Check Archive Object",
+          "name": "its library part"
+        }
+      ]
+    },
+    {
+      "id": "the library part is loaded",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Archive Object"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].isPlaceable",
+          "eq": true,
+          "name": "found and placeable"
+        }
+      ]
+    },
+    {
+      "id": "the libraries of the opened project",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "libraries[*].path",
+          "contains": "${archivePath}",
+          "name": "the archive itself is one of them"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetDialogAutoClose",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "command": "NewProject",
+      "params": {}
+    }
+  ]
+}

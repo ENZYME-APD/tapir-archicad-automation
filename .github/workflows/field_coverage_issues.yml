@@ -89,7 +89,8 @@ concurrency:
 jobs:
   open:
     if: >-
-      ${{ vars.FIELD_COVERAGE_ISSUES != 'false' &&
+      ${{ (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
+          vars.FIELD_COVERAGE_ISSUES != 'false' &&
           (github.event_name == 'workflow_dispatch' ||
            (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
            (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true &&

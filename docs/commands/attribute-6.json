@@ -25,7 +25,7 @@
    "name": "CreateGraphicOverrideRules",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "description": "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. Available from Archicad 27.",
+   "description": "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. On Archicad 25 and 26 the rule group is ignored (those versions have none) and the criterion is given as criterion XML only.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -33,33 +33,7 @@
       "type": "array",
       "description": "The graphic override rules to create.",
       "items": {
-       "type": "object",
-       "properties": {
-        "name": {
-         "type": "string",
-         "description": "The name of the rule, unique within the project."
-        },
-        "ruleGroupName": {
-         "type": "string",
-         "description": "The name of the rule group to put the rule in. Created when it does not exist."
-        },
-        "criterionXML": {
-         "type": "string",
-         "description": "The criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements. Left out together with 'criterion': Archicad's default criterion for new rules."
-        },
-        "criterion": {
-         "$ref": "#/GraphicOverrideCriterion",
-         "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it."
-        },
-        "style": {
-         "$ref": "#/GraphicOverrideStyle"
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "name",
-        "ruleGroupName"
-       ]
+       "$ref": "#/GraphicOverrideRuleCreationData"
       }
      }
     },
@@ -108,6 +82,34 @@
    "additionalProperties": false,
    "required": [
     "guid"
+   ]
+  },
+  "GraphicOverrideRuleCreationData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the rule, unique within the project."
+    },
+    "ruleGroupName": {
+     "type": "string",
+     "description": "The name of the rule group to put the rule in. Created when it does not exist. Required on Archicad 27 and newer. Archicad 25 and 26 have no rule groups and ignore it."
+    },
+    "criterionXML": {
+     "type": "string",
+     "description": "The criterion of the rule, in the XML format Archicad saves override rules in. Take it from GetGraphicOverrideRules and change its values: Archicad drops XML written from scratch without an error, and the rule then applies to all elements. Left out together with 'criterion': Archicad's default criterion for new rules."
+    },
+    "criterion": {
+     "$ref": "#/GraphicOverrideCriterion",
+     "description": "The criterion of the rule as structured conditions, turned into Archicad's criterion XML. Use it instead of criterionXML, not with it. Available from Archicad 27; Archicad 25 and 26 take criterionXML only."
+    },
+    "style": {
+     "$ref": "#/GraphicOverrideStyle"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
    ]
   },
   "Guid": {

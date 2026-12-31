@@ -102,7 +102,7 @@ def contour(coordinates: list[dict] | None, arcs: list[dict] | None) -> list[tup
     points = [_xy(c) for c in coordinates or []]
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
-    if len(points) < 3:
+    if len(points) < 2 or len(points) == 2 and not arcs:  # two points and an arc are a circle or a part of one
         return []
     angles: dict[tuple[int, int], float] = {}
     for arc in arcs or []:
@@ -115,7 +115,7 @@ def contour(coordinates: list[dict] | None, arcs: list[dict] | None) -> list[tup
         following = (index + 1) % len(points)
         angle = angles.get((index, following))
         if angle is None:
-            angle = -angles.get((following, index), 0.0)
+            angle = -angles.get((following, index), 0.0) if len(points) > 2 else 0.0
         result.append(start)
         result.extend(arc_points(start, points[following], angle))
     return result
@@ -183,9 +183,12 @@ class Grid:
         """ (row, y, first column, column after the last) of the cells whose centre is inside the
         loops (even-odd, so holes are left out), row by row. """
         size = self.size
-        first_row = max(0, math.ceil((box[1] - self.y0) / size - 0.5))
-        last_row = min(self.rows - 1, math.floor((box[3] - self.y0) / size - 0.5))
-        edges = [(loop[k], loop[(k + 1) % len(loop)]) for loop in loops for k in range(len(loop))]
+        # one row more on each side: the edges decide, so rounding never leaves out a row of centres on an edge
+        first_row = max(0, math.floor((box[1] - self.y0) / size - 0.5))
+        last_row = min(self.rows - 1, math.ceil((box[3] - self.y0) / size - 0.5))
+        # each edge from the same end, so two faces cross the edge they share at the very same x and a
+        # centre on it belongs to exactly one of them
+        edges = [sorted((loop[k], loop[(k + 1) % len(loop)])) for loop in loops for k in range(len(loop))]
         for row in range(first_row, last_row + 1):
             y = self.y0 + (row + 0.5) * size
             xs = sorted(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
@@ -238,7 +241,7 @@ class Result:
 
     @property
     def net(self) -> float:
-        return self.fill - self.cut
+        return round(self.fill - self.cut, 6) + 0.0  # equal volumes are 0, not the rounding left of them
 
 
 @dataclass
@@ -439,7 +442,8 @@ class CutAndFill:
                 faces += element_faces
         return faces
 
-    def read_boundaries(self) -> list[Boundary]:
+    def read_boundaries(self) -> tuple[list[Boundary], int]:
+        """ The boundaries, and how many of the picked elements have no closed outline and are left out. """
         result = []
         for detail in get_details_of_elements(self.boundaries, ["type", "id", "details"]):
             if "error" in detail:
@@ -451,7 +455,7 @@ class CutAndFill:
             result.append(boundary)
         if not result:
             raise ArchicadError("None of the boundaries has a closed outline.")
-        return result
+        return result, len(self.boundaries) - len(result)
 
     def calculate(self) -> None:
         if not self.existing or not self.proposed:
@@ -465,7 +469,7 @@ class CutAndFill:
         with self.window.busy("Reading the 3D model of the surfaces..."):
             existing = self.read_faces(self.existing, "existing terrain")
             proposed = self.read_faces(self.proposed, "proposed surface")
-            boundaries = self.read_boundaries() if self.boundaries else []
+            boundaries, open_boundaries = self.read_boundaries() if self.boundaries else ([], 0)
 
             if boundaries:
                 box = bounds([loop for b in boundaries for loop in b.loops])
@@ -538,6 +542,9 @@ class CutAndFill:
         elif total.missing > 0:
             self.window.set_status("Calculated. Part of the area is not covered by both surfaces (Not covered): "
                                    "it is left out of the volumes.", "warning")
+        elif open_boundaries:
+            self.window.set_status(f"Calculated. {open_boundaries} of the boundaries have no closed outline and are "
+                                   "left out.", "warning")
         else:
             self.window.set_status(f"Calculated on {grid.count:,} grid points.", "ok")
 

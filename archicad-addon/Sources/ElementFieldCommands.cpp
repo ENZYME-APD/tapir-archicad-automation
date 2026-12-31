@@ -233,8 +233,52 @@ bool IsVariantActive (API_ElemTypeID typeId, const API_Element& element, const c
 #endif
 }
 
+// The fields of the element header (API_Elem_Head), which is the first member of every element struct, so
+// their offsets and paths are the same for every type. They are read only when they are asked for by path:
+// what GetElementFields returns without a list can be written back with SetElementFields, and most of these
+// are read-only.
+struct HeaderField
+{
+    FieldInfo   field;
+    const char* readOnlyReason;     // nullptr when SetElementFields writes it
+};
+
+#define HEADER_FIELD(name, kind) { "head." #name, static_cast<UInt32> (offsetof (API_Elem_Head, name)), static_cast<UInt32> (sizeof (API_Elem_Head::name)), kind, false, nullptr, 0, {} }
+
+const HeaderField HeaderFields[] = {
+    { HEADER_FIELD (guid, FieldKind::Guid), "Archicad gives every element its own" },
+    { HEADER_FIELD (modiStamp, FieldKind::UnsignedInt), "Archicad sets it at every change of the element" },
+    { HEADER_FIELD (groupGuid, FieldKind::Guid), "it is the group of the element: use CreateGroups and UngroupElements" },
+    { HEADER_FIELD (hotlinkGuid, FieldKind::Guid), "it is the hotlink the element comes from" },
+    { HEADER_FIELD (floorInd, FieldKind::SignedInt), "the home story is changed with SetDetailsOfElements (floorIndex)" },
+    { HEADER_FIELD (layer, FieldKind::AttributeIndex), "the layer is changed with SetDetailsOfElements (layerIndex)" },
+    { HEADER_FIELD (hasMemo, FieldKind::Bool), "Archicad computes it" },
+    { HEADER_FIELD (drwIndex, FieldKind::SignedInt), "the drawing order is changed with SetDetailsOfElements (drawIndex)" },
+    { HEADER_FIELD (userId, FieldKind::SignedInt), "it is the Teamwork member who owns the element" },
+    { HEADER_FIELD (lockId, FieldKind::SignedInt), "it is the Teamwork member who reserved the element, or whether it is locked: use ReserveElements or LockElements" },
+    { HEADER_FIELD (rgr_layer, FieldKind::AttributeIndex), "Archicad sets it from the group of the element" },
+    { HEADER_FIELD (renovationStatus, FieldKind::SignedInt), "the renovation status is changed with SetRenovationStatusOfElements" },
+    { HEADER_FIELD (renovationFilterGuid, FieldKind::Guid), nullptr },
+};
+
+#undef HEADER_FIELD
+
+const HeaderField* FindHeaderField (const char* path)
+{
+    for (const HeaderField& headerField : HeaderFields) {
+        if (std::strcmp (path, headerField.field.path) == 0) {
+            return &headerField;
+        }
+    }
+    return nullptr;
+}
+
 const FieldInfo* FindField (const FieldTable& table, const GS::String& path)
 {
+    const HeaderField* headerField = FindHeaderField (path.ToCStr ());
+    if (headerField != nullptr) {
+        return &headerField->field;
+    }
     for (UInt32 i = 0; i < table.count; ++i) {
         if (path == table.fields[i].path) {
             return &table.fields[i];
@@ -842,6 +886,10 @@ bool IsNoteLeaderLineField (const std::string& path, const char* prefix)
 // the wall, so the read-back cannot catch it (#3163).
 const char* GetReadOnlyReason (API_ElemTypeID typeId, const FieldInfo& field, bool ofElement)
 {
+    const HeaderField* headerField = FindHeaderField (field.path);
+    if (headerField != nullptr) {
+        return headerField->readOnlyReason;
+    }
     if (field.readOnly) {
         return TableReadOnlyReason;
     }
@@ -1072,8 +1120,7 @@ GS::ObjectState GetElementFieldDefinitionsCommand::Execute (const GS::ObjectStat
     GS::ObjectState response;
     response.Add ("structName", table->structName);
     const auto& fields = response.AddList<GS::ObjectState> ("fields");
-    for (UInt32 i = 0; i < table->count; ++i) {
-        const FieldInfo& field = table->fields[i];
+    const auto addDefinition = [&] (const FieldInfo& field) {
         const char* readOnlyReason = GetReadOnlyReason (typeId, field, true);
         GS::ObjectState definition (
             "path", field.path,
@@ -1088,6 +1135,12 @@ GS::ObjectState GetElementFieldDefinitionsCommand::Execute (const GS::ObjectStat
             definition.Add ("variant", field.variant);
         }
         fields (definition);
+    };
+    for (UInt32 i = 0; i < table->count; ++i) {
+        addDefinition (table->fields[i]);
+    }
+    for (const HeaderField& headerField : HeaderFields) {
+        addDefinition (headerField.field);
     }
     return response;
 }
@@ -1320,7 +1373,10 @@ GS::ObjectState SetElementFieldsCommand::Execute (const GS::ObjectState& paramet
             if (!p.ok) {
                 continue;
             }
-            GSErrCode changeErr = ACAPI_Element_Change (&p.wanted, &p.mask, nullptr, 0, true);
+            // On a copy: ACAPI_Element_Change fills the element in with what Archicad kept, and the read-back
+            // below compares with the values asked for (seen with head.renovationFilterGuid of a drawing).
+            API_Element changed = p.wanted;
+            GSErrCode changeErr = ACAPI_Element_Change (&changed, &p.mask, nullptr, 0, true);
             // ACAPI_Element_Change answers APIERR_BADID for every camera and picture (Archicad 30 INT),
             // which ModifyCameras writes with ACAPI_Element_ChangeParameters instead; so do these, and
             // the read-back below names what Archicad did not keep.

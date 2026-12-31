@@ -9,6 +9,18 @@
     "entry": "PropertyValueImporter.py",
     "versions": [
         {
+            "version": "1.0.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "2.0.0",
+            "changelog": "Fixes values written in the wrong unit. Lengths, areas, volumes and angles were always written as meters, square meters, cubic meters and degrees, so in a project that calculates in feet a length of 41 feet became 41 m, and in one that calculates in millimeters 800 became 800 m. They are now read in the calculation units of the project, also as feet and inches or degrees and minutes. Tick the new option for a file exported with Precise numbers, whose values are in m, m², m³ and degrees. Also fixed: a row whose GUID is not in the project no longer changes another element with the same Element ID; <Undefined> makes the value undefined instead of writing that word; 3.7 or 1,234 in a whole number property no longer becomes 4 or 1; an option that does not exist is reported instead of being left out; small numbers and long decimals typed in Excel are read as Excel shows them; TRUE and True are the same."
+        },
+        {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "A text value that differs only as text, such as 007 and 7 or 1.0 and 1, is now listed and written; it was taken for the same number and skipped."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.0",

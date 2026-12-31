@@ -9,6 +9,12 @@
     "entry": "SymbolLegend.py",
     "versions": [
         {
+            "version": "1.0.1",
+            "archicadVersions": [27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Fixes legends in which symbols lay on top of each other: a tall symbol, such as a bath, covered the symbol or the title above it, and its name stood below it instead of beside it. Lamps were missing from every legend, as Archicad does not place lamps in a worksheet; their floor plan symbol is now drawn there with lines and arcs. Find symbols pressed with the legend's worksheet in front counted the symbols of the legend itself; it now asks for the floor plan. Current story counts the symbols that stand on the story; it left out symbols not shown there and added symbols of other stories that its floor plan shows. Two stories with the same name can now be told apart."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

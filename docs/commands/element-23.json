@@ -1,0 +1,1370 @@
+{
+ "version": 1,
+ "groups": [
+  "Element Commands"
+ ],
+ "index": "https://archicad-api.com/commands.json",
+ "part": 23,
+ "parts": 23,
+ "groupIndex": "https://archicad-api.com/commands/element.json",
+ "archicadVersions": [
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "howToCall": {
+  "url": "http://127.0.0.1:19723",
+  "command": "API.ExecuteAddOnCommand",
+  "commandNamespace": "TapirCommand"
+ },
+ "commands": [
+  {
+   "name": "RegularizePolygons",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Regularizes polygons with Archicad's own polygon regularization, before they are used to create slabs, zones or fills: removes duplicate points, fixes the orientation, resolves self-intersections and touching holes. Each input polygon gives 0, 1 or more valid polygons in the format of CreateSlabs, optionally with the input vertex and edge each result vertex and edge came from. Changes nothing in the project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "polygons": {
+      "type": "array",
+      "description": "The polygons to regularize, in the format of CreateSlabs (polygonCoordinates, polygonArcs, holes). For CreateHatches, pass the outline of a result as its coordinates and arcs.",
+      "items": {
+       "$ref": "#/PolygonRegularizationData"
+      }
+     },
+     "withAncestry": {
+      "type": "boolean",
+      "description": "Also return for every vertex and edge of the results which input vertex or edge it came from. Optional, false by default."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "polygons"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "One item per input polygon, in the order of the request.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/RegularizedPolygons"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "RegularizePolygonsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/RegularizePolygons.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RegularizePolygons.py",
+    "description": "Regularizes a self-intersecting (bow tie) outline with a repeated point with RegularizePolygons. The results are in the format of CreateSlabs; nothing is created.",
+    "code": "\"\"\"Regularizes a self-intersecting (bow tie) outline with a repeated point with RegularizePolygons.\n\nThe results are in the format of CreateSlabs; nothing is created.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('RegularizePolygons', {\n    'polygons': [{\n        'polygonCoordinates': [\n            {'x': 0.0, 'y': 0.0},\n            {'x': 4.0, 'y': 4.0},\n            {'x': 4.0, 'y': 4.0},\n            {'x': 4.0, 'y': 0.0},\n            {'x': 0.0, 'y': 4.0}\n        ]\n    }],\n    'withAncestry': False\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RegularizePolygons"
+  },
+  {
+   "name": "RegularizePolylines",
+   "group": "Element Commands",
+   "version": "1.7.3",
+   "description": "Regularizes polylines with Archicad's own polyline regularization: removes repeated consecutive points. The result is in the format of CreatePolylines and may be empty, optionally with the input point and segment each result point and segment came from. Changes nothing in the project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "polylines": {
+      "type": "array",
+      "description": "The polylines to regularize, in the format of CreatePolylines.",
+      "items": {
+       "$ref": "#/PolylineRegularizationData"
+      }
+     },
+     "withAncestry": {
+      "type": "boolean",
+      "description": "Also return for every point and segment of the results which input point or segment it came from. Optional, false by default."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "polylines"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "One item per input polyline, in the order of the request.",
+      "items": {
+       "type": "object",
+       "oneOf": [
+        {
+         "$ref": "#/RegularizedPolyline"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "RegularizePolylinesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/RegularizePolylines.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RegularizePolylines.py",
+    "description": "Removes the repeated points of a polyline with RegularizePolylines, and reports which input point each result point came from. The result is in the format of CreatePolylines; nothing is created.",
+    "code": "\"\"\"Removes the repeated points of a polyline with RegularizePolylines, and reports which input point each result point came from.\n\nThe result is in the format of CreatePolylines; nothing is created.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('RegularizePolylines', {\n    'polylines': [{\n        'coordinates': [\n            {'x': 0.0, 'y': 0.0},\n            {'x': 2.0, 'y': 0.0},\n            {'x': 2.0, 'y': 0.0},\n            {'x': 2.0, 'y': 3.0}\n        ]\n    }],\n    'withAncestry': True\n}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#RegularizePolylines"
+  },
+  {
+   "name": "GetSplineMaxDistances",
+   "group": "Element Commands",
+   "version": "2.0.0",
+   "description": "Measures how far the given 2D coordinates are from a segment of a Spline element, between two of its fit points, with its own Bezier handles: returns the largest distance, for example to check how well a polyline follows the spline. The output is aligned with the input array. Changes nothing in the project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "splines": {
+      "type": "array",
+      "description": "The spline segments to measure and the coordinates to measure from them.",
+      "items": {
+       "$ref": "#/SplineDistanceInput"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "splines"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "results": {
+      "type": "array",
+      "description": "The result of each input item, in the same order, or an error.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/SplineMaxDistance"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "results"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetSplineMaxDistancesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetSplineMaxDistances.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetSplineMaxDistances.py",
+    "description": "GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit points segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest distance. Here a spline is created and the midpoint of the straight line between its first two fit points is measured from its first segment.",
+    "code": "\"\"\"GetSplineMaxDistances measures how far coordinates are from a segment of a Spline element (between its fit\npoints segmentIndex and segmentIndex + 1), with the spline's own Bezier handles, and returns the largest\ndistance. Here a spline is created and the midpoint of the straight line between its first two fit points is\nmeasured from its first segment.\n\"\"\"\nimport aclib\n\nfitPoints = [\n    {'x': 0.0, 'y': 0.0},\n    {'x': 2.0, 'y': 1.0},\n    {'x': 4.0, 'y': 0.0},\n    {'x': 6.0, 'y': 1.0}\n]\n\ncreated = aclib.RunTapirCommand ('CreateSplines', {\n    'splinesData': [\n        {'coordinates': fitPoints}\n    ]\n})['elements']\nspline = created[0]['elementId']\n\naclib.PrintJson (aclib.RunTapirCommand ('GetSplineMaxDistances', {\n    'splines': [\n        {\n            'elementId': spline,\n            'segmentIndex': 0,\n            'coordinates': [{'x': 1.0, 'y': 0.5}]\n        },\n        {\n            'elementId': spline,\n            'segmentIndex': 10,\n            'coordinates': [{'x': 1.0, 'y': 0.5}]\n        }\n    ]\n}))\n\naclib.RunTapirCommand ('DeleteElements', {\n    'elements': [{'elementId': spline}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetSplineMaxDistances"
+  },
+  {
+   "name": "GetProfileValuesOfElements",
+   "group": "Element Commands",
+   "version": "2.0.1",
+   "description": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile modifier (one item per Profile wall, one per Profile segment of a beam or column). They are read from the element's own properties, as the element's settings in Archicad show them. A width or height Archicad has no property for is measured on the stretched profile of the element, or, when Archicad returns no profile of a beam or column segment, on the profile attribute (measuredOnProfileAttribute). SetProfileValuesOfElements changes the values.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementIdArrayItem"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "profileValuesOfElements": {
+      "type": "array",
+      "items": {
+       "$ref": "#/ElementProfileValuesOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "profileValuesOfElements"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetProfileValuesOfElementsComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetProfileValuesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetProfileValuesOfElements.py",
+    "description": "Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element. A profile stretched by the element, or a modifier the element changed, reads with the element's own value. SetProfileValuesOfElements changes the values.",
+    "code": "\"\"\"Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element.\n\nA profile stretched by the element, or a modifier the element changed, reads with the element's own\nvalue. SetProfileValuesOfElements changes the values.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Wall', 'Beam', 'Column']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType})['elements']\n\nvalues = aclib.RunTapirCommand ('GetProfileValuesOfElements', {'elements': elements})['profileValuesOfElements']\naclib.PrintJson ([value for value in values if value.get ('profiles')])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements"
+  },
+  {
+   "name": "GetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/Elements"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "renovationStatuses": {
+      "type": "array",
+      "description": "The renovation status of each element, in the order of the input, or an error for an element that was not found.",
+      "items": {
+       "$ref": "#/ElementRenovationStatusOrError"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "renovationStatuses"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetRenovationStatusOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRenovationStatusOfElements.py",
+    "description": "Prints the renovation status (Existing, New or Demolished) of the first five editable walls with GetRenovationStatusOfElements. Needs at least one editable Wall.",
+    "code": "\"\"\"Prints the renovation status (Existing, New or Demolished) of the first five editable walls with GetRenovationStatusOfElements.\n\nNeeds at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:5]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\n\naclib.PrintJson (aclib.RunTapirCommand ('GetRenovationStatusOfElements', {'elements': walls}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetRenovationStatusOfElements"
+  },
+  {
+   "name": "SetRenovationStatusOfElements",
+   "group": "Element Commands",
+   "version": "3.1.0",
+   "description": "Sets the renovation status (Existing, New, Demolished) of the given elements, in a single undoable step, by writing the element header as the Renovation palette does. So it works for every element type, including those the built-in Renovation Status property refuses (a morph answers read-only, a dimension is not supported there), and takes the status by its language-independent name, where SetCategoryValuesOfElements needs the guid of a category value. A door or window in an Existing wall has a status of its own; in a New or Demolished wall it has the status of its wall, which Archicad keeps, and the command reports that as a failed execution result instead of a silent success. An element that is not found gets a failed execution result too; a status that is not one of the three is refused by the schema. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks gets wouldChange, with the element's status now (oldValue) and the status a real run would set (newValue).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithRenovationStatus": {
+      "type": "array",
+      "description": "The elements and the renovation status each gets.",
+      "items": {
+       "$ref": "#/ElementRenovationStatusModificationData"
+      }
+     },
+     "dryRun": {
+      "$ref": "#/DryRun"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithRenovationStatus"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     },
+     "dryRun": {
+      "$ref": "#/DryRunFlag"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetRenovationStatusOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetRenovationStatusOfElements.py",
+    "description": "Sets the renovation status of a wall to New with SetRenovationStatusOfElements, reads it back, then restores it. The command writes the element header, so it also works for the element types the built-in Renovation Status property refuses, such as morphs and dimensions, and takes the status by name instead of a category value guid. Needs at least one editable Wall.",
+    "code": "\"\"\"Sets the renovation status of a wall to New with SetRenovationStatusOfElements, reads it back, then restores it.\n\nThe command writes the element header, so it also works for the element types the built-in\nRenovation Status property refuses, such as morphs and dimensions, and takes the status by name\ninstead of a category value guid. Needs at least one editable Wall.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall', 'filters': ['IsEditable']})['elements'][:1]\nif not walls:\n    raise SystemExit ('No editable wall in the project.')\nwallId = walls[0]['elementId']\n\ndef GetRenovationStatus ():\n    return aclib.RunTapirCommand ('GetRenovationStatusOfElements', {'elements': walls})['renovationStatuses'][0]['renovationStatus']\n\noriginal = GetRenovationStatus ()\nnewStatus = 'New' if original != 'New' else 'Existing'\n\naclib.PrintJson (aclib.RunTapirCommand ('SetRenovationStatusOfElements', {\n    'elementsWithRenovationStatus': [{'elementId': wallId, 'renovationStatus': newStatus}]\n}))\nprint ('Renovation status: {} -> {}'.format (original, GetRenovationStatus ()))\n\naclib.RunTapirCommand ('SetRenovationStatusOfElements', {\n    'elementsWithRenovationStatus': [{'elementId': wallId, 'renovationStatus': original}]\n})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetRenovationStatusOfElements"
+  },
+  {
+   "name": "CreateWallEnds",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Places wall ends at the beginning or the end of straight walls: with the settings of the Wall End tool, or with the library part and the GDL parameters given. A wall end is as high as its wall, whatever height the tool has, and is on the layer of its wall. Curved and polygonal walls, and an end that has a wall end already, are refused. Wall ends are Window elements: GetConnectedElements lists them for a wall, ChangeLibraryPartOfElements and SetGDLParametersOfElements change them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wallEndsData": {
+      "type": "array",
+      "description": "The wall ends to place.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ownerWallId": {
+         "$ref": "#/ElementId",
+         "description": "The straight wall to place the wall end on."
+        },
+        "end": {
+         "type": "string",
+         "description": "Where on the wall: Beginning is at its begCoordinate, End at its endCoordinate.",
+         "enum": [
+          "Beginning",
+          "End"
+         ]
+        },
+        "libraryPartName": {
+         "type": "string",
+         "description": "Optional. Localized name of a library part of the Wall End subtype. It starts from its own width and GDL parameters. When omitted, the part and the parameters of the Wall End tool are used."
+        },
+        "parameters": {
+         "type": "array",
+         "description": "Optional GDL parameters to set by name, as CreateObjects takes them. B and ZZYZX are refused: the height is always that of the wall. An unknown name or a value of the wrong type fails the item, and nothing is created for it.",
+         "items": {
+          "$ref": "#/ElementGDLParameterData"
+         }
+        },
+        "id": {
+         "type": "string",
+         "description": "Optional Element ID of the new wall end. When omitted it gets the next automatic ID of its tool."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "ownerWallId",
+        "end"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "wallEndsData"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elements": {
+      "$ref": "#/ElementIdsOrErrors"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elements"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/CreateWallEnds.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateWallEnds.py",
+    "description": "Creates a wall and places a wall end at both of its ends with CreateWallEnds. The wall ends get the settings of the Wall End tool. libraryPartName places another wall end library part, and parameters sets its GDL parameters. A wall end is always as high as its wall.",
+    "code": "\"\"\"Creates a wall and places a wall end at both of its ends with CreateWallEnds.\n\nThe wall ends get the settings of the Wall End tool. libraryPartName places another wall end library\npart, and parameters sets its GDL parameters. A wall end is always as high as its wall.\n\"\"\"\nimport aclib\n\nwall = aclib.RunTapirCommand ('CreateWalls', {'wallsData': [{\n    'begCoordinate': {'x': 0.0, 'y': 0.0},\n    'endCoordinate': {'x': 4.0, 'y': 0.0},\n    'height': 3.0\n}]})['elements'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('CreateWallEnds', {'wallEndsData': [\n    {'ownerWallId': wall['elementId'], 'end': 'Beginning'},\n    {'ownerWallId': wall['elementId'], 'end': 'End'}\n]}))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#CreateWallEnds"
+  },
+  {
+   "name": "SetProfileValuesOfElements",
+   "group": "Element Commands",
+   "version": "3.2.0",
+   "description": "Sets the values walls, beams and columns give their custom profile: the values of the profile modifiers, and the total, nominal or stretch zone width and height, for one Profile wall or one Profile segment of a beam or column per item. Only that element or segment changes, not the profile attribute or the other elements that use it. A modifier can be reset to the value of the profile. The height of a Profile wall is the height of its profile. Every value is read back: when Archicad does not keep one, such as a width the profile cannot be stretched to, the item is a failed execution result and the element gets its earlier values back. GetProfileValuesOfElements reads the values.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elementsWithProfileValues": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId",
+         "description": "The wall, beam or column."
+        },
+        "segmentIndex": {
+         "type": "integer",
+         "description": "The segment of the beam or column, as GetProfileValuesOfElements gives it. Needed when more than one segment has a custom profile. Not for a wall."
+        },
+        "profileModifiers": {
+         "type": "array",
+         "description": "The offset modifiers to change.",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string",
+            "description": "The name of the modifier in the profile, as GetProfileValuesOfElements gives it."
+           },
+           "value": {
+            "type": "number",
+            "description": "The new value, in meters."
+           },
+           "reset": {
+            "type": "boolean",
+            "description": "With true instead of a value, the element loses its own value and follows the profile again."
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "name"
+          ]
+         }
+        },
+        "width": {
+         "type": "number",
+         "description": "The total width of the profile, as GetProfileValuesOfElements gives it. Give at most one of width, nominalWidth and widthStretch, as each of them sets the others."
+        },
+        "height": {
+         "type": "number",
+         "description": "The total height of the profile, as GetProfileValuesOfElements gives it. Give at most one of height, nominalHeight and heightStretch, as each of them sets the others."
+        },
+        "nominalWidth": {
+         "type": "number",
+         "description": "The nominal width of the profile."
+        },
+        "nominalHeight": {
+         "type": "number",
+         "description": "The nominal height of the profile."
+        },
+        "widthStretch": {
+         "type": "number",
+         "description": "The width of the horizontal stretch zone of the profile."
+        },
+        "heightStretch": {
+         "type": "number",
+         "description": "The height of the vertical stretch zone of the profile."
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementsWithProfileValues"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [],
+   "example": {
+    "path": "archicad-addon/Examples/Element/SetProfileValuesOfElements.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetProfileValuesOfElements.py",
+    "description": "Makes the custom profile of a wall, beam or column 5 cm wider with SetProfileValuesOfElements, reads it back, then restores it. Only that element (for a beam or column, that segment) changes, not the profile in the Profile Manager. Needs a wall, beam or column whose profile has a horizontal stretch zone.",
+    "code": "\"\"\"Makes the custom profile of a wall, beam or column 5 cm wider with SetProfileValuesOfElements, reads it back, then restores it.\n\nOnly that element (for a beam or column, that segment) changes, not the profile in the Profile\nManager. Needs a wall, beam or column whose profile has a horizontal stretch zone.\n\"\"\"\nimport aclib\n\nelements = []\nfor elementType in ['Wall', 'Beam', 'Column']:\n    elements += aclib.RunTapirCommand ('GetElementsByType', {'elementType': elementType, 'filters': ['IsEditable']})['elements']\n\ndef GetProfileValues (elements):\n    return aclib.RunTapirCommand ('GetProfileValuesOfElements', {'elements': elements})['profileValuesOfElements']\n\ndef SetWidth (element, profile, width):\n    item = {'elementId': element['elementId'], 'width': width}\n    if 'segmentIndex' in profile:\n        item['segmentIndex'] = profile['segmentIndex']\n    aclib.PrintJson (aclib.RunTapirCommand ('SetProfileValuesOfElements', {'elementsWithProfileValues': [item]}))\n\nfound = [(value, profile) for value in GetProfileValues (elements) for profile in value.get ('profiles', []) if 'widthStretch' in profile]\nif not found:\n    raise SystemExit ('No editable wall, beam or column with a profile that stretches horizontally.')\nelement, profile = found[0]\n\nSetWidth (element, profile, profile['width'] + 0.05)\naclib.PrintJson (GetProfileValues ([{'elementId': element['elementId']}]))\nSetWidth (element, profile, profile['width'])\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#SetProfileValuesOfElements"
+  }
+ ],
+ "schemaDefinitions": {
+  "Elements": {
+   "type": "array",
+   "description": "A list of elements.",
+   "items": {
+    "$ref": "#/ElementIdArrayItem"
+   }
+  },
+  "ElementIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
+  },
+  "ElementIdOrError": {
+   "type": "object",
+   "description": "An element identifier or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementIdArrayItem"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "ElementIdsOrErrors": {
+   "type": "array",
+   "description": "A list of element identifiers or errors.",
+   "items": {
+    "$ref": "#/ElementIdOrError"
+   }
+  },
+  "ElementId": {
+   "type": "object",
+   "description": "The identifier of an element.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "AttributeIdArrayItem": {
+   "type": "object",
+   "properties": {
+    "attributeId": {
+     "$ref": "#/AttributeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attributeId"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ElementRenovationStatus": {
+   "type": "object",
+   "description": "The renovation status of an element.",
+   "properties": {
+    "renovationStatus": {
+     "$ref": "#/RenovationStatus"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "renovationStatus"
+   ]
+  },
+  "ElementRenovationStatusOrError": {
+   "type": "object",
+   "description": "The renovation status of an element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementRenovationStatus"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "RenovationStatusWrite": {
+   "type": "string",
+   "description": "A renovation status that can be assigned to an element.",
+   "enum": [
+    "Existing",
+    "New",
+    "Demolished"
+   ]
+  },
+  "ProfileModifier": {
+   "type": "object",
+   "description": "An offset modifier of the profile (Profile Manager, Modifiers): it moves edges of the profile's skins by the distance its dimension measures between two anchors. Its value is a live geometric measurement matching what the Profile Editor's dimension shows.",
+   "properties": {
+    "modifierId": {
+     "type": "string",
+     "description": "Identifier of the modifier, stable for the lifetime of the profile. Pass it to CreateProfiles' renameProfileModifiers to rename the modifier."
+    },
+    "name": {
+     "type": "string",
+     "description": "User-authored label, e.g. 'Largeur support'. Present only if the profile's author assigned one."
+    },
+    "value": {
+     "type": "number",
+     "description": "Present only when the parameter's dimension anchors could be resolved to concrete positions."
+    },
+    "edges": {
+     "type": "array",
+     "description": "The edges the modifier moves.",
+     "items": {
+      "$ref": "#/ProfileModifierEdge"
+     }
+    },
+    "begin": {
+     "$ref": "#/ProfileModifierAnchor",
+     "description": "The anchor the modifier's dimension starts at."
+    },
+    "end": {
+     "$ref": "#/ProfileModifierAnchor",
+     "description": "The anchor the modifier's dimension ends at."
+    },
+    "projectionAngle": {
+     "type": "number",
+     "description": "The direction, in radians from the x axis, the dimension is measured along. Present only when the dimension has one; otherwise it is measured along its nominal direction."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ProfileModifierEdge": {
+   "type": "object",
+   "description": "An edge of a profile skin that an offset modifier moves. Edge i of a skin runs from its outlineCoords[i] to outlineCoords[i + 1] (GetProfiles' skins[].outlineCoords, field skinOutlines); 0 and the last index are not edges of the drawn shape.",
+   "properties": {
+    "skinId": {
+     "type": "string",
+     "description": "The skin, from GetProfiles' skins[].skinId."
+    },
+    "edgeIndex": {
+     "type": "integer",
+     "description": "The edge of the skin, the same position as in GetProfiles' skins[].edges."
+    },
+    "direction": {
+     "$ref": "#/ProfileModifierEdgeDirection"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "skinId",
+    "edgeIndex"
+   ]
+  },
+  "ProfileModifierAnchor": {
+   "type": "object",
+   "description": "One end of an offset modifier's dimension. Fixed: a point (position). Vertex: a vertex of a skin (skinId, vertexIndex: a position in GetProfiles' skins[].outlineCoords, 1 or more). Edge: an edge of a skin (skinId, edgeIndex, as in ProfileModifierEdge), measured perpendicular to it. The other types follow the profile's bounding box corners or stretch zone limits and need nothing else.",
+   "properties": {
+    "type": {
+     "$ref": "#/ProfileModifierAnchorType"
+    },
+    "position": {
+     "$ref": "#/Coordinate2D",
+     "description": "The point of a Fixed anchor, in the coordinates of skins[].outlineCoords."
+    },
+    "skinId": {
+     "type": "string",
+     "description": "The skin of a Vertex or Edge anchor, from GetProfiles' skins[].skinId."
+    },
+    "vertexIndex": {
+     "type": "integer",
+     "description": "The vertex of a Vertex anchor: its position in the skin's outlineCoords."
+    },
+    "edgeIndex": {
+     "type": "integer",
+     "description": "The edge of an Edge anchor: edge i runs from outlineCoords[i] to outlineCoords[i + 1]."
+    },
+    "positiveSideOnRight": {
+     "type": "boolean",
+     "description": "Edge anchor: whether the dimension grows to the right of the edge, seen from its start to its end. CreateProfiles sets it so the value grows as the edge moves away from the other anchor when it is omitted."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "ElementProfileValues": {
+   "type": "object",
+   "description": "The profile values of one wall, beam or column: the sizes and modifier values the element gives its profile.",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "profiles": {
+     "type": "array",
+     "description": "One item per custom profile of the element: one for a Profile wall, one per Profile segment of a beam or column. Empty when the element uses no custom profile.",
+     "items": {
+      "$ref": "#/ElementProfileValue"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "profiles"
+   ]
+  },
+  "ElementProfileValue": {
+   "type": "object",
+   "description": "A custom profile as one element, or one segment of a beam or column, uses it.",
+   "properties": {
+    "segmentIndex": {
+     "type": "integer",
+     "description": "The segment of the beam or column, 0-based in the order GetDetailsOfElements lists the segments. Absent for a wall."
+    },
+    "profileId": {
+     "$ref": "#/AttributeIdArrayItem",
+     "description": "The profile attribute. Absent when it could not be resolved."
+    },
+    "width": {
+     "type": "number",
+     "description": "The total width of the profile on this element, after its stretch and modifiers."
+    },
+    "height": {
+     "type": "number",
+     "description": "The total height of the profile on this element, after its stretch and modifiers."
+    },
+    "nominalWidth": {
+     "type": "number",
+     "description": "The nominal width of the profile on this element. Absent when Archicad gives none."
+    },
+    "nominalHeight": {
+     "type": "number",
+     "description": "The nominal height of the profile on this element. Absent when Archicad gives none."
+    },
+    "widthStretch": {
+     "type": "number",
+     "description": "The width of the horizontal stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
+    },
+    "heightStretch": {
+     "type": "number",
+     "description": "The height of the vertical stretch zone on this element. Absent when Archicad gives none, as for a profile without that zone."
+    },
+    "profileModifiers": {
+     "type": "array",
+     "description": "The offset modifiers of the profile with the values this element has, as its settings in Archicad show them. The edges and anchors, and the value of a modifier Archicad gives no element value for, are those of the element's stretched profile, or, when the stretched profile Archicad returns carries no modifiers, of its original (unstretched) profile (see modifiersIncludeStretch). Empty when neither carries modifiers.",
+     "items": {
+      "$ref": "#/ProfileModifier"
+     }
+    },
+    "modifiersIncludeStretch": {
+     "type": "boolean",
+     "description": "True when profileModifiers were read from the stretched profile, false when they were read from the element's original (unstretched) profile. It matters for a value that had to be measured there: only on the stretched profile does it include the stretch. Absent when neither profile carries modifiers."
+    },
+    "measuredOnProfileAttribute": {
+     "type": "boolean",
+     "description": "True when Archicad returned neither the profile of this beam or column segment nor its total width or height, so the missing one was measured on the profile attribute itself, as GetProfiles measures it, without the segment's own size and stretch (its nominal size is in GetDetailsOfElements). Absent otherwise."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "width",
+    "height",
+    "profileModifiers"
+   ]
+  },
+  "ElementProfileValuesOrError": {
+   "type": "object",
+   "description": "The profile values of one element, or an error.",
+   "oneOf": [
+    {
+     "$ref": "#/ElementProfileValues"
+    },
+    {
+     "$ref": "#/ErrorItem"
+    }
+   ]
+  },
+  "Guid": {
+   "type": "string",
+   "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
+   "format": "uuid",
+   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "PolyArc": {
+   "type": "object",
+   "description": "Representation of an arc segment of a two dimensional polygon/polyline.",
+   "properties": {
+    "begIndex": {
+     "type": "integer",
+     "description": "Node index of one end point of the arc."
+    },
+    "endIndex": {
+     "type": "integer",
+     "description": "Node index of the other end point of the arc."
+    },
+    "arcAngle": {
+     "type": "number",
+     "description": "Angle of the arc; it is positive, if the arc is on the right-hand side of the straight segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "begIndex",
+    "endIndex",
+    "arcAngle"
+   ]
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "description": "The details of an error.",
+   "properties": {
+    "code": {
+     "type": "integer",
+     "description": "The code of the error."
+    },
+    "message": {
+     "type": "string",
+     "description": "The error message."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "message"
+   ]
+  },
+  "ErrorItem": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "error"
+   ]
+  },
+  "SuccessfulExecutionResult": {
+   "type": "object",
+   "description": "The result of a successful execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success"
+   ]
+  },
+  "FailedExecutionResult": {
+   "type": "object",
+   "description": "The result of a failed execution.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      false
+     ]
+    },
+    "error": {
+     "$ref": "#/Error"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "error"
+   ]
+  },
+  "ExecutionResult": {
+   "type": "object",
+   "description": "The result of the execution.",
+   "oneOf": [
+    {
+     "$ref": "#/SuccessfulExecutionResult"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "ExecutionResults": {
+   "type": "array",
+   "description": "A list of execution results.",
+   "items": {
+    "$ref": "#/ExecutionResult"
+   }
+  },
+  "DryRun": {
+   "type": "boolean",
+   "description": "If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with \"dryRun\": true added, and says for each target what the real run would do. Default is false."
+  },
+  "DryRunFlag": {
+   "type": "boolean",
+   "description": "Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.",
+   "enum": [
+    true
+   ]
+  },
+  "RenovationStatus": {
+   "type": "string",
+   "enum": [
+    "Undefined",
+    "Existing",
+    "New",
+    "Demolished"
+   ]
+  },
+  "SplineMaxDistance": {
+   "type": "object",
+   "properties": {
+    "maxDistance": {
+     "type": "number",
+     "description": "The largest distance of the given coordinates from the spline segment."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "maxDistance"
+   ],
+   "description": "The maximum-distance result for a spline input."
+  },
+  "SplineDistanceInput": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId",
+     "description": "A Spline element."
+    },
+    "segmentIndex": {
+     "type": "integer",
+     "description": "The segment of the spline between its fit points segmentIndex and segmentIndex + 1, from 0 to the number of fit points - 2 (the fit points are the coordinates GetDetailsOfElements returns for the spline).",
+     "minimum": 0
+    },
+    "coordinates": {
+     "type": "array",
+     "description": "The 2D coordinates to measure from the segment.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "segmentIndex",
+    "coordinates"
+   ],
+   "description": "A spline input for a maximum-distance calculation."
+  },
+  "Hole2D": {
+   "type": "object",
+   "description": "A 2D hole in an element defined by closed polylines. The outline is given in 'polygonOutline'; 'polygonCoordinates' is accepted as a legacy alias.",
+   "properties": {
+    "polygonOutline": {
+     "type": "array",
+     "description": "The 2D coordinates of the edge of the hole.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "Legacy alias of polygonOutline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Polygon outline arcs of the hole.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "polygonOutline"
+     ]
+    },
+    {
+     "required": [
+      "polygonCoordinates"
+     ]
+    }
+   ]
+  },
+  "Holes2D": {
+   "type": "array",
+   "description": "A list of 2D holes in an element defined by closed polylines",
+   "items": {
+    "$ref": "#/Hole2D"
+   }
+  },
+  "ProfileModifierAnchorType": {
+   "type": "string",
+   "enum": [
+    "Fixed",
+    "Vertex",
+    "Edge",
+    "BoundingBoxUpperLeft",
+    "BoundingBoxUpperRight",
+    "BoundingBoxLowerLeft",
+    "BoundingBoxLowerRight",
+    "StretchZoneLeft",
+    "StretchZoneRight",
+    "StretchZoneBottom",
+    "StretchZoneTop",
+    "Undefined"
+   ]
+  },
+  "ProfileModifierEdgeDirection": {
+   "type": "string",
+   "enum": [
+    "Left",
+    "Right"
+   ],
+   "description": "Which way Archicad moves the edge for a growing value, as it stores it. CreateProfiles works it out from the shape when it is omitted."
+  },
+  "ElementGDLParameterData": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "value": {
+     "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "value"
+   ],
+   "description": "A GDL parameter of a library part to set by name when an element is created."
+  },
+  "RegularizedPolygons": {
+   "type": "object",
+   "properties": {
+    "polygons": {
+     "type": "array",
+     "description": "The valid polygons Archicad made of the input: none, one or more.",
+     "items": {
+      "$ref": "#/RegularizedPolygon"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygons"
+   ]
+  },
+  "RegularizedPolyline": {
+   "type": "object",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "description": "The 2D coordinates of the regularized polyline. Empty when nothing valid is left of it.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "arcs": {
+     "type": "array",
+     "description": "The arcs of the regularized polyline.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "ancestry": {
+     "$ref": "#/PolylineAncestry",
+     "description": "Only with withAncestry."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates",
+    "arcs"
+   ]
+  },
+  "PolygonRegularizationData": {
+   "type": "object",
+   "properties": {
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "The 2D coordinates of the outline. A last coordinate equal to the first is ignored.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 3
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Arcs of the outline.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygonCoordinates"
+   ]
+  },
+  "PolylineRegularizationData": {
+   "type": "object",
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "description": "The 2D coordinates of the polyline.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     },
+     "minItems": 2
+    },
+    "arcs": {
+     "type": "array",
+     "description": "The arcs of the polyline.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coordinates"
+   ]
+  },
+  "RegularizedPolygon": {
+   "type": "object",
+   "properties": {
+    "polygonCoordinates": {
+     "type": "array",
+     "description": "The 2D coordinates of the outline, without a closing coordinate.",
+     "items": {
+      "$ref": "#/Coordinate2D"
+     }
+    },
+    "polygonArcs": {
+     "type": "array",
+     "description": "Arcs of the outline.",
+     "items": {
+      "$ref": "#/PolyArc"
+     }
+    },
+    "holes": {
+     "$ref": "#/Holes2D"
+    },
+    "ancestry": {
+     "$ref": "#/PolygonAncestry",
+     "description": "Only with withAncestry."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "polygonCoordinates",
+    "holes"
+   ]
+  },
+  "PolygonAncestry": {
+   "type": "object",
+   "description": "Read from the vertexAncestry and edgeAncestry of Archicad's API_RegularizedPoly; -1 marks a vertex or edge that Archicad created (for example at a self-intersection).",
+   "properties": {
+    "contours": {
+     "type": "array",
+     "description": "One item per contour of this result: the outline first, then the holes in order.",
+     "items": {
+      "$ref": "#/PolygonContourAncestry"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contours"
+   ]
+  },
+  "PolygonContourAncestry": {
+   "type": "object",
+   "properties": {
+    "vertices": {
+     "type": "array",
+     "description": "For each vertex of the contour, the input vertex it came from.",
+     "items": {
+      "$ref": "#/PolygonVertexAncestry"
+     }
+    },
+    "edges": {
+     "type": "array",
+     "description": "For each edge of the contour (edge i runs from vertex i to the next one), the input edge it came from.",
+     "items": {
+      "$ref": "#/PolygonEdgeAncestry"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertices",
+    "edges"
+   ]
+  },
+  "PolygonVertexAncestry": {
+   "type": "object",
+   "description": "An input vertex or edge: the contour (0 is the outline, k the hole at index k-1 of the request) and the vertex or edge in it (edge i runs from vertex i to the next one). Both are -1 when Archicad created it.",
+   "properties": {
+    "contourIndex": {
+     "type": "integer"
+    },
+    "index": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contourIndex",
+    "index"
+   ]
+  },
+  "PolygonEdgeAncestry": {
+   "type": "object",
+   "description": "An input vertex or edge: the contour (0 is the outline, k the hole at index k-1 of the request) and the vertex or edge in it (edge i runs from vertex i to the next one). Both are -1 when Archicad created it.",
+   "properties": {
+    "contourIndex": {
+     "type": "integer"
+    },
+    "index": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "contourIndex",
+    "index"
+   ]
+  },
+  "PolylineAncestry": {
+   "type": "object",
+   "description": "Read from the vertexAncestry and edgeAncestry of Archicad's API_RegularizedPoly; -1 marks a vertex or edge that Archicad created (for example at a self-intersection).",
+   "properties": {
+    "vertices": {
+     "type": "array",
+     "description": "For each point of the result, the index of the input point it came from.",
+     "items": {
+      "$ref": "#/PolylineVertexAncestry"
+     }
+    },
+    "edges": {
+     "type": "array",
+     "description": "For each segment of the result (segment i runs from point i to point i+1), the index of the input segment it came from.",
+     "items": {
+      "$ref": "#/PolylineEdgeAncestry"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vertices",
+    "edges"
+   ]
+  },
+  "PolylineVertexAncestry": {
+   "type": "object",
+   "description": "An input point or segment by its index (segment i runs from point i to point i+1); -1 when Archicad created it.",
+   "properties": {
+    "index": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ]
+  },
+  "PolylineEdgeAncestry": {
+   "type": "object",
+   "description": "An input point or segment by its index (segment i runs from point i to point i+1); -1 when Archicad created it.",
+   "properties": {
+    "index": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "index"
+   ]
+  },
+  "ElementRenovationStatusModificationData": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    },
+    "renovationStatus": {
+     "$ref": "#/RenovationStatusWrite"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId",
+    "renovationStatus"
+   ]
+  }
+ }
+}

@@ -1,0 +1,216 @@
+{
+  "title": "CreateSections and CreateElevations keep the given name, ID and depth when the tool defaults still name the viewpoint of a placed section or elevation (#3249)",
+  "minTapir": "3.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [
+        {"path": "success", "eq": true}
+      ]
+    },
+    {
+      "id": "the viewpoint the section defaults name, put back at the end",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["CutPlane"], "fields": ["linkData.referredPMViewPoint"]},
+      "save": {"vS0": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint"},
+      "expect": [
+        {"path": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint", "exists": true, "name": "the defaults have the field"}
+      ]
+    },
+    {
+      "id": "a first section, whose viewpoint the defaults will name",
+      "command": "CreateSections",
+      "params": {"sectionsData": [{"startCoordinate": {"x": 1400.0, "y": 1348.0}, "endCoordinate": {"x": 1400.0, "y": 1356.0}, "name": "TapirCheck FIRST S", "id": "FS1", "floorIndex": 0}]},
+      "save": {"firstS": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "first section created"}
+      ]
+    },
+    {
+      "id": "the viewpoint of the first section",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${firstS}"}}], "fields": ["linkData.referredPMViewPoint"]},
+      "save": {"vS": "elementFields[0].fields.linkData.referredPMViewPoint"},
+      "expect": [
+        {"path": "elementFields[0].fields.linkData.referredPMViewPoint", "ne": "00000000-0000-0000-0000-000000000000", "name": "it has a viewpoint of its own"}
+      ]
+    },
+    {
+      "id": "the section defaults name the viewpoint of the first one, as after picking up its settings",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"fieldsOfElementDefaults": [{"elementType": "CutPlane", "fields": {"linkData.referredPMViewPoint": "${vS}"}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "setup: the defaults take the viewpoint"}
+      ]
+    },
+    {
+      "id": "the section defaults name that viewpoint",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["CutPlane"], "fields": ["linkData.referredPMViewPoint"]},
+      "expect": [
+        {"path": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint", "eq": "${vS}", "name": "setup: kept by the defaults"}
+      ]
+    },
+    {
+      "id": "[a new section with a name, an ID and a depth (reported)]",
+      "command": "CreateSections",
+      "params": {"sectionsData": [{"startCoordinate": {"x": 1412.0, "y": 1348.0}, "endCoordinate": {"x": 1412.0, "y": 1356.0}, "depth": 1.0, "name": "TapirCheck NEW S", "id": "NS2", "floorIndex": 0}]},
+      "save": {"newS": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].error", "exists": false, "name": "not refused"},
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "section created"}
+      ]
+    },
+    {
+      "id": "the new section has the given name, ID and depth",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${newS}"}}, {"elementId": {"guid": "${firstS}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.name", "eq": "TapirCheck NEW S", "name": "name kept"},
+        {"path": "detailsOfElements[0].details.idStr", "eq": "NS2", "name": "ID kept"},
+        {"path": "detailsOfElements[0].details.depth", "approx": 1.0, "tol": 1e-06, "name": "depth kept"},
+        {"path": "detailsOfElements[1].details.name", "eq": "TapirCheck FIRST S", "name": "the first one keeps its name"},
+        {"path": "detailsOfElements[1].details.idStr", "eq": "FS1", "name": "and its ID"}
+      ]
+    },
+    {
+      "id": "the new section has a viewpoint of its own",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${newS}"}}], "fields": ["linkData.referredPMViewPoint"]},
+      "expect": [
+        {"path": "elementFields[0].fields.linkData.referredPMViewPoint", "exists": true},
+        {"path": "elementFields[0].fields.linkData.referredPMViewPoint", "ne": "${vS}", "name": "not the first one's"}
+      ]
+    },
+    {
+      "id": "the section defaults are as they were set",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["CutPlane"], "fields": ["linkData.referredPMViewPoint"]},
+      "expect": [
+        {"path": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint", "eq": "${vS}", "name": "CreateSections does not change the defaults"}
+      ]
+    },
+    {
+      "id": "put back: the viewpoint the section defaults named",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"fieldsOfElementDefaults": [{"elementType": "CutPlane", "fields": {"linkData.referredPMViewPoint": "${vS0}"}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "defaults put back"}
+      ]
+    },
+    {
+      "id": "the viewpoint the elevation defaults name, put back at the end",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["Elevation"], "fields": ["linkData.referredPMViewPoint"]},
+      "save": {"vE0": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint"},
+      "expect": [
+        {"path": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint", "exists": true, "name": "the defaults have the field"}
+      ]
+    },
+    {
+      "id": "a first elevation, whose viewpoint the defaults will name",
+      "command": "CreateElevations",
+      "params": {"elevationsData": [{"startCoordinate": {"x": 1440.0, "y": 1348.0}, "endCoordinate": {"x": 1448.0, "y": 1348.0}, "name": "TapirCheck FIRST E", "id": "FE1", "floorIndex": 0}]},
+      "save": {"firstE": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "first elevation created"}
+      ]
+    },
+    {
+      "id": "the viewpoint of the first elevation",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${firstE}"}}], "fields": ["linkData.referredPMViewPoint"]},
+      "save": {"vE": "elementFields[0].fields.linkData.referredPMViewPoint"},
+      "expect": [
+        {"path": "elementFields[0].fields.linkData.referredPMViewPoint", "ne": "00000000-0000-0000-0000-000000000000", "name": "it has a viewpoint of its own"}
+      ]
+    },
+    {
+      "id": "the elevation defaults name the viewpoint of the first one, as after picking up its settings",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"fieldsOfElementDefaults": [{"elementType": "Elevation", "fields": {"linkData.referredPMViewPoint": "${vE}"}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "setup: the defaults take the viewpoint"}
+      ]
+    },
+    {
+      "id": "the elevation defaults name that viewpoint",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["Elevation"], "fields": ["linkData.referredPMViewPoint"]},
+      "expect": [
+        {"path": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint", "eq": "${vE}", "name": "setup: kept by the defaults"}
+      ]
+    },
+    {
+      "id": "[a new elevation with a name, an ID and a depth (reported)]",
+      "command": "CreateElevations",
+      "params": {"elevationsData": [{"startCoordinate": {"x": 1452.0, "y": 1348.0}, "endCoordinate": {"x": 1460.0, "y": 1348.0}, "depth": 1.0, "name": "TapirCheck NEW E", "id": "NE2", "floorIndex": 0}]},
+      "save": {"newE": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].error", "exists": false, "name": "not refused"},
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "elevation created"}
+      ]
+    },
+    {
+      "id": "the new elevation has the given name, ID and depth",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${newE}"}}, {"elementId": {"guid": "${firstE}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.name", "eq": "TapirCheck NEW E", "name": "name kept"},
+        {"path": "detailsOfElements[0].details.idStr", "eq": "NE2", "name": "ID kept"},
+        {"path": "detailsOfElements[0].details.depth", "approx": 1.0, "tol": 1e-06, "name": "depth kept"},
+        {"path": "detailsOfElements[1].details.name", "eq": "TapirCheck FIRST E", "name": "the first one keeps its name"},
+        {"path": "detailsOfElements[1].details.idStr", "eq": "FE1", "name": "and its ID"}
+      ]
+    },
+    {
+      "id": "the new elevation has a viewpoint of its own",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${newE}"}}], "fields": ["linkData.referredPMViewPoint"]},
+      "expect": [
+        {"path": "elementFields[0].fields.linkData.referredPMViewPoint", "exists": true},
+        {"path": "elementFields[0].fields.linkData.referredPMViewPoint", "ne": "${vE}", "name": "not the first one's"}
+      ]
+    },
+    {
+      "id": "the elevation defaults are as they were set",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"elementTypes": ["Elevation"], "fields": ["linkData.referredPMViewPoint"]},
+      "expect": [
+        {"path": "fieldsOfElementDefaults[0].fields.linkData.referredPMViewPoint", "eq": "${vE}", "name": "CreateElevations does not change the defaults"}
+      ]
+    },
+    {
+      "id": "put back: the viewpoint the elevation defaults named",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {"fieldsOfElementDefaults": [{"elementType": "Elevation", "fields": {"linkData.referredPMViewPoint": "${vE0}"}}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "defaults put back"}
+      ]
+    }
+  ],
+  "teardown": [
+    {"command": "SetFieldsOfElementDefaults", "params": {"fieldsOfElementDefaults": [{"elementType": "CutPlane", "fields": {"linkData.referredPMViewPoint": "${vS0}"}}]}},
+    {"command": "SetFieldsOfElementDefaults", "params": {"fieldsOfElementDefaults": [{"elementType": "Elevation", "fields": {"linkData.referredPMViewPoint": "${vE0}"}}]}}
+  ]
+}
