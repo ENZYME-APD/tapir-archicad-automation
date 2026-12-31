@@ -50,6 +50,7 @@ concurrency:
 jobs:
   notice:
     if: >
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
       vars.TRY_AGAIN_NOTICE != 'false' &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest

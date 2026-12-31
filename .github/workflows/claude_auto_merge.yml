@@ -207,6 +207,7 @@ on:
 
 jobs:
   merge:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

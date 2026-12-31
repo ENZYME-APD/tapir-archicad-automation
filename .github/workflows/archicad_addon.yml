@@ -24,6 +24,7 @@ jobs:
   # the Win + Mac installer executables, each under its fixed and its versioned
   # name - update it when adding an installer job or asset.
   devkits:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     runs-on: ubuntu-latest
     outputs:
       win: ${{ steps.list.outputs.win }}
@@ -140,6 +141,7 @@ jobs:
   # check), the job still succeeds and the unsigned installer is released,
   # so a release never gets stuck on signing.
   build_installer_win:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     runs-on: [ windows-2022 ]
     # 3 h approval window + the action's polling, which backs off to 20 min
     # between status checks + the build. GitHub-hosted jobs stop at 6 h.
@@ -381,6 +383,7 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
 
   build_installer_mac:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     # Intel, like build_mac above.
     runs-on: macos-15-intel
     # The installer must run on Apple silicon and on Intel Macs, like the

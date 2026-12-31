@@ -34,6 +34,7 @@ jobs:
   # Whether this change needs the build below (see the top of this file).
   # If it fails, it builds (`changes` outputs nothing, which is not 'false').
   changes:
+    if: github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true'
     runs-on: ubuntu-latest
     # actions: read for build-gate, which reads main's last green run on a push to main.
     permissions:
@@ -55,7 +56,7 @@ jobs:
 
   build:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' && needs.changes.outputs.grasshopper != 'false' }}
+    if: ${{ (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && !cancelled() && needs.changes.outputs.build != 'false' && needs.changes.outputs.grasshopper != 'false' }}
     strategy:
       fail-fast: false
     runs-on: [ windows-2022 ]
@@ -122,6 +123,7 @@ jobs:
   start_steward:
     needs: [changes, build]
     if: >-
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
       !cancelled() &&
       ((github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude/')) ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&

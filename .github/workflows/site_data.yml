@@ -126,7 +126,7 @@ permissions:
 
 jobs:
   update:
-    if: vars.SITE_DATA != 'false'
+    if: (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && vars.SITE_DATA != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -144,29 +144,32 @@ jobs:
     # A bot's push to the issue bot's pull request starts no review here
     # (see the header): the steward starts it.
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request_target' &&
-       github.event.pull_request.draft == false &&
-       github.event.pull_request.user.login != 'claude[bot]' &&
-       !(github.event.sender.type == 'Bot' &&
-         github.event.pull_request.user.login == 'github-actions[bot]' &&
-         startsWith(github.event.pull_request.head.ref, 'claude/'))) ||
-      (github.event_name == 'issue_comment' &&
-       github.event.issue.pull_request &&
-       github.event.issue.state == 'open' &&
-       github.event.comment.user.type != 'Bot' &&
-       (!startsWith(github.event.comment.body, 'tapir-test:') ||
-        (contains(github.event.comment.body, ' FAIL ') &&
-         !contains(github.event.comment.body, ' FAIL 0/0 '))) &&
-       (!startsWith(github.event.comment.body, 'tapir-try:') ||
-        contains(github.event.comment.body, ' PROBLEM build ')) &&
-       github.event.issue.user.login != 'claude[bot]') ||
-      (github.event_name == 'pull_request_review_comment' &&
-       github.event.pull_request.draft == false &&
-       github.event.pull_request.state == 'open' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.comment.user.type != 'Bot' &&
-       github.event.pull_request.user.login != 'claude[bot]')
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request_target' &&
+         github.event.pull_request.draft == false &&
+         github.event.pull_request.user.login != 'claude[bot]' &&
+         !(github.event.sender.type == 'Bot' &&
+           github.event.pull_request.user.login == 'github-actions[bot]' &&
+           startsWith(github.event.pull_request.head.ref, 'claude/'))) ||
+        (github.event_name == 'issue_comment' &&
+         github.event.issue.pull_request &&
+         github.event.issue.state == 'open' &&
+         github.event.comment.user.type != 'Bot' &&
+         (!startsWith(github.event.comment.body, 'tapir-test:') ||
+          (contains(github.event.comment.body, ' FAIL ') &&
+           !contains(github.event.comment.body, ' FAIL 0/0 '))) &&
+         (!startsWith(github.event.comment.body, 'tapir-try:') ||
+          contains(github.event.comment.body, ' PROBLEM build ')) &&
+         github.event.issue.user.login != 'claude[bot]') ||
+        (github.event_name == 'pull_request_review_comment' &&
+         github.event.pull_request.draft == false &&
+         github.event.pull_request.state == 'open' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.comment.user.type != 'Bot' &&
+         github.event.pull_request.user.login != 'claude[bot]')
+      )
 
     # One review per pull request at a time. GitHub keeps only the newest
     # pending run per group, so a burst of pushes or comments collapses into
