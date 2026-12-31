@@ -1,6 +1,6 @@
 {
   "title": "SetDetailsOfElements sets the anchorPoint of a clipped Drawing, and ChangeDrawingLink keeps the position, clip frame and anchor of the old Drawing (#2970)",
-  "minTapir": "3.1.1",
+  "minTapir": "3.2.1",
   "minArchicad": "27",
   "steps": [
     {
