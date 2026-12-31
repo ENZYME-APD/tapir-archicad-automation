@@ -608,7 +608,7 @@ GS::ObjectState PickPictureFileCommand::Execute (const GS::ObjectState& /*parame
 }
 
 PickZoneStampOrLabelFileCommand::PickZoneStampOrLabelFileCommand () :
-    CommandBase (CommonSchema::NotUsed)
+    CommandBase (CommonSchema::Used)
 {
 }
 
@@ -623,9 +623,8 @@ GS::Optional<GS::UniString> PickZoneStampOrLabelFileCommand::GetInputParametersS
         "type": "object",
         "properties": {
             "objectType": {
-                "type": "string",
-                "enum": ["Label", "ZoneStamp"],
-                "description": "The type of library part the dialog lets the user open. Default: Label."
+                "$ref": "#/ZoneStampOrLabel",
+                "description": "Default: Label."
             }
         },
         "additionalProperties": false

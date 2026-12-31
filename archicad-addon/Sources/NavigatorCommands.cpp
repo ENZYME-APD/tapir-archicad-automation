@@ -802,17 +802,7 @@ GS::Optional<GS::UniString> GetModelViewOptionsCommand::GetRawResponseSchema () 
         "modelViewOptions": {
             "type": "array",
             "items": {
-                "type": "object",
-                "description": "Represents the model view options.",
-                "properties": {
-                    "name": {
-                        "type": "string"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name"
-                ]
+                "$ref": "#/ModelViewOption"
             }
         }
     },
@@ -1445,30 +1435,7 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetInputParameters
             "type": "array",
             "description": "The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "modelViewOptionId": {
-                        "$ref": "#/ModelViewOptionId",
-                        "description": "The identifier of the model view option combination (see FindModelViewOption), when Archicad gives it one; give the name otherwise."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "The name of the model view option combination, as shown in Document > Model View > Model View Options."
-                    }
-                },
-                "additionalProperties": false,
-                "oneOf": [
-                    {
-                        "required": [
-                            "modelViewOptionId"
-                        ]
-                    },
-                    {
-                        "required": [
-                            "name"
-                        ]
-                    }
-                ]
+                "$ref": "#/ModelViewOptionDetailsSelector"
             }
         }
     },

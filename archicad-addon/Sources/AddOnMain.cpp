@@ -398,7 +398,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<RebuildCurrentDatabaseCommand> (
             applicationCommands, "1.8.0",
-            "Rebuilds the current database, the one the API works on (see ChangeWindow). Requires Archicad 27 or later."
+            "Rebuilds the current database, the one the API works on (see ChangeWindow)."
         );
         err |= RegisterCommand<DeleteGhostRecordsCommand> (
             applicationCommands, "1.8.0",
@@ -1359,7 +1359,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateWallThicknessDimensionsCommand> (
             elementCommands, "1.4.0",
-            "Creates associative wall thickness dimensions for the given walls."
+            "Creates associative wall thickness dimensions for the given walls. On a composite wall a dimension measures its core skins by default, or with measure Total the whole wall."
         );
         err |= RegisterCommand<ModifyAssociativeDimensionsCommand> (
             elementCommands, "2.0.0",
@@ -2704,7 +2704,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CopyLibraryPartsCommand> (
             libraryCommands, "2.0.0",
-            "Copies loaded library parts, given by name or by an element placed from them, under a new file name into a folder, by default the embedded library. The copy gets a new unique ID unless the main GUID is kept. An existing file is never overwritten. The libraries are reloaded once afterwards, so the copies can be found by name. Available from Archicad 28."
+            "Copies loaded library parts, given by name or by an element placed from them, under a new file name into a folder, by default the embedded library. The copy gets a new unique ID unless the main GUID is kept. An existing file is never overwritten. When a copy went into a loaded library, the libraries are reloaded once afterwards, so the copies can be found by name; copies to other folders leave the project as it was. Available from Archicad 28."
         );
         err |= RegisterCommand<GetLibraryPartIdentitiesCommand> (
             libraryCommands, "2.0.0",

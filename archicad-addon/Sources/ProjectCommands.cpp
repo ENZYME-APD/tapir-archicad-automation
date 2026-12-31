@@ -7914,9 +7914,7 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
         "type": "object",
         "properties": {
             "method": {
-                "type": "string",
-                "description": "The file operation method to use.",
-                "enum": ["save", "merge", "open"]
+                "$ref": "#/IFCOperation"
             },
             "ifcFilePath": {
                 "type": "string",
@@ -7927,9 +7925,8 @@ GS::Optional<GS::UniString> IFCFileOperationCommand::GetInputParametersSchema ()
                 "description": "Optional, true by default. Only for the save method: false refuses to save when a file already exists at ifcFilePath, and writes nothing."
             },
             "fileType": {
-                "type": "string",
-                "description": "The type of the IFC file. The default is 'ifc'.",
-                "enum": ["ifc", "ifcxml", "ifczip", "ifcxmlzip"]
+                "$ref": "#/IFCFileType",
+                "description": "The default is 'ifc'."
             },
             "translatorName": {
                 "type": "string",
@@ -8402,30 +8399,7 @@ GS::Optional<GS::UniString> CreateHotlinkNodesCommand::GetInputParametersSchema 
                 "type": "array",
                 "description": "The hotlink module nodes to create. A node that already points at the same source file (compared case-insensitively) is returned as it is, with existing: true, and the name and story settings asked for are ignored. On Archicad 25 a node that has not been placed yet cannot be found, so a repeated request there creates a second node.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "sourceLocation": {
-                            "type": "string",
-                            "description": "Absolute path of the module source file (.mod or .pln)."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
-                        },
-                        "storyRangeType": {
-                            "type": "string",
-                            "description": "Optional. Which stories of the source are placed: all of them, or the single reference story. Ignored when a node for the same file already exists.",
-                            "enum": ["AllStories", "SingleStory"]
-                        },
-                        "refFloorIndex": {
-                            "type": "integer",
-                            "description": "Optional index of the reference story in the source file. Defaults to 0. Ignored when a node for the same file already exists."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "sourceLocation"
-                    ]
+                    "$ref": "#/HotlinkNode"
                 }
             }
         },

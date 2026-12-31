@@ -269,20 +269,7 @@ GS::Optional<GS::UniString> ReserveElementsCommand::GetRawResponseSchema () cons
             "conflicts": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "user": {
-                            "$ref": "#/User"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "user"
-                    ]
+                    "$ref": "#/Conflict"
                 }
             }
         },
@@ -1379,21 +1366,7 @@ GS::Optional<GS::UniString> GetTeamworkAccessRightsCommand::GetRawResponseSchema
                 "type": "array",
                 "description": "The rights of the current user, in the requested order.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string"
-                        },
-                        "hasRight": {
-                            "type": "boolean",
-                            "description": "Whether the role of the current user has this right."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "name",
-                        "hasRight"
-                    ]
+                    "$ref": "#/AccessRight"
                 }
             }
         },
@@ -1487,22 +1460,7 @@ GS::Optional<GS::UniString> GetTeamworkRightsOfObjectsCommand::GetRawResponseSch
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "canCreate": {
-                                    "type": "boolean",
-                                    "description": "Whether the current user has the right to create objects of this kind."
-                                },
-                                "canDeleteModify": {
-                                    "type": "boolean",
-                                    "description": "Whether the current user has the right to delete or modify the object."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "canCreate",
-                                "canDeleteModify"
-                            ]
+                            "$ref": "#/Rights"
                         },
                         {
                             "$ref": "#/ErrorItem"
