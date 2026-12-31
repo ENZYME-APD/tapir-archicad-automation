@@ -31035,6 +31035,9 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
             element.cutPlane.segment.nMainCoord = nMain;
             element.cutPlane.segment.nDepthCoord = 2;
             element.cutPlane.linkData.sourceMarker = true;
+            // A new source marker gets a viewpoint of its own. One the tool defaults still name, as after picking up
+            // the settings of a placed section, made Archicad give the new one that section's name and ID (#3249).
+            element.cutPlane.linkData.referredPMViewPoint = APINULLGuid;
             marker.subType = APISubElement_MainMarker;
 
             if (memo.sectionSegmentMainCoords != nullptr) {
@@ -31737,6 +31740,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
             element.elevation.segment.nMainCoord = 2;
             element.elevation.segment.nDepthCoord = 2;
             element.elevation.linkData.sourceMarker = true;
+            element.elevation.linkData.referredPMViewPoint = APINULLGuid;   // see CreateSections (#3249)
             marker.subType = APISubElement_MainMarker;
 
             if (memo.sectionSegmentMainCoords != nullptr) {
