@@ -39,7 +39,8 @@
   "SetLibraryPartScripts, SetLibraryPartParameters and the other commands that change a part of the embedded library now keep the change when the project is saved and opened again.",
   "ChangeDrawingLink keeps the position, crop and anchor point of the drawing it relinks, and setting anchorPoint on a cropped drawing works.",
   "RebuildMEPRoutingElements no longer deletes a take-off on the route in Archicad 28; it refuses the route, as in later versions.",
-  "SaveCurrentWindowAsImage saves the 3D window in the size you ask for also on a Windows screen scaled to 150%."
+  "SaveCurrentWindowAsImage saves the 3D window in the size you ask for also on a Windows screen scaled to 150%.",
+  "ChangeWindow opens a view or story by its navigatorItemId in Archicad 25 and 26 too, instead of saying it needs Archicad 27."
  ],
  "newScripts": [],
  "newCommands": []
