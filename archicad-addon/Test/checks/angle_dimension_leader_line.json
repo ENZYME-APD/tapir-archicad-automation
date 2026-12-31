@@ -1,6 +1,6 @@
 {
   "title": "CreateAngleDimensions and ModifyAngleDimensions place the leader line of the dimension text with leaderLine, say that anchorAtTextEnd needs one, and fail naming arrowVisible, which Archicad does not hide (#3423)",
-  "minTapir": "3.1.1",
+  "minTapir": "3.2.1",
   "steps": [
     {
       "id": "angle dimension",
