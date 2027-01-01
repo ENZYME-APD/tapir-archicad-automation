@@ -186,6 +186,8 @@
 #define ID_OFFICE_POLICY_STRINGS_REPORT_ADDON_OFFICE 17
 #define ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES   18
 #define ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION   19
+#define ID_OFFICE_POLICY_STRINGS_REPORT_AUTHORING_OFF 20
+#define ID_OFFICE_POLICY_STRINGS_TURNED_OFF       21
 
 // What Tapir did in the model (ModelActivity.hpp): the palette's count and summary, and its More menu
 #define ID_ACTIVITY_STRINGS                   32150

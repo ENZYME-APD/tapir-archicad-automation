@@ -166,6 +166,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
         case ID_ADDON_MENU_FOR_SHARE:
             switch (menuParams->menuItemRef.itemIndex) {
                 case ID_ADDON_MENU_SHARE:
+                    // Does nothing while the office policy turns sharing off (#4420), also when started by its key.
                     ShareDialog::OpenWithFileDialog ();
                     break;
             }
@@ -4020,6 +4021,8 @@ GSErrCode Initialize (void)
     // lookup saved is shown instead, and Check for Updates looks up the latest release.
     TapirPalette::StartUpdateCheckAtStart ();
     TapirPalette::ApplyAutomaticUpdateMenuItemState ();
+    // Share a Script... greyed out by the office policy (#4420); the palette applies it again when it reads the policy.
+    TapirPalette::ApplyShareMenuItemState ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state
     // of the shortcut menu items at startup, rather than only when the user first opens the

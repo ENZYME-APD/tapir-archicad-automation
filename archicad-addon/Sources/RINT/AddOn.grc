@@ -154,6 +154,8 @@
 /* [ 17] */ "Office policy: Tapir does not look for a new Tapir and offers none (addOn.updates \"office\"); your office installs Tapir updates."
 /* [ 18] */ "Your office updates Tapir itself, so Tapir does not look for a new version."
 /* [ 19] */ "This is Tapir %T."
+/* [ 20] */ "Office policy: turned off by its \"authoring\" settings: %T."
+/* [ 21] */ "Turned off by your office policy"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {

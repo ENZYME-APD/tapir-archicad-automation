@@ -8,6 +8,7 @@
 #include "ResourceIds.hpp"
 #include "VersionChecker.hpp"
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 
 #include "HTTP/Client/ClientConnection.hpp"
 #include "HTTP/Client/Request.hpp"
@@ -463,8 +464,13 @@ static GS::UniString BuildShareRequestBody (const GS::UniString& fileName, const
     return text;
 }
 
+// The office policy's "authoring": {"allowShare": false} (#4420): nothing opens the window, whatever asks for it (the
+// menu item and its key, the Script Manager).
 void ShareDialog::Open (const IO::Location& script)
 {
+    if (!OfficePolicy::Current ().allowShare) {
+        return;
+    }
     GS::UniString content;
     ReadResult result = ReadTextFile (script, MaxScriptSize, content);
     if (result == ReadResult::Ok && content.GetLength () > MaxScriptChars) {
@@ -488,6 +494,9 @@ void ShareDialog::Open (const IO::Location& script)
 
 void ShareDialog::OpenWithFileDialog ()
 {
+    if (!OfficePolicy::Current ().allowShare) {
+        return;
+    }
     FTM::FileTypeManager ftMan ("Python Script");
     FTM::GroupID gid = ftMan.AddGroup ("Python Script");
     ftMan.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), gid);

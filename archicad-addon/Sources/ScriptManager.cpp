@@ -1694,7 +1694,7 @@ bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner,
     return true;
 }
 
-ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked)
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked, const std::vector<ULong>& disabled)
 {
     DG::Menu menu ("-");
     DG::CommandTable commandTable;
@@ -1707,6 +1707,9 @@ ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items
         DG::CommandDescriptor* const descriptor = new DG::CommandDescriptor (command, item.second);
         if (std::find (checked.begin (), checked.end (), item.first) != checked.end ()) {
             descriptor->Check ();
+        }
+        if (std::find (disabled.begin (), disabled.end (), item.first) != disabled.end ()) {
+            descriptor->Disable ();
         }
         commandTable.Add (command, descriptor);
         menu.AddMenuItem (DG::MenuSimpleItem (command));
@@ -3089,11 +3092,14 @@ void ScriptManager::RefreshTabTexts ()
         scriptsTab.Select ();
         LayoutItems ();
     }
-    // "personalScripts": false: nothing that makes a script of the user's own (CanMakeOwnScripts).
-    const bool canMakeOwnScripts = OfficePolicy::Current ().personalScripts;
-    newScriptButton.SetStatus (canMakeOwnScripts);
-    addScriptButton.SetStatus (canMakeOwnScripts);
-    plusButton.SetStatus (canMakeOwnScripts);
+    // "personalScripts": false: nothing that makes a script of the user's own; the "authoring" keys turn off New
+    // script... and Add scripts... one by one (#4420), greyed out in the menu that Add scripts and the + button open
+    // (ShowAddMenu), which also holds Share.
+    const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+    newScriptButton.SetStatus (officePolicy.AllowsNewScript ());
+    addScriptButton.SetStatus (officePolicy.personalScripts);
+    plusButton.SetStatus (officePolicy.personalScripts);
+    shareButton.SetStatus (officePolicy.allowShare);
     const GS::UniString search = ToLowerCased (searchBox.GetText ());
     const bool onlyFitting = fitsCheckBox.IsChecked ();
     int getCount = 0;
@@ -5253,13 +5259,37 @@ static bool IsOwnFile (const LocalScript& script)
 
 // The office policy (#3040). Edit: not a script of one of its folder sources, which is the office's file on a shared
 // folder, so one person's edit would change it for everyone (Show in folder stays). Make my own copy, New script... and
-// Add scripts...: not with "personalScripts": false, which holds back at once what they make.
+// Add scripts...: not with "personalScripts": false, which holds back at once what they make. Each of them, and Share,
+// can also be turned off on its own by the policy's "authoring" keys (#4420); the control is then greyed out and its
+// tooltip says why.
 static bool CanEditInPlace (const LocalScript& script)
 {
-    return IsOwnFile (script) && !OfficePolicy::Current ().IsInPolicyFolder (script.fileLocation);
+    return IsOwnFile (script) && OfficePolicy::Current ().allowEdit && !OfficePolicy::Current ().IsInPolicyFolder (script.fileLocation);
 }
 
-static bool CanMakeOwnScripts ()
+static bool CanMakeOwnCopy ()
+{
+    return OfficePolicy::Current ().AllowsMakeOwnCopy ();
+}
+
+static bool CanMakeNewScript ()
+{
+    return OfficePolicy::Current ().AllowsNewScript ();
+}
+
+static bool CanAddScripts ()
+{
+    return OfficePolicy::Current ().AllowsAddScripts ();
+}
+
+static bool CanShare ()
+{
+    return OfficePolicy::Current ().allowShare;
+}
+
+// The + button and Add scripts of the rail, whose menu holds New script..., Add scripts... and Share: there unless
+// "personalScripts": false, as before; an "authoring" key only greys out its own item of the menu.
+static bool HasAddMenu ()
 {
     return OfficePolicy::Current ().personalScripts;
 }
@@ -5461,7 +5491,7 @@ void ScriptManager::RefreshLocalDetails ()
 
     // Edit for the user's own file, else Make my own copy.
     copyButton.SetText (ManagerText (IsOwnFile (*script) ? ID_SCRIPT_MANAGER_STRINGS_EDIT : ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
-    copyButton.SetStatus (IsOwnFile (*script) ? CanEditInPlace (*script) : CanMakeOwnScripts ());
+    copyButton.SetStatus (IsOwnFile (*script) ? CanEditInPlace (*script) : CanMakeOwnCopy ());
     // Uninstall (Use Tapir's version for a kept built-in script), Delete or Remove from list. A script of a folder or
     // repository leaves with its source (the right-click menus), a built-in script cannot be removed.
     Int32 removeText = 0;
@@ -5701,7 +5731,7 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
             if (CanEditInPlace (script)) {
                 localActions.editFile (fileLocation);
             }
-        } else if (CanMakeOwnScripts ()) {
+        } else if (CanMakeOwnCopy ()) {
             MakeOwnCopy (script);
         }
     } else if (ev.GetSource () == &removeButton) {
@@ -5878,12 +5908,20 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         items.emplace_back (RunCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_RUN));
     }
     items.emplace_back (0, GS::EmptyUniString);
+    // Greyed out, not left out, when an "authoring" key of the office policy turns it off (#4420)
+    std::vector<ULong> disabled;
     if (IsOwnFile (script)) {
-        if (CanEditInPlace (script)) {
+        if (CanEditInPlace (script) || !OfficePolicy::Current ().allowEdit) {
             items.emplace_back (EditCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_EDIT));
+            if (!CanEditInPlace (script)) {
+                disabled.push_back (EditCommand);
+            }
         }
-    } else if (CanMakeOwnScripts ()) {
+    } else if (OfficePolicy::Current ().personalScripts) {
         items.emplace_back (CopyCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY));
+        if (!CanMakeOwnCopy ()) {
+            disabled.push_back (CopyCommand);
+        }
     }
     if (script.webUrl.IsEmpty ()) {
         items.emplace_back (ShowInFolderCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MENU_SHOW_IN_FOLDER));
@@ -5922,11 +5960,11 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
     items.emplace_back (0, GS::EmptyUniString);
     items.emplace_back (ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS));
 
-    switch (ShowMenuAtMouse (items)) {
+    switch (ShowMenuAtMouse (items, {}, disabled)) {
         case RunCommand:            localActions.run (script.fileLocation); break;
         case StopCommand:           localActions.stop (script.fileLocation); break;
-        case EditCommand:           localActions.editFile (script.fileLocation); break;
-        case CopyCommand:           MakeOwnCopy (script); return;
+        case EditCommand:           if (CanEditInPlace (script)) { localActions.editFile (script.fileLocation); } break;
+        case CopyCommand:           if (CanMakeOwnCopy ()) { MakeOwnCopy (script); } return;
         case ShowInFolderCommand:   localActions.showInFolder (script.fileLocation); break;
         case OpenOnGitHubCommand:   localActions.openWebpage (script.webUrl); break;
         case ShowInPaletteCommand:  ShowInPalette (script, true); return;
@@ -5950,7 +5988,22 @@ void ScriptManager::ShowAddMenu ()
         { 0, GS::EmptyUniString },   // Share a script..., no longer a button of the window
         { ShareScriptCommand, shareButton.GetText () }
     };
-    switch (ShowMenuAtMouse (items)) {
+    // Greyed out by the office policy's "authoring" keys (#4420)
+    std::vector<ULong> disabled;
+    if (!CanMakeNewScript ()) {
+        disabled.push_back (NewScriptMenuCommand);
+    }
+    if (!CanAddScripts ()) {
+        disabled.push_back (AddFileCommand);
+    }
+    if (!CanShare ()) {
+        disabled.push_back (ShareScriptCommand);
+    }
+    const ULong chosen = ShowMenuAtMouse (items, {}, disabled);
+    if (std::find (disabled.begin (), disabled.end (), chosen) != disabled.end ()) {
+        return;
+    }
+    switch (chosen) {
         case NewScriptMenuCommand: NewScript (); break;
         case AddFileCommand:       localActions.addScriptWithDialog (); break;   // refills the palette's list, and with it this one
         case ShareScriptCommand: {
@@ -6028,6 +6081,9 @@ void ScriptManager::ShowInPalette (const LocalScript& script, bool show)
 // A copy of the script in the custom-scripts folder, <name>_copy.py, opened in the editor: the user's own to change.
 void ScriptManager::MakeOwnCopy (const LocalScript& script)
 {
+    if (!CanMakeOwnCopy ()) {
+        return;
+    }
     const IO::Location folder = localActions.scriptsFolder ();
     const IO::Location copy = UniqueLocation (folder, StemOf (script.fileName) + "_copy", ".py");
     if (IO::fileSystem.Copy (script.fileLocation, copy) != NoError) {
@@ -6094,6 +6150,9 @@ bool ScriptManager::DeleteOwnFile (const LocalScript& script)
 // lists it and opens it in the editor.
 void ScriptManager::NewScript ()
 {
+    if (!CanMakeNewScript ()) {
+        return;
+    }
     GS::UniString name;
     if (!AskForText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_TITLE), ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_PROMPT), name)) {
         return;
@@ -6249,7 +6308,7 @@ void ScriptManager::ListBoxDropped (const DG::ListBoxDropTargetEvent& ev, DG::Dr
         return;
     }
     const GS::Array<IO::Location> files = GetDroppedScripts (ev);
-    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty () && CanMakeOwnScripts ();
+    const bool accepted = GetCurrentTab () == Tab::Mine && !files.IsEmpty () && CanAddScripts ();
     if (effect != nullptr) {
         *effect = accepted ? DG::DragDrop::Effect::Copy : DG::DragDrop::Effect::Reject;
     }
@@ -7230,11 +7289,11 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     } else if (ev.GetSource () == &closeButton) {
         Hide ();
     } else if (ev.GetSource () == &newScriptButton) {
-        if (CanMakeOwnScripts ()) {
+        if (CanMakeNewScript ()) {
             NewScript ();
         }
     } else if (ev.GetSource () == &addScriptButton || ev.GetSource () == &plusButton) {
-        if (CanMakeOwnScripts ()) {
+        if (HasAddMenu ()) {
             ShowAddMenu ();
         }
     } else if (ev.GetSource () == &undoButton) {
@@ -8220,7 +8279,7 @@ void ScriptManager::ClickRail (const DG::Item* source)
         return;
     }
     if (source == &railAddCell || source == &railAddIcon) {
-        if (CanMakeOwnScripts ()) {
+        if (HasAddMenu ()) {
             ShowAddMenu ();
         }
         return;
@@ -8637,6 +8696,15 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         return;
     }
     // A greyed out button says why; an enabled one keeps its own help text.
+    if (ev.GetSource () == &copyButton && !copyButton.IsEnabled ()) {
+        // Edit or Make my own copy turned off by the office policy's "authoring" keys (#4420)
+        const LocalScript* script = GetSelectedLocalScript ();
+        const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
+        if (script != nullptr && (IsOwnFile (*script) ? !officePolicy.allowEdit : (officePolicy.personalScripts && !officePolicy.allowMakeOwnCopy))) {
+            *toolTipText = OfficePolicy::TurnedOffText ();
+        }
+        return;
+    }
     if (ev.GetSource () == &applyButton && !applyButton.IsEnabled ()) {
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_BATCH_INSTALL);
     } else if (ev.GetSource () == &discardButton && !discardButton.IsEnabled ()) {

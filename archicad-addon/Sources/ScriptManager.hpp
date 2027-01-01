@@ -19,8 +19,9 @@
 #include <set>
 
 // Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a
-// separator; the commands in checked have a tick.
-ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {});
+// separator; the commands in checked have a tick, and those in disabled are greyed out (the office policy, #4420;
+// a caller still ignores them when chosen).
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {}, const std::vector<ULong>& disabled = {});
 
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
