@@ -475,7 +475,7 @@ void SettingsDialog::RenameSelectedSource ()
         const auto same = [&name] (const GS::UniString& other) {
             return !other.IsEmpty () && other.Compare (name, CaseInsensitive) == GS::UniString::Equal;
         };
-        bool taken = same (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE));
+        bool taken = same (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE)) || same (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE));
         for (short other = 1; other <= sourcesList.GetItemCount () && !taken; ++other) {
             if (other != row) {
                 taken = same (RowName (other, false)) || same (RowName (other, true));

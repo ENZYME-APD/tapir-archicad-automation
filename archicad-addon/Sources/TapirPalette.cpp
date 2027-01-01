@@ -1324,7 +1324,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         };
         const auto isFolded = [&] (const GS::UniString& key) { return foldedSections.find (key) != foldedSections.end (); };
         const auto keepsVisible = [&] (const PopUpItemData& data) { return data.fileLocation == keepVisibleLocation; };
-        // A subfolder of the custom-scripts folder is a subheading, indented under "My scripts" (#2963).
+        // A subfolder of the custom-scripts folder is a subheading, indented under "Personal" (#2963, #4435).
         const auto pushScripts = [&] (const ScriptList& scripts) {
             const bool sectionFolded = isFolded (currentSection);
             GS::UniString currentFolderName;
@@ -1450,7 +1450,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
             if (popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
                 builtIn.Push (popUpItemData);
             } else if (officeFolder != nullptr) {
-                const GS::UniString heading = officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name;
+                const GS::UniString heading = officeFolder->name.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE) : officeFolder->name;
                 auto group = std::find_if (officeFolders.begin (), officeFolders.end (),
                     [&] (const std::pair<GS::UniString, ScriptList>& entry) { return entry.first == heading; });
                 if (group == officeFolders.end ()) {
@@ -1530,8 +1530,8 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
 
 GS::Array<GS::UniString> TapirPalette::GetDefaultArrangement () const
 {
-    // The sections of the dropdown, in its order, each a folder: the office's folders, My scripts (a subfolder of the
-    // custom-scripts folder a folder of its own after it), Tapir scripts and Marketplace.
+    // The sections of the dropdown, in its order, each a folder: the office's folders, Personal (a subfolder of the
+    // custom-scripts folder a folder of its own after it), Built-in and Marketplace (#4435).
     std::vector<std::pair<GS::UniString, ScriptList>> folders;
     const auto addTo = [&] (const GS::UniString& folderName, const GS::Ref<PopUpItemData>& popUpItemData) {
         auto folder = std::find_if (folders.begin (), folders.end (),
@@ -1548,7 +1548,7 @@ GS::Array<GS::UniString> TapirPalette::GetDefaultArrangement () const
     for (const GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
         const OfficePolicy::FolderSource* officeFolder = popUpItemData->repo == nullptr ? officePolicy.FindFolder (popUpItemData->fileLocation) : nullptr;
         if (officeFolder != nullptr && !IsHiddenInDropdown (*popUpItemData)) {
-            addTo (officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name, popUpItemData);
+            addTo (officeFolder->name.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE) : officeFolder->name, popUpItemData);
         }
     }
     for (const ScriptList* list : { &addedScripts, &customScripts }) {
@@ -1923,29 +1923,41 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
     return entry;
 }
 
-// Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
-// are the user's own, My scripts, except that a script of a subfolder of the custom-scripts folder is shown by the
-// subfolder's name, as the dropdown's heading (#4380); a script of this repository's builtin-scripts or marketplace
-// folder is Built-in or Marketplace; any other repository or local folder is shown by its name, as in the dropdown.
-static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName)
+// Where a script comes from, for the Script Manager's Scripts tab, as one of four families (#4435) and its place in it:
+// a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace; one of a folder
+// source of the office policy is Office, its place the source's name; everything else is the user's own, Personal:
+// the scripts they added, those of the custom-scripts folder (a subfolder's name as its place, as the dropdown's
+// heading, #4380) and the folders and repositories of config.json (their names as the place), a folder added to
+// localFolders by hand included, as Tapir cannot tell who put it there.
+static void GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName,
+    const OfficePolicy::FolderSource* officeFolder, GS::UniString& family, GS::UniString& place)
 {
+    family = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+    place.Clear ();
     if (isUsersOwn) {
-        const GS::UniString myScripts = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
         if (customFolderName.IsEmpty ()) {
-            return myScripts;
+            return;
         }
-        // A subfolder named like one of the first sources would fall into its filter: it stays My scripts.
-        const GS::UniString reserved[] = { myScripts, FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE),
-            LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN) };
+        // A subfolder named like one of the families is not a place of its own: it would read as that family.
+        const GS::UniString reserved[] = { family, FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE),
+            LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN),
+            GS::UniString ("My scripts") };   // the name Personal had before #4435
         for (const GS::UniString& name : reserved) {
             if (customFolderName.Compare (name, CaseInsensitive) == GS::UniString::Equal) {
-                return myScripts;
+                return;
             }
         }
-        return customFolderName;
+        place = customFolderName;
+        return;
     }
     if (repo == nullptr) {
-        return sourceName;
+        if (officeFolder != nullptr) {
+            family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE);
+            place = officeFolder->name;
+        } else {
+            place = sourceName;
+        }
+        return;
     }
     if (IsTapirRepository (repo)) {
         GS::UniString folder = repo->relativeLoc;
@@ -1954,13 +1966,15 @@ static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::
             folder = GS::UniString (folder.GetSubstring (1, folder.GetLength () - 1));
         }
         if (folder.BeginsWith (GS::UniString ("builtin-scripts"))) {
-            return FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            family = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            return;
         }
         if (folder.BeginsWith (GS::UniString ("marketplace"))) {
-            return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
+            family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
+            return;
         }
     }
-    return repo->displayName.IsEmpty () ? repo->repoOwner + "/" + repo->repoName : repo->displayName;
+    place = repo->displayName.IsEmpty () ? repo->repoOwner + "/" + repo->repoName : repo->displayName;
 }
 
 GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
@@ -1985,9 +1999,14 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             }
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
-            script.source = list.first != &marketplaceScripts
-                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName)
-                : FixedSourceName (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            if (list.first != &marketplaceScripts) {
+                const OfficePolicy::FolderSource* officeFolder = list.second || popUpItemData->repo != nullptr ? nullptr :
+                    OfficePolicy::Current ().FindFolder (popUpItemData->fileLocation);
+                GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName,
+                    officeFolder, script.source, script.place);
+            } else {
+                script.source = FixedSourceName (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            }
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }

@@ -125,8 +125,8 @@
         '<strong>Palette से चलाएँ।</strong> Script, palette की सूची में <em>Marketplace</em> के नीचे है।',
     'A script from somewhere else, or a folder of your own':
         'कहीं और से मिली script, या आपका अपना फ़ोल्डर',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'जो script आपने डाउनलोड की या ख़ुद लिखी: उसे अपने user फ़ोल्डर के <code>Documents/Tapir/custom-scripts</code> फ़ोल्डर में रखें (Script Manager में <em>Add scripts... &gt; Open my scripts folder</em> उसे खोलता है), फिर palette की सूची के नीचे <em>Reload scripts...</em> चुनें।',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open the personal scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'जो script आपने डाउनलोड की या ख़ुद लिखी: उसे अपने user फ़ोल्डर के <code>Documents/Tapir/custom-scripts</code> फ़ोल्डर में रखें (Script Manager में <em>Add scripts... &gt; Open the personal scripts folder</em> उसे खोलता है), फिर palette की सूची के नीचे <em>Reload scripts...</em> चुनें।',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'किसी और जगह का फ़ोल्डर, जैसे आपके office का साझा फ़ोल्डर: उसे Tapir की configuration फ़ाइल, अपने user फ़ोल्डर में <code>Documents/Tapir/config.json</code>, में बताएँ (Tapir पहली बार चलने पर इसे लिखता है)। फ़ाइल का बाक़ी हिस्सा जैसा है वैसा रखते हुए फ़ोल्डर को उसकी <code>localFolders</code> सूची में जोड़ें:',
 

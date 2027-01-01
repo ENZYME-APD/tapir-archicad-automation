@@ -123,10 +123,10 @@
 /* [ 36] */ "Tapir: %T"
 /* [ 37] */ "Stop (Esc)"
 /* [ 38] */ "Esc to stop"
-/* [ 39] */ "Tapir scripts"
+/* [ 39] */ "Built-in"
 /* [ 40] */ "(running)"
 /* [ 41] */ "Favourites"
-/* [ 42] */ "My scripts"
+/* [ 42] */ "Personal"
 /* [ 43] */ "Choose a script to run"
 /* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 /* [ 45] */ "Customize Palette..."
@@ -203,7 +203,7 @@
 'STR#' ID_LOCAL_SCRIPT_STRINGS "Tapir Script Manager Scripts Tab Strings" {
 /* [  1] */ "Built-in"
 /* [  2] */ "Marketplace"
-/* [  3] */ "My scripts"
+/* [  3] */ "Personal"
 /* [  4] */ "By %T"
 /* [  5] */ "Version %T"
 /* [  6] */ "Install uv"
@@ -231,6 +231,8 @@
 /* [ 28] */ "Assign Shortcut... (%T)"
 /* [ 29] */ "Support on GitHub Sponsors"
 /* [ 30] */ "Open the GitHub Sponsors page of %T in your browser"
+/* [ 31] */ "Office"
+/* [ 32] */ "%T (%T)"
 }
 
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
@@ -400,7 +402,7 @@
 /* [ 97] */ "Add a script file..."
 /* [ 98] */ "A folder of scripts..."
 /* [ 99] */ "A GitHub repository..."
-/* [100] */ "Open my scripts folder"
+/* [100] */ "Open the personal scripts folder"
 /* [101] */ "Remove %T from the list"
 /* [102] */ "Remove %T from the list?"
 /* [103] */ "Its scripts leave the Tapir Palette. Nothing is deleted: only its entry in %T goes."
@@ -987,6 +989,6 @@
 /* [ 16] */        "Name shown for this source (empty: its default name):"
 /* [ 17] */        "Another source is already named \"%T\". Choose another name: the palette and the Script Manager would not tell them apart."
 /* [ 18] */        "The built-in scripts come with Tapir and cannot be removed. Click their eye to hide them."
-/* [ 19] */        "My scripts, Documents/Tapir/custom-scripts, is always listed and cannot be removed."
+/* [ 19] */        "Personal, Documents/Tapir/custom-scripts, is always listed and cannot be removed."
 }
 

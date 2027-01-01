@@ -253,7 +253,7 @@
 #define ID_LOCAL_SCRIPT_STRINGS         32111
 #define ID_LOCAL_SCRIPT_STRINGS_BUILT_IN                  1
 #define ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE               2
-#define ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS                3
+#define ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS                3   // "Personal" (#4435)
 #define ID_LOCAL_SCRIPT_STRINGS_BY_AUTHOR                 4
 #define ID_LOCAL_SCRIPT_STRINGS_VERSION                   5
 #define ID_LOCAL_SCRIPT_STRINGS_INSTALL_UV                6
@@ -283,6 +283,9 @@
 // The link to the author's GitHub Sponsors page in the details, on Marketplace too, and its tooltip
 #define ID_LOCAL_SCRIPT_STRINGS_SPONSOR_LINK              29
 #define ID_LOCAL_SCRIPT_STRINGS_TIP_SPONSOR               30
+// The family of the office policy's folder sources (#4435), and a family with its place in the details
+#define ID_LOCAL_SCRIPT_STRINGS_OFFICE                    31
+#define ID_LOCAL_SCRIPT_STRINGS_FAMILY_AND_PLACE          32
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1
