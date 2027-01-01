@@ -1658,30 +1658,23 @@ GS::UniString TapirPalette::GetDropdownLabel (const PopUpItemData& popUpData) co
 
 GS::UniString TapirPalette::ShortcutSuffix (const PopUpItemData& popUpData) const
 {
-    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
-        if (!scriptShortcutSlots[slot].IsEmpty () && scriptShortcutSlots[slot] == popUpData.fileLocation) {
-            return "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
-        }
+    const short slot = FindShortcutSlot (popUpData.fileLocation);
+    if (slot >= 0) {
+        return "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
     }
     return GS::EmptyUniString;
 }
 
 GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) const
 {
-    GS::UniString label = popUpData.baseDisplayText;
-    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
-        if (!scriptShortcutSlots[slot].IsEmpty () && scriptShortcutSlots[slot] == popUpData.fileLocation) {
-            label += "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
-            break;
-        }
-    }
-    return label;
+    return popUpData.baseDisplayText + ShortcutSuffix (popUpData);
 }
 
 void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect)
 {
     // Every change of the lists ends here, so a script added in any way is held back when the policy says so.
     ApplyOfficePolicy ();
+    ApplyPolicyShortcuts ();
     keepVisibleLocation = scriptToSelect != nullptr ? scriptToSelect->fileLocation : IO::Location ();
     visibleItems = BuildVisibleItems (true);
     scriptSelectionPopUp.DeleteAllItems ();
@@ -2285,7 +2278,13 @@ void TapirPalette::RunShortcutSlot (short slotIndex)
     // Uses DG_ERROR (pops an alert) rather than DG_WARNING (silently logged) for every failure
     // path here on purpose: a keyboard-shortcut-triggered action needs to be impossible to miss —
     // a report-log-only warning looks identical to "nothing happened" if the Report window isn't open.
-    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount || scriptShortcutSlots[slotIndex].IsEmpty ()) {
+    if (slotIndex >= 0 && slotIndex < ScriptShortcutSlotCount && policyShortcuts[slotIndex].isSet && policyShortcuts[slotIndex].location.IsEmpty ()) {
+        // The office's script is not offered: never another one, and why
+        WriteReport (DG_ERROR, GS::UniString ("%T"), policyShortcuts[slotIndex].problem.ToPrintf ());
+        return;
+    }
+    const IO::Location slotLocation = GetShortcutSlot (slotIndex);
+    if (slotLocation.IsEmpty ()) {
         WriteReport (DG_ERROR, PaletteText (ID_PALETTE_STRINGS_SLOT_EMPTY), (int) (slotIndex + 1));
         return;
     }
@@ -2293,12 +2292,12 @@ void TapirPalette::RunShortcutSlot (short slotIndex)
     // Like the Run button: the slot stops its script while it runs, and other scripts may run meanwhile.
     const ScriptList scripts = GetAllScripts ();
     for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
-        if (popUpItemData->fileLocation == scriptShortcutSlots[slotIndex]) {
+        if (popUpItemData->fileLocation == slotLocation) {
             RunOrStopScript (*popUpItemData);
             return;
         }
     }
-    RunningScript* runningScript = FindRunningScript (scriptShortcutSlots[slotIndex]);
+    RunningScript* runningScript = FindRunningScript (slotLocation);
     if (runningScript != nullptr) {
         // still running after the script list was reloaded without it
         KillScript (*runningScript, true);
@@ -2321,12 +2320,21 @@ IO::Location TapirPalette::GetShortcutSlot (short slotIndex) const
     if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
         return IO::Location ();
     }
+    if (policyShortcuts[slotIndex].isSet) {
+        return policyShortcuts[slotIndex].location;
+    }
     return scriptShortcutSlots[slotIndex];
+}
+
+bool TapirPalette::IsShortcutSetByPolicy (short slotIndex) const
+{
+    return slotIndex >= 0 && slotIndex < ScriptShortcutSlotCount && policyShortcuts[slotIndex].isSet;
 }
 
 void TapirPalette::SetShortcutSlot (short slotIndex, const IO::Location& location)
 {
-    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
+    // The person cannot change a slot the office policy sets
+    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount || policyShortcuts[slotIndex].isSet) {
         return;
     }
     // A script only ever occupies one slot — clear it from any other slot first.
@@ -2349,12 +2357,15 @@ GS::UniString TapirPalette::GetShortcutLabel (short slotIndex) const
     if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
         return GS::EmptyUniString;
     }
+    if (policyShortcuts[slotIndex].isSet) {
+        return policyShortcuts[slotIndex].label;
+    }
     return scriptShortcutLabels[slotIndex];
 }
 
 void TapirPalette::SetShortcutLabel (short slotIndex, const GS::UniString& label)
 {
-    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
+    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount || policyShortcuts[slotIndex].isSet) {
         return;
     }
     if (scriptShortcutLabels[slotIndex] == label) {
@@ -2391,12 +2402,107 @@ short TapirPalette::FindShortcutSlot (const IO::Location& location) const
     if (location.IsEmpty ()) {
         return -1;
     }
+    // The office's slot first: the person may still have the same script on one of their own
     for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
-        if (scriptShortcutSlots[slot] == location) {
+        if (policyShortcuts[slot].isSet && policyShortcuts[slot].location == location) {
+            return slot;
+        }
+    }
+    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
+        if (!policyShortcuts[slot].isSet && scriptShortcutSlots[slot] == location) {
             return slot;
         }
     }
     return -1;
+}
+
+// The rule of OfficePolicy.hpp's "shortcuts" (#4422): each slot it sets holds the script of the source it names among
+// the scripts listed now, which are only those the policy offers; when there is none, nothing, and the Report window
+// says why, once each time the policy is read.
+void TapirPalette::ApplyPolicyShortcuts ()
+{
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    const ScriptList scripts = GetAllScripts ();
+    const MarketplaceInstalls::State installs = policy.shortcuts.empty () ? MarketplaceInstalls::State () : MarketplaceInstalls::Load ();
+    bool changed = false;
+    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
+        PolicyShortcut next;
+        const OfficePolicy::ShortcutSetting* setting = policy.FindShortcut (slot);
+        if (setting != nullptr) {
+            next.isSet = true;
+            const OfficePolicy::NamedSource* source = policy.FindSource (setting->source);
+            GS::UniString scriptName;
+            if (source == nullptr) {
+                next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NO_SOURCE, ACAPI_GetOwnResModule ()),
+                    (int) (slot + 1), setting->source.ToPrintf ());
+            } else {
+                for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
+                    bool matches = false;
+                    switch (source->kind) {
+                        case OfficePolicy::NamedSource::Kind::Folder:
+                            matches = popUpItemData->repo == nullptr && popUpItemData->marketplaceSlug.IsEmpty () && !source->folderPath.IsEmpty () &&
+                                OfficePolicy::RelativePath (popUpItemData->fileLocation, IO::Location (source->folderPath)).Compare (setting->script, CaseInsensitive) == GS::UniString::Equal;
+                            break;
+                        case OfficePolicy::NamedSource::Kind::BuiltIn:
+                            // The built-in script, or the copy of it the person keeps (#3047), which is listed instead
+                            matches = GetBuiltInEntry (popUpItemData->repo.get (), popUpItemData->repoRelLoc).Compare (setting->script, CaseInsensitive) == GS::UniString::Equal ||
+                                (!popUpItemData->keptBuiltInEntry.IsEmpty () && popUpItemData->keptBuiltInEntry.Compare (setting->script, CaseInsensitive) == GS::UniString::Equal);
+                            break;
+                        case OfficePolicy::NamedSource::Kind::Marketplace:
+                            matches = popUpItemData->keptBuiltInEntry.IsEmpty () && !popUpItemData->marketplaceSlug.IsEmpty () && popUpItemData->marketplaceSlug == setting->script;
+                            break;
+                    }
+                    if (matches) {
+                        next.location = popUpItemData->fileLocation;
+                        break;
+                    }
+                }
+                if (next.location.IsEmpty ()) {
+                    switch (source->kind) {
+                        case OfficePolicy::NamedSource::Kind::Folder:
+                            next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_IN_FOLDER, ACAPI_GetOwnResModule ()),
+                                (int) (slot + 1), setting->script.ToPrintf (), source->name.ToPrintf (), source->folderPath.ToPrintf ());
+                            break;
+                        case OfficePolicy::NamedSource::Kind::BuiltIn:
+                            next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_BUILT_IN, ACAPI_GetOwnResModule ()),
+                                (int) (slot + 1), setting->script.ToPrintf ());
+                            break;
+                        case OfficePolicy::NamedSource::Kind::Marketplace:
+                            next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_INSTALLED, ACAPI_GetOwnResModule ()),
+                                (int) (slot + 1), setting->script.ToPrintf ());
+                            break;
+                    }
+                } else if (source->kind == OfficePolicy::NamedSource::Kind::Marketplace) {
+                    const MarketplaceInstalls::InstalledScript* installed = installs.Find (setting->script);
+                    if (installed != nullptr) {
+                        scriptName = installed->name;
+                    }
+                }
+            }
+            if (!next.location.IsEmpty ()) {
+                IO::Name fileName;
+                if (scriptName.IsEmpty () && next.location.GetLastLocalName (&fileName) == NoError) {
+                    fileName.DeleteExtension ();
+                    scriptName = fileName.ToString ();
+                }
+                // The policy's menu name, else "Tapir: " and the script's name, as the Script Manager names a slot
+                next.label = !setting->name.IsEmpty () ? setting->name :
+                    GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), scriptName.ToPrintf ());
+            }
+        }
+        PolicyShortcut& current = policyShortcuts[slot];
+        if (current.isSet != next.isSet || current.location != next.location || current.label != next.label) {
+            changed = true;
+        }
+        current = next;
+        if (!next.problem.IsEmpty () && next.problem != reportedPolicyShortcutProblems[slot]) {
+            ACAPI_WriteReport (GS::UniString ("%T"), false, next.problem.ToPrintf ());
+        }
+        reportedPolicyShortcutProblems[slot] = next.problem;
+    }
+    if (changed) {
+        ApplyAllShortcutMenuItemTexts ();
+    }
 }
 
 
@@ -2434,7 +2540,9 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
         return;
     }
 
-    GS::UniString label = scriptShortcutLabels[slotIndex];
+    // The office policy's slot (#4422) has its menu name, and its script or none
+    const IO::Location slotLocation = GetShortcutSlot (slotIndex);
+    GS::UniString label = GetShortcutLabel (slotIndex);
     if (label.IsEmpty ()) {
         label = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
     }
@@ -2449,7 +2557,7 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
     if (menuItem.IsOk ()) {
         GS::UniString workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
         IO::Name scriptName;
-        if (!scriptShortcutSlots[slotIndex].IsEmpty () && scriptShortcutSlots[slotIndex].GetLastLocalName (&scriptName) == NoError) {
+        if (!slotLocation.IsEmpty () && slotLocation.GetLastLocalName (&scriptName) == NoError) {
             scriptName.DeleteExtension ();
             workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), scriptName.ToString ().ToPrintf ());
         }
@@ -2461,7 +2569,7 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
     // assigned script are disabled (greyed out) instead.
     GSFlags itemFlags = {};
     ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
-    if (scriptShortcutSlots[slotIndex].IsEmpty ()) {
+    if (slotLocation.IsEmpty ()) {
         itemFlags |= API_MenuItemDisabled;
     } else {
         itemFlags &= ~API_MenuItemDisabled;
@@ -4493,6 +4601,10 @@ void TapirPalette::LoadScriptsToPopUp ()
     // after a download. RebuildScriptPopUp applies it.
     const OfficePolicy::Policy& policy = OfficePolicy::Reload ();
     ApplyShareMenuItemState ();
+    // Each time it is read, the Report window says again why a slot it sets is empty.
+    for (GS::UniString& reported : reportedPolicyShortcutProblems) {
+        reported.Clear ();
+    }
     // Its catalogue too, which may have changed on the file server; reported when it is not known yet, as the
     // installed marketplace scripts are held back until it is.
     ReadOfficeCatalogue (true);

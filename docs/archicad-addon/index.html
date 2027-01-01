@@ -276,6 +276,7 @@ print(response)</code></pre>
                         <tr><td class="params_name"><code>authoring.allowNewScript</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>New script...</em> in the Script Manager.</td></tr>
                         <tr><td class="params_name"><code>authoring.allowAddScripts</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>Add scripts...</em> in the Script Manager, and adding a script file by dropping it on its list.</td></tr>
                         <tr><td class="params_name"><code>authoring.allowShare</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>Tapir &gt; Share a Script...</em>, also when started by its key, and <em>Share</em> in the Script Manager. <em>Tapir &gt; My Shared Scripts...</em> stays, so a person still sees what they shared before.</td></tr>
+                        <tr><td class="params_name"><code>shortcuts</code></td><td class="params_type">array</td><td class="params_description">Puts scripts on the palette's six shortcut slots, the same on every computer. Each entry has <code>slot</code> (1 to 6), <code>source</code> (the <code>name</code> of one of the <code>sources</code>), <code>script</code> (the file's path within a folder source, with <code>/</code> between subfolders, the file name of a built-in script, or the slug of a marketplace script) and an optional <code>name</code>, the slot's menu name (left out: <em>Tapir:</em> and the script's name). Each time Tapir reads the policy it puts the scripts on their slots. In the Script Manager such a slot says <em>Set by your office policy</em>: its script's shortcut and menu name cannot be changed, and no other script can take the slot. A slot the policy does not set stays free for the person, and a slot the policy no longer sets gets back what the person had on it. When the script is not offered (the file server can't be reached, the script was removed, the marketplace script is not installed or not allowed), the slot stays empty, its menu item is greyed out, and the Report window says why; it never runs another script. When no policy can be read and there is no earlier copy, the policy sets no slot.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -303,6 +304,27 @@ print(response)</code></pre>
         "allowShare": false
     }
 }</code></pre>
+            <p>
+                Example: the office's numbering script on slot 1, under its own menu name, and a marketplace script on
+                slot 2:
+            </p>
+<pre><code class="language-json">{
+    "sources": [
+        { "name": "Office", "folder": "\\\\server\\BIM\\tapir-scripts" },
+        { "name": "Marketplace" }
+    ],
+    "shortcuts": [
+        { "slot": 1, "source": "Office", "script": "Numbering.py", "name": "Numbering" },
+        { "slot": 2, "source": "Marketplace", "script": "door-window-numbering-by-zone" }
+    ]
+}</code></pre>
+            <p>
+                The keys that run the slots are set in Archicad's <em>Options &gt; Work Environment &gt; Keyboard
+                Shortcuts</em>, not by Tapir: Archicad lets no add-on give its menu commands a key (see
+                <a href="../limits/">what the Archicad API can't do</a>). To give everyone the same keys, share a Work
+                Environment profile or keyboard shortcut scheme; with <code>shortcuts</code>, the same key then runs the
+                same script on every computer.
+            </p>
             <div class="callout"><p><span class="callout-label"><span aria-hidden="true">&#9432;</span> Note</span> The policy applies from the Tapir release that brings it. A Tapir installed before that updates as it did, whatever <code>policy.json</code> says. With <code>office</code> the office installs Tapir with its own deployment (the <code>tapir-office-update</code> scripts); Tapir offers nothing.</p></div>
         </section>
 

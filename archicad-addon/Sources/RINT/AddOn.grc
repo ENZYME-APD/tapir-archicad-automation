@@ -156,6 +156,13 @@
 /* [ 19] */ "This is Tapir %T."
 /* [ 20] */ "Office policy: turned off by its \"authoring\" settings: %T."
 /* [ 21] */ "Turned off by your office policy"
+/* [ 22] */ "Office policy: an entry of \"shortcuts\" in %T is ignored: it needs a slot from 1 to 6, a source and a script."
+/* [ 23] */ "Office policy: shortcut slot %d is set more than once in %T, so only its first entry applies."
+/* [ 24] */ "Office policy: shortcut slot %d stays empty, as the policy has no source named \"%T\"."
+/* [ 25] */ "Office policy: shortcut slot %d stays empty: %T is not in the folder of the source \"%T\" (%T). The folder may not be reachable, or the script was removed."
+/* [ 26] */ "Office policy: shortcut slot %d stays empty: %T is not a built-in script of this Tapir."
+/* [ 27] */ "Office policy: shortcut slot %d stays empty: the marketplace script %T is not installed, or the office policy does not offer it."
+/* [ 28] */ "Set by your office policy"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {

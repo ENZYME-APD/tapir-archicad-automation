@@ -57,6 +57,20 @@
 //                                                  Scripts... stays
 // The controls stay where they are, greyed out, their tooltip saying the office policy turned them off. The strictest
 // policy turns all five off. Like the rest of the policy it is a guardrail: a text editor still opens a .py file.
+//
+// "shortcuts" (#4422) puts scripts on the Tapir Palette's shortcut slots, the same on every machine:
+//
+//     "shortcuts": [{"slot": 1, "source": "Office", "script": "Numbering.py", "name": "Numbering"},
+//                   {"slot": 2, "source": "Marketplace", "script": "door-window-numbering-by-zone"}]
+//
+// "slot" is 1 to 6; "source" the "name" of one of the policy's sources; "script" the file's path within a folder source
+// ("/" between subfolders), the file name of a built-in script, or the slug of a marketplace script; "name" the menu
+// name (left out: "Tapir: " and the script's name). Each time the policy is read the palette puts the scripts on their
+// slots, which the person cannot change; a slot the policy does not set stays the person's, and gets back what they
+// had on it once the policy no longer sets it. A slot whose script is not offered (the folder is not reachable, the
+// script was removed, the marketplace script is not installed or not allowed) stays empty, and the Report window says
+// why: it never runs another script. The keys of the slots' menu commands are set in Work Environment, never by an
+// add-on (docs/limits/): an office shares a Work Environment profile or keyboard shortcut scheme for them.
 namespace OfficePolicy {
 
 // What Tapir does about its own updates (the "addOn.updates" key).
@@ -76,8 +90,24 @@ struct FolderSource {
     GS::UniString path;      // a plain path, also when the policy gave a file:// address
 };
 
+// A source of "sources" by the name shortcuts refer to it by.
+struct NamedSource {
+    enum class Kind { Folder, BuiltIn, Marketplace };
+    GS::UniString name;
+    Kind          kind = Kind::Folder;
+    GS::UniString folderPath;   // Kind::Folder: a plain path; empty when the policy gave none that can be read
+};
+
+// An entry of "shortcuts".
+struct ShortcutSetting {
+    short         slot = -1;   // 0-based: 0 to 5
+    GS::UniString source;      // the name of a source
+    GS::UniString script;      // a folder source's path of the file ("/" between subfolders), a built-in file name or a slug
+    GS::UniString name;        // the menu name; empty: "Tapir: " and the script's name
+};
+
 enum class Source {
-    None,        // no policy file: nothing changes
+    None,       // no policy file: nothing changes
     File,        // read from the policy file, or from the file its policyPath names
     LastCopy,    // policyPath could not be read: the copy read from it last time
     Unreadable   // the policy could not be read and there is no earlier copy: the strictest policy
@@ -112,6 +142,14 @@ struct Policy {
     bool AllowsMakeOwnCopy () const { return personalScripts && allowMakeOwnCopy; }
     bool AllowsNewScript () const { return personalScripts && allowNewScript; }
     bool AllowsAddScripts () const { return personalScripts && allowAddScripts; }
+
+    std::vector<NamedSource>     namedSources;   // every source of "sources" that has a "name"
+    std::vector<ShortcutSetting> shortcuts;      // "shortcuts", at most one per slot
+
+    // The source named name (compared without regard to case); nullptr when the policy has none of that name.
+    const NamedSource* FindSource (const GS::UniString& name) const;
+    // The entry of "shortcuts" for the slot (0-based); nullptr when the policy does not set it.
+    const ShortcutSetting* FindShortcut (short slot) const;
 
     // Tapir looks for a new release by itself at start (and then only as onlineChecks says).
     bool LooksForAddOnUpdateByItself () const { return addOnUpdates == AddOnUpdates::Offer; }

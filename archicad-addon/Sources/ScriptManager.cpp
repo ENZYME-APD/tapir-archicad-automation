@@ -927,6 +927,9 @@ static std::vector<std::pair<short, IO::Location>> ReplaceShortcutSlots (const I
     }
     TapirPalette& palette = TapirPalette::Instance ();
     for (short slot = 0; slot < TapirPalette::ScriptShortcutSlotCount; ++slot) {
+        if (palette.IsShortcutSetByPolicy (slot)) {
+            continue;   // the office policy's slot follows the policy, read again with the scripts (#4422)
+        }
         const IO::Location assigned = palette.GetShortcutSlot (slot);
         if (!assigned.IsEmpty () && (inFolder ? IsInFolder (assigned, target) : assigned == target)) {
             changed.emplace_back (slot, assigned);
@@ -5565,11 +5568,27 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
                 name = fileName.ToString ();
             }
         }
-        shortcutPopUp.SetItemText (static_cast<short> (slot + 2), name.IsEmpty () ? GS::UniString::Printf ("%d", static_cast<int> (slot + 1)) :
-            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM), static_cast<int> (slot + 1), name.ToPrintf ()));
+        GS::UniString itemText = name.IsEmpty () ? GS::UniString::Printf ("%d", static_cast<int> (slot + 1)) :
+            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM), static_cast<int> (slot + 1), name.ToPrintf ());
+        if (palette.IsShortcutSetByPolicy (slot)) {
+            // The office policy's slot (#4422): no other script can take it
+            itemText = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), itemText.ToPrintf ());
+        }
+        shortcutPopUp.SetItemText (static_cast<short> (slot + 2), itemText);
     }
     const short slot = palette.FindShortcutSlot (script.fileLocation);
     shortcutPopUp.SelectItem (static_cast<short> (slot + 2));   // None is item 1
+    // A script on a slot the office policy sets keeps it: its pop-up and boxes do nothing; any other script cannot take
+    // such a slot
+    const bool slotSetByPolicy = palette.IsShortcutSetByPolicy (slot);
+    for (short item = 0; item < TapirPalette::ScriptShortcutSlotCount; ++item) {
+        if (palette.IsShortcutSetByPolicy (item) && item != slot) {
+            shortcutPopUp.DisableItem (static_cast<short> (item + 2));
+        } else {
+            shortcutPopUp.EnableItem (static_cast<short> (item + 2));
+        }
+    }
+    shortcutPopUp.SetStatus (!slotSetByPolicy);
     // The boxes: this script's in green, another script's in grey, a free one white
     shortcutOwnSlot = slot;
     for (short box = 0; box < ShortcutBoxCount && box < TapirPalette::ScriptShortcutSlotCount; ++box) {
@@ -5589,8 +5608,10 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
             }
         }
         shortcutSlotNames[box] = name;
-        const short iconBase = box == slot ? ID_SCRIPTMANAGER_SHORTCUT_MINE1_ICON : assigned.IsEmpty () ? ID_SCRIPTMANAGER_SHORTCUT_FREE1_ICON : ID_SCRIPTMANAGER_SHORTCUT_TAKEN1_ICON;
+        const short iconBase = box == slot ? ID_SCRIPTMANAGER_SHORTCUT_MINE1_ICON : assigned.IsEmpty () && !palette.IsShortcutSetByPolicy (box) ?
+            ID_SCRIPTMANAGER_SHORTCUT_FREE1_ICON : ID_SCRIPTMANAGER_SHORTCUT_TAKEN1_ICON;
         shortcutBoxes[box]->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), static_cast<short> (iconBase + box)));
+        shortcutBoxes[box]->SetStatus (!slotSetByPolicy && !palette.IsShortcutSetByPolicy (box));
         shortcutBoxes[box]->Invalidate ();
     }
     // Wide, no Menu name: the menu item of the script's slot carries its display name, and
@@ -5599,15 +5620,21 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
         menuNameLabel.SetVisibility (false);
         menuNameEdit.SetVisibility (false);
         if (slot >= 0) {
-            const GS::UniString menuText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT) + PaletteShownName (script);   // "Tapir: " and its name
-            if (palette.GetShortcutLabel (slot) != menuText) {
+            GS::UniString menuText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_MENU_TEXT) + PaletteShownName (script);   // "Tapir: " and its name
+            if (slotSetByPolicy) {
+                menuText = palette.GetShortcutLabel (slot);   // the office policy's menu name
+            } else if (palette.GetShortcutLabel (slot) != menuText) {
                 TapirPalette::Instance ().SetShortcutLabel (slot, menuText);
             }
             // The key the slot has in Work Environment (Archicad 29 and later), as the right-click menu showed it before
             const GS::UniString keys = localActions.shortcutKeys ? localActions.shortcutKeys (script.fileLocation) : GS::UniString ();
             const GS::UniString keyLine = keys.IsEmpty () ? ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_SET_KEY) :
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEY), keys.ToPrintf ());
-            shortcutInfoText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_IN_MENU), menuText.ToPrintf ()) + "\n" + keyLine);
+            GS::UniString infoText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_IN_MENU), menuText.ToPrintf ()) + "\n" + keyLine;
+            if (slotSetByPolicy) {
+                infoText = RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SET_BY_POLICY, ACAPI_GetOwnResModule ()) + ". " + infoText;
+            }
+            shortcutInfoText.SetText (infoText);
         } else {
             // The same place without a shortcut, so the boxes do not move under the mouse when one is picked
             shortcutInfoText.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_PICK));
@@ -5620,8 +5647,8 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
     if (menuNameEdit.GetText () != menuName) {
         menuNameEdit.SetText (menuName);
     }
-    menuNameEdit.SetStatus (slot >= 0);
-    menuNameLabel.SetStatus (slot >= 0);
+    menuNameEdit.SetStatus (slot >= 0 && !slotSetByPolicy);
+    menuNameLabel.SetStatus (slot >= 0 && !slotSetByPolicy);
     isFillingShortcut = false;
 }
 
@@ -5630,6 +5657,11 @@ void ScriptManager::SetShortcutSlot (const LocalScript& script, short slot)
     TapirPalette& palette = TapirPalette::Instance ();
     // The slot it leaves gets back its default menu text (the menu text follows the display name)
     const short oldSlot = palette.FindShortcutSlot (script.fileLocation);
+    if (palette.IsShortcutSetByPolicy (oldSlot) || palette.IsShortcutSetByPolicy (slot)) {
+        // The office policy sets the slot (#4422): the person cannot change it, and the controls show it again
+        RefreshScriptList ();
+        return;
+    }
     if (oldSlot >= 0 && oldSlot != slot) {
         palette.SetShortcutLabel (oldSlot, GS::EmptyUniString);
     }
