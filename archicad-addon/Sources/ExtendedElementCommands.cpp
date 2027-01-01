@@ -36415,7 +36415,33 @@ GS::Optional<GS::UniString> ReadRailingNodeChanges (const GS::ObjectState& item,
 // Writes a node or a segment of a railing, changed as ACAPI_Element_Get read it, into the railing's memo
 // (API_ElementMemo::railingNodes or railingSegments) and changes the railing with that memo, the way
 // ChangeRailingSegmentPartsThroughMemo writes the inner posts, panels and baluster sets.
-static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid, const API_Element& changed)
+// Archicad 26 answers NoError to that change but can keep none of it: the node's post and rail end models
+// read back as they were (#4676). When every byte the mask marks reads back as it was while the change
+// asked for another value, the write is answered with APIERR_BADPARS, so ModifyRailings reports the
+// refusal and has nothing to put back.
+template <typename Entry>
+static bool KeptNothingOfRailingSubelement (const Entry& before, const Entry& wanted, const Entry& after, const Entry& mask)
+{
+    const unsigned char* maskBytes = reinterpret_cast<const unsigned char*> (&mask);
+    const unsigned char* beforeBytes = reinterpret_cast<const unsigned char*> (&before);
+    const unsigned char* wantedBytes = reinterpret_cast<const unsigned char*> (&wanted);
+    const unsigned char* afterBytes = reinterpret_cast<const unsigned char*> (&after);
+    bool changeAsked = false;
+    for (size_t i = 0; i < sizeof (Entry); ++i) {
+        if (maskBytes[i] == 0) {
+            continue;
+        }
+        if (afterBytes[i] != beforeBytes[i]) {
+            return false;
+        }
+        if (wantedBytes[i] != beforeBytes[i]) {
+            changeAsked = true;
+        }
+    }
+    return changeAsked;
+}
+
+static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid, const API_Element& changed, const API_Element& changeMask)
 {
     const bool isNode = GetElemTypeId (changed.header) == API_RailingNodeID;
     API_Element railing = {};
@@ -36432,11 +36458,16 @@ static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid
         return err;
     }
     bool found = false;
+    GSSize index = 0;
+    API_RailingNodeType nodeBefore = {};
+    API_RailingSegmentType segmentBefore = {};
     if (isNode && memo.railingNodes != nullptr) {
         const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingNodes)) / sizeof (API_RailingNodeType);
         for (GSSize i = 0; i < n && !found; ++i) {
             if (memo.railingNodes[i].head.guid == changed.header.guid) {
+                nodeBefore = memo.railingNodes[i];
                 memo.railingNodes[i] = changed.railingNode;
+                index = i;
                 found = true;
             }
         }
@@ -36444,7 +36475,9 @@ static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid
         const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingSegments)) / sizeof (API_RailingSegmentType);
         for (GSSize i = 0; i < n && !found; ++i) {
             if (memo.railingSegments[i].head.guid == changed.header.guid) {
+                segmentBefore = memo.railingSegments[i];
                 memo.railingSegments[i] = changed.railingSegment;
+                index = i;
                 found = true;
             }
         }
@@ -36454,20 +36487,41 @@ static GSErrCode ChangeRailingSubelementThroughMemo (const API_Guid& railingGuid
     }
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    return ACAPI_Element_Change (&railing, &mask, &memo, memoMask, true);
+    err = ACAPI_Element_Change (&railing, &mask, &memo, memoMask, true);
+    if (err != NoError) {
+        return err;
+    }
+    // Read what Archicad kept: the node or segment at the same place in the railing's memo.
+    API_ElementMemo after = {};
+    const GS::OnExit afterGuard ([&after] () { ACAPI_DisposeElemMemoHdls (&after); });
+    if (ACAPI_Element_GetMemo (railingGuid, &after, memoMask) != NoError) {
+        return NoError;
+    }
+    if (isNode && after.railingNodes != nullptr &&
+        index < static_cast<GSSize> (BMGetPtrSize (reinterpret_cast<GSPtr> (after.railingNodes)) / sizeof (API_RailingNodeType)) &&
+        KeptNothingOfRailingSubelement (nodeBefore, changed.railingNode, after.railingNodes[index], changeMask.railingNode)) {
+        return APIERR_BADPARS;
+    }
+    if (!isNode && after.railingSegments != nullptr &&
+        index < static_cast<GSSize> (BMGetPtrSize (reinterpret_cast<GSPtr> (after.railingSegments)) / sizeof (API_RailingSegmentType)) &&
+        KeptNothingOfRailingSubelement (segmentBefore, changed.railingSegment, after.railingSegments[index], changeMask.railingSegment)) {
+        return APIERR_BADPARS;
+    }
+    return NoError;
 }
 
 // Changes a node or a segment of a railing as a subelement (ACAPI_Element_Change on the node or segment
 // with the mask of the change). Archicad 26 refuses every such change with APIERR_BADPARS, whatever field
 // is given (#4565; Archicad 28 and 30 take them), so then the node or segment is written through the
-// railing's memo instead. The result is read back by ModifyRailings either way.
+// railing's memo instead. When Archicad keeps nothing of that either (#4676), the refusal is answered.
+// The result is read back by ModifyRailings either way.
 static GSErrCode ChangeRailingSubelement (const API_Guid& railingGuid, API_Element& subelement, const API_Element& mask)
 {
     const GSErrCode err = ACAPI_Element_Change (&subelement, &mask, nullptr, 0, true);
     if (err != APIERR_BADPARS) {
         return err;
     }
-    return ChangeRailingSubelementThroughMemo (railingGuid, subelement) == NoError ? NoError : err;
+    return ChangeRailingSubelementThroughMemo (railingGuid, subelement, mask) == NoError ? NoError : err;
 }
 
 // Changes one segment of a railing as a subelement, the way the DevKit's Element_Test
@@ -39298,6 +39352,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         err = ChangeRailingNode (element.header.guid, change, writes);
                         if (err != NoError) {
                             subelementError = GS::UniString::Printf ("Failed to modify node %u of the railing.", static_cast<unsigned> (change.index));
+                            if (err == APIERR_BADPARS) {
+                                subelementError += " Archicad refused the node, and kept none of it when it was written through the railing either.";
+                            }
                             break;
                         }
                     }
@@ -39315,6 +39372,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         err = ChangeRailingNodePost (element.header.guid, change.index, change.postModel.Get (), writes);
                         if (err != NoError) {
                             subelementError = GS::UniString::Printf ("Failed to modify the post model of node %u of the railing.", static_cast<unsigned> (change.index));
+                            if (err == APIERR_BADPARS) {
+                                subelementError += " Archicad refused the node, and kept none of it when it was written through the railing either.";
+                            }
                         }
                     }
                     if (!subelementError.IsEmpty ()) {

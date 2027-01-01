@@ -1,0 +1,113 @@
+{
+  "title": "ModifyRailings keeps the post and rail end models of a railing node, or in Archicad 26, which keeps none of a node write, answers the refusal and leaves the node as it was (#4676)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 680.0, "y": 580.0 }, { "x": 684.0, "y": 580.0 }, { "x": 684.0, "y": 583.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "the node models as the railing was made",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": {
+        "topRailBefore": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex",
+        "endTypeBefore": "detailsOfElements[0].details.nodes[0].railEnd.endType",
+        "filletBefore": "detailsOfElements[0].details.nodes[0].railEnd.filletRadius"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "exists": true, "name": "post model of node 0" },
+        { "path": "detailsOfElements[0].details.nodes[0].railEnd.endType", "exists": true, "name": "rail end model of node 0" }
+      ]
+    },
+    {
+      "id": "post model of node 0: between rails 0 and 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 0, "post": { "verticalPosition": { "bottomRailIndex": 0, "topRailIndex": 1 } } } ] }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "post model kept (Archicad 27 and later), or the refusal answered (Archicad 26)",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 26.5 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "lt": 27 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "kept none of it" } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read the post model of node 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expectAny": [
+        {
+          "name": "post model topRailIndex of node 0: 1, or as it was in Archicad 26",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 26.5 }, { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "eq": 1 } ],
+            [ { "expr": "${acVersion}", "lt": 27 }, { "path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "eq": "${topRailBefore}" } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail end model of node 0: a curved end with a fillet",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "nodes": [ { "index": 0, "railEnd": { "endType": "Curve", "filletRadius": 0.017 } } ] }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "rail end model kept (Archicad 27 and later), or the refusal answered and nothing left to put back (Archicad 26)",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 26.5 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "lt": 27 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "kept none of it" } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read the rail end model of node 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expectAny": [
+        {
+          "name": "rail end type of node 0: Curve, or as it was in Archicad 26",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 26.5 }, { "path": "detailsOfElements[0].details.nodes[0].railEnd.endType", "eq": "Curve" } ],
+            [ { "expr": "${acVersion}", "lt": 27 }, { "path": "detailsOfElements[0].details.nodes[0].railEnd.endType", "eq": "${endTypeBefore}" } ]
+          ]
+        },
+        {
+          "name": "rail end filletRadius of node 0: 0.017, or as it was in Archicad 26",
+          "cases": [
+            [ { "expr": "${acVersion}", "gt": 26.5 }, { "path": "detailsOfElements[0].details.nodes[0].railEnd.filletRadius", "approx": 0.017 } ],
+            [ { "expr": "${acVersion}", "lt": 27 }, { "path": "detailsOfElements[0].details.nodes[0].railEnd.filletRadius", "approx": "${filletBefore}" } ]
+          ]
+        }
+      ]
+    }
+  ]
+}
