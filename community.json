@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-31T10:48:26Z",
+ "generatedAt": "2027-01-01T10:59:26Z",
  "months": [
   {
    "month": "2022-07",
@@ -425,17 +425,25 @@
    "pullRequestsMerged": 1071,
    "discordMembers": 708,
    "discordMessages": 1385
+  },
+  {
+   "month": "2026-12",
+   "commits": 503,
+   "issuesOpened": 520,
+   "pullRequestsMerged": 855,
+   "discordMembers": 786,
+   "discordMessages": 945
   }
  ],
  "totals": {
-  "commits": 2067,
-  "discordMessages": 13644,
-  "discordMembers": 785,
+  "commits": 2068,
+  "discordMessages": 13653,
+  "discordMembers": 786,
   "discordMembersChange": {
-   "diff": 70,
-   "days": 30
+   "diff": 71,
+   "days": 31
   },
-  "participants": 687
+  "participants": 689
  },
  "topContributors": [
   {
@@ -511,7 +519,7 @@
    ],
    "assisted": 76,
    "pulls": {
-    "count": 420,
+    "count": 421,
     "largest": [
      {
       "number": 4152,
@@ -554,7 +562,7 @@
    "login": "weltmaister",
    "commits": 101,
    "reports": 62,
-   "tests": 388,
+   "tests": 391,
    "since": "2026-05",
    "releases": 17,
    "commands": {
@@ -1168,6 +1176,48 @@
    "maintainerSince": "2022-09"
   },
   {
+   "name": "Lucas Becker",
+   "login": "runxel",
+   "commits": 21,
+   "reports": 6,
+   "tests": 0,
+   "since": "2025-06",
+   "releases": 7,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "projects",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "parts": [
+    "website",
+    "automation",
+    "addon"
+   ],
+   "assisted": 4,
+   "pulls": {
+    "count": 10,
+    "largest": [
+     {
+      "number": 343,
+      "title": "Dark docs"
+     },
+     {
+      "number": 455,
+      "title": "Make GDL Array Parameters editable"
+     },
+     {
+      "number": 365,
+      "title": "Add commands for closing, saving, printing, and view adjustments"
+     }
+    ]
+   },
+   "role": "maintainer"
+  },
+  {
    "name": "ooki-atsufumi",
    "login": "ooki-atsufumi",
    "commits": 24,
@@ -1212,47 +1262,6 @@
     ]
    },
    "role": "contributor"
-  },
-  {
-   "name": "Lucas Becker",
-   "login": "runxel",
-   "commits": 20,
-   "reports": 6,
-   "tests": 0,
-   "since": "2025-06",
-   "releases": 7,
-   "commands": {
-    "built": {
-     "count": 4,
-     "areas": [
-      "projects",
-      "views, layouts and the Navigator"
-     ]
-    }
-   },
-   "parts": [
-    "website",
-    "automation",
-    "addon"
-   ],
-   "pulls": {
-    "count": 9,
-    "largest": [
-     {
-      "number": 343,
-      "title": "Dark docs"
-     },
-     {
-      "number": 455,
-      "title": "Make GDL Array Parameters editable"
-     },
-     {
-      "number": 365,
-      "title": "Add commands for closing, saving, printing, and view adjustments"
-     }
-    ]
-   },
-   "role": "maintainer"
   },
   {
    "name": "fertegi",
@@ -1964,6 +1973,10 @@
   {
    "date": "2026-12-31",
    "members": 785
+  },
+  {
+   "date": "2027-01-01",
+   "members": 786
   }
  ]
 }
