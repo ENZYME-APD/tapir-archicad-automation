@@ -49,10 +49,7 @@ Group: Keynote Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `foldersData` (array of object, required): Array of data to create keynote folders.
-  - `parentFolderId` (KeynoteFolderId): The parent folder. Optional; defaults to the root folder.
-  - `key` (string, required)
-  - `title` (string, required)
+- `foldersData` (array of KeynoteFolderCreationData, required): Array of data to create keynote folders.
 
 Returns:
 
@@ -70,12 +67,7 @@ Group: Keynote Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `itemsData` (array of object, required): Array of data to create keynote items.
-  - `parentFolderId` (KeynoteFolderId): The parent folder. Optional; defaults to the root folder.
-  - `key` (string, required)
-  - `title` (string)
-  - `description` (string)
-  - `reference` (string)
+- `itemsData` (array of KeynoteItemCreationData, required): Array of data to create keynote items.
 
 Returns:
 
@@ -93,11 +85,7 @@ Group: Keynote Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `foldersData` (array of object, required): Array of data to modify keynote folders. Only provided fields are changed.
-  - `keynoteFolderId` (KeynoteFolderId, required)
-  - `key` (string)
-  - `title` (string)
-  - `reference` (string)
+- `foldersData` (array of KeynoteFolderModificationData, required): Array of data to modify keynote folders. Only provided fields are changed.
 
 Returns:
 
@@ -115,12 +103,7 @@ Group: Keynote Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `itemsData` (array of object, required): Array of data to modify keynote items. Only provided fields are changed.
-  - `keynoteItemId` (KeynoteItemId, required)
-  - `key` (string)
-  - `title` (string)
-  - `description` (string)
-  - `reference` (string)
+- `itemsData` (array of KeynoteItemModificationData, required): Array of data to modify keynote items. Only provided fields are changed.
 
 Returns:
 
@@ -174,10 +157,7 @@ Group: Keynote Commands. Added in Tapir 1.5.6. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `labelsData` (array of object, required): Array of data to create keynote labels.
-  - `keynoteItemId` (KeynoteItemId, required)
-  - `position` (Coordinate2D, required): The reference point of the label.
-  - `contentFields` (array of string ("Key", "Title", "Description", "Reference")): The keynote fields to include in the label text as autotext. Optional; defaults to all fields.
+- `labelsData` (array of KeynoteLabelCreationData, required): Array of data to create keynote labels.
 
 Returns:
 
@@ -261,6 +241,15 @@ KeynoteAutoTextTokens or ErrorItem: The autotext tokens of a keynote item or an 
 
 array of KeynoteAutoTextTokensOrError: A list of keynote autotext tokens or errors.
 
+### KeynoteItemCreationData
+
+object
+- `parentFolderId` (KeynoteFolderId): The parent folder. Optional; defaults to the root folder.
+- `key` (string, required)
+- `title` (string)
+- `description` (string)
+- `reference` (string)
+
 ### KeynoteItemDetails
 
 object: The details of a keynote item.
@@ -270,6 +259,13 @@ object: The details of a keynote item.
 - `description` (string, required)
 - `reference` (string, required)
 - `uiText` (string, required)
+
+### KeynoteFolderCreationData
+
+object
+- `parentFolderId` (KeynoteFolderId): The parent folder. Optional; defaults to the root folder.
+- `key` (string, required)
+- `title` (string, required)
 
 ### KeynoteFolderDetails
 
@@ -321,3 +317,27 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### KeynoteLabelCreationData
+
+object
+- `keynoteItemId` (KeynoteItemId, required)
+- `position` (Coordinate2D, required): The reference point of the label.
+- `contentFields` (array of string ("Key", "Title", "Description", "Reference")): The keynote fields to include in the label text as autotext. Optional; defaults to all fields.
+
+### KeynoteFolderModificationData
+
+object
+- `keynoteFolderId` (KeynoteFolderId, required)
+- `key` (string)
+- `title` (string)
+- `reference` (string)
+
+### KeynoteItemModificationData
+
+object
+- `keynoteItemId` (KeynoteItemId, required)
+- `key` (string)
+- `title` (string)
+- `description` (string)
+- `reference` (string)

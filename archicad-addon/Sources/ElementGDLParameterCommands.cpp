@@ -1,4 +1,5 @@
 #include "ElementGDLParameterCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 #include "LibraryCommands.hpp"
@@ -661,10 +662,13 @@ GS::Optional<GS::UniString> GetGDLParametersOfElementsCommand::GetRawResponseSch
     "properties": {
         "gdlParametersOfElements": {
             "type": "array",
-            "description": "The GDL parameters of elements.",
+            "description": "The GDL parameters of elements, one item for each element of the input, in the same order; an error for an element whose parameters cannot be read.",
             "items": {
-                "$ref": "#/GDLParameterList"
+                "$ref": "#/GDLParameterListOrError"
             }
+        },
+        "cancelled": {
+            "$ref": "#/CancelledFlag"
         }
     },
     "additionalProperties": false,
@@ -689,7 +693,12 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
     GS::ObjectState response;
     const auto& elemGdlParameterListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfElements");
 
+    CommandProgress progress ("GDL parameters", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             elemGdlParameterListAdder (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -850,6 +859,7 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
         ACAPI_DisposeAddParHdl (&addPars);
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
@@ -883,18 +893,21 @@ static GS::UniString GetElementChangeFailureMessage (GSErrCode err, const API_El
     return GS::UniString::Printf ("The parameters of element with guid %T were set, but Archicad refused to change the element with them (ACAPI_Element_Change failed)", guidString.ToPrintf ());
 }
 
+// The largest difference two real parameter values may have to count as the same: 1e-7 of the
+// larger of them, and at least 1e-7 (in metres for a length, radians for an angle).
+static double GetRealParameterTolerance (double value1, double value2)
+{
+    return 1e-7 * GS::Max (1.0, GS::Max (std::abs (value1), std::abs (value2)));
+}
+
 static bool IsSameRealParameterValue (double value1, double value2)
 {
-    const double diff = (value1 > value2) ? value1 - value2 : value2 - value1;
-    const double abs1 = (value1 < 0.0) ? -value1 : value1;
-    const double abs2 = (value2 < 0.0) ? -value2 : value2;
-    const double scale = GS::Max (1.0, GS::Max (abs1, abs2));
-    return diff <= 1e-7 * scale;
+    return std::abs (value1 - value2) <= GetRealParameterTolerance (value1, value2);
 }
 
 // Whether two parameter lists hold the same value for a parameter of the same name, type and shape.
 // Types without a value that can be written (separators, titles, dictionaries) count as the same.
-static bool IsSameParameterValue (const API_AddParType& param1, const API_AddParType& param2)
+bool IsSameParameterValue (const API_AddParType& param1, const API_AddParType& param2)
 {
     if (param1.typeID != param2.typeID || param1.typeMod != param2.typeMod) {
         return false;
@@ -992,46 +1005,91 @@ static GS::UniString ToWrittenString (const GS::UniString& given, USize maxLengt
     return GS::UniString (given.ToUStr (0, GS::Min (given.GetLength (), maxLength - 1)).Get ());
 }
 
-// Whether a parameter holds exactly the given value. A simple value is given with dim1 = dim2 = 0
-// and one item, an array value item by item in the order GetGDLParametersOfElements reports it (and
-// ApplyArrayParameterChanges writes it).
-static bool IsGivenValueKept (const API_AddParType& param, const SetGDLParametersOfElementsCommand::ArrayParameterChange& given)
-{
-    const bool isString = (given.typeID == APIParT_CString || given.typeID == APIParT_Title);
-    const USize givenCount = isString ? given.stringValues.GetSize () : given.numberValues.GetSize ();
+// A parameter value: one item with dim1 = dim2 = 0, or the items of an array in the order
+// GetGDLParametersOfElements reports them (and ApplyArrayParameterChanges writes them).
+using GDLParameterValue = SetGDLParametersOfElementsCommand::ArrayParameterChange;
 
-    if (given.dim1 == 0) {
-        if (param.typeMod != API_ParSimple || givenCount != 1) {
-            return false;
-        }
+static bool IsStringParameterType (API_AddParID typeID)
+{
+    return typeID == APIParT_CString || typeID == APIParT_Title;
+}
+
+// The value a parameter holds: all of it, or only the array item at itemIndex (counted the way
+// GetGDLParametersOfElements lists the items), which is then one item.
+static GDLParameterValue GetParameterValue (const API_AddParType& param, const GS::Optional<UIndex>& itemIndex = {})
+{
+    GDLParameterValue value;
+    value.name = param.name;
+    value.typeID = param.typeID;
+    const bool isString = IsStringParameterType (param.typeID);
+    if (param.typeMod != API_ParArray) {
         if (isString) {
-            return GS::UniString (param.value.uStr) == ToWrittenString (given.stringValues[0], static_cast<USize> (API_UAddParStrLen));
+            value.stringValues.Push (GS::UniString (param.value.uStr));
+        } else {
+            value.numberValues.Push (param.value.real);
         }
-        return IsGivenNumberKept (given.typeID, param.value.real, given.numberValues[0]);
+        return value;
     }
 
-    if (param.typeMod != API_ParArray || param.value.array == nullptr) {
-        return false;
+    if (!itemIndex.HasValue ()) {
+        value.dim1 = param.dim1;
+        value.dim2 = param.dim2;
+    }
+    if (param.value.array == nullptr) {
+        return value;
     }
     const USize itemCount = static_cast<USize> (param.dim1) * static_cast<USize> (param.dim2);
-    if (givenCount != itemCount) {
-        return false;
-    }
-
     Int32 strPos = 0;
-    for (UIndex itemIndex = 0; itemIndex < itemCount; ++itemIndex) {
+    for (UIndex ii = 0; ii < itemCount; ++ii) {
+        const bool wanted = !itemIndex.HasValue () || *itemIndex == ii;
         if (isString) {
             // The same walk as AddValueString: consecutive null-terminated strings.
-            const GS::uchar_t* keptStr = (reinterpret_cast<GS::uchar_t*> (*param.value.array)) + strPos;
-            strPos += GS::ucslen32 (keptStr) + 1;
-            if (GS::UniString (keptStr) != ToWrittenString (given.stringValues[itemIndex])) {
+            const GS::uchar_t* itemStr = (reinterpret_cast<GS::uchar_t*> (*param.value.array)) + strPos;
+            strPos += GS::ucslen32 (itemStr) + 1;
+            if (wanted) {
+                value.stringValues.Push (GS::UniString (itemStr));
+            }
+        } else if (wanted) {
+            value.numberValues.Push (((double*) *param.value.array)[ii]);
+        }
+    }
+    return value;
+}
+
+// Whether `kept` (read back) holds the given value item by item, compared the way
+// GetGDLParametersOfElements reads it; a given string as cut to maxStringLength when written.
+static bool IsSameAsGiven (const GDLParameterValue& given, const GDLParameterValue& kept, USize maxStringLength)
+{
+    if (IsStringParameterType (given.typeID)) {
+        if (given.stringValues.GetSize () != kept.stringValues.GetSize ()) {
+            return false;
+        }
+        for (UIndex ii = 0; ii < given.stringValues.GetSize (); ++ii) {
+            if (kept.stringValues[ii] != ToWrittenString (given.stringValues[ii], maxStringLength)) {
                 return false;
             }
-        } else if (!IsGivenNumberKept (given.typeID, ((double*) *param.value.array)[itemIndex], given.numberValues[itemIndex])) {
+        }
+        return true;
+    }
+    if (given.numberValues.GetSize () != kept.numberValues.GetSize ()) {
+        return false;
+    }
+    for (UIndex ii = 0; ii < given.numberValues.GetSize (); ++ii) {
+        if (!IsGivenNumberKept (given.typeID, kept.numberValues[ii], given.numberValues[ii])) {
             return false;
         }
     }
     return true;
+}
+
+// Whether a parameter holds exactly the given value: a simple value given with dim1 = dim2 = 0
+// and one item, or a whole array value.
+static bool IsGivenValueKept (const API_AddParType& param, const GDLParameterValue& given)
+{
+    if (given.dim1 == 0) {
+        return param.typeMod == API_ParSimple && IsSameAsGiven (given, GetParameterValue (param), static_cast<USize> (API_UAddParStrLen));
+    }
+    return param.typeMod == API_ParArray && param.value.array != nullptr && IsSameAsGiven (given, GetParameterValue (param), MaxStrValueLength);
 }
 
 // ACAPI_Element_Change can succeed and still not keep a written parameter: Archicad overrides some
@@ -1045,15 +1103,18 @@ static bool IsGivenValueKept (const API_AddParType& param, const SetGDLParameter
 // sets the parameter itself leaves the committed block, and so the read-back, at the old value
 // (#2396). So the read-back is also compared with the value given in the request (givenValues: the
 // simple values and whole arrays given, in the order they were written).
+// With a non-null readParamsOut the parameters read back are handed over to the caller, who
+// disposes them; it stays empty when they could not be read.
 static GSErrCode CheckWrittenParametersKept (
     API_ParamOwnerType& paramOwner,
     const API_GetParamsType& committedParams,
     const GS::Array<GS::String>& writtenNames,
     const GS::Array<SetGDLParametersOfElementsCommand::ArrayParameterChange>& givenValues,
     const API_Guid& elemGuid,
-    GS::UniString& errMessage)
+    GS::UniString& errMessage,
+    API_GetParamsType* readParamsOut = nullptr)
 {
-    if (writtenNames.IsEmpty () || committedParams.params == nullptr) {
+    if ((writtenNames.IsEmpty () && readParamsOut == nullptr) || committedParams.params == nullptr) {
         return NoError;
     }
 
@@ -1096,7 +1157,11 @@ static GSErrCode CheckWrittenParametersKept (
             notKeptNames.Append (GS::UniString (name.ToCStr ()));
         }
     }
-    ACAPI_DisposeAddParHdl (&readParams.params);
+    if (readParamsOut != nullptr) {
+        *readParamsOut = readParams;
+    } else {
+        ACAPI_DisposeAddParHdl (&readParams.params);
+    }
 
     if (notKeptNames.IsEmpty ()) {
         return NoError;
@@ -1146,6 +1211,227 @@ static GS::ObjectState CreateGDLParametersWouldChange (const API_GetParamsType& 
     return wouldChange;
 }
 
+// --- readBack of SetGDLParametersOfElements (#4387) ---
+
+static bool IsRealParameterType (API_AddParID typeID)
+{
+    switch (typeID) {
+        case APIParT_ColRGB:
+        case APIParT_Intens:
+        case APIParT_Length:
+        case APIParT_RealNum:
+        case APIParT_Angle:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// A single value given for a parameter or an array item, read the way SetOneGDLParameter reads it
+// (an Angle in radians, as given). False for a value of another type or a type without values.
+static bool ParseGivenSingleValue (const GS::ObjectState& parameter, API_AddParID typeID, GDLParameterValue& value)
+{
+    if (IsStringParameterType (typeID)) {
+        GS::UniString given;
+        if (!parameter.Get (ParameterValueFieldName, given)) {
+            return false;
+        }
+        value.stringValues.Push (given);
+        return true;
+    }
+
+    API_ChangeParamType changeParam = {};
+    bool parsed = false;
+    switch (typeID) {
+        case APIParT_Integer:
+        case APIParT_PenCol:
+        case APIParT_LineTyp:
+        case APIParT_Mater:
+        case APIParT_FillPat:
+        case APIParT_BuildingMaterial:
+        case APIParT_Profile:
+            parsed = SetParamValueInteger (changeParam, parameter);
+            break;
+        case APIParT_LightSw:
+            parsed = SetParamValueOnOff (changeParam, parameter);
+            break;
+        case APIParT_Boolean:
+            parsed = SetParamValueBool (changeParam, parameter);
+            break;
+        default:
+            parsed = IsRealParameterType (typeID) && SetParamValueDouble (changeParam, parameter);
+            break;
+    }
+    if (parsed) {
+        value.numberValues.Push (changeParam.realValue);
+    }
+    return parsed;
+}
+
+template<typename T, typename Convert>
+static void AddNumberValue (GS::ObjectState& os, const char* field, const GDLParameterValue& value, Convert convert)
+{
+    if (value.dim1 == 0) {
+        if (!value.numberValues.IsEmpty ()) {
+            os.Add (field, convert (value.numberValues[0]));
+        }
+        return;
+    }
+    const auto& itemAdder = os.AddList<T> (field);
+    for (double number : value.numberValues) {
+        itemAdder (convert (number));
+    }
+}
+
+// Adds the value in the format of the value of GetGDLParametersOfElements: one value, or the
+// list of the items of an array.
+static void AddParameterValue (GS::ObjectState& os, const char* field, const GDLParameterValue& value)
+{
+    switch (value.typeID) {
+        case APIParT_CString:
+        case APIParT_Title:
+            if (value.dim1 == 0) {
+                if (!value.stringValues.IsEmpty ()) {
+                    os.Add (field, value.stringValues[0]);
+                }
+            } else {
+                const auto& itemAdder = os.AddList<GS::UniString> (field);
+                for (const GS::UniString& item : value.stringValues) {
+                    itemAdder (item);
+                }
+            }
+            break;
+        case APIParT_Integer:
+        case APIParT_PenCol:
+        case APIParT_LineTyp:
+        case APIParT_Mater:
+        case APIParT_FillPat:
+        case APIParT_BuildingMaterial:
+        case APIParT_Profile:
+            AddNumberValue<Int32> (os, field, value, [] (double number) { return static_cast<Int32> (number); });
+            break;
+        case APIParT_LightSw:
+            AddNumberValue<GS::String> (os, field, value, [] (double number) { return GS::String (static_cast<Int32> (number) == 0 ? "Off" : "On"); });
+            break;
+        case APIParT_Boolean:
+            AddNumberValue<bool> (os, field, value, [] (double number) { return static_cast<Int32> (number) != 0; });
+            break;
+        default:
+            AddNumberValue<double> (os, field, value, [] (double number) { return number; });
+            break;
+    }
+}
+
+// The largest difference a real value read back may have from the one given and count as kept.
+static double GetValueTolerance (const GDLParameterValue& given, const GDLParameterValue& kept)
+{
+    double tolerance = GetRealParameterTolerance (0.0, 0.0);
+    const USize count = GS::Min (given.numberValues.GetSize (), kept.numberValues.GetSize ());
+    for (UIndex ii = 0; ii < count; ++ii) {
+        tolerance = GS::Max (tolerance, GetRealParameterTolerance (given.numberValues[ii], kept.numberValues[ii]));
+    }
+    return tolerance;
+}
+
+// One item of readBack: the given parameter (by name or index, an array item with index1/index2),
+// the value requested, the value read back after the change and whether it was kept. readParams
+// are the parameters read back, with no params when they could not be read.
+static GS::ObjectState CreateGDLParameterReadBack (
+    const GS::ObjectState& given,
+    const API_GetParamsType& readParams,
+    const GS::HashTable<GS::String, API_AddParID>& typeDictionary,
+    const GS::HashTable<short, GS::String>& indexNameDictionary)
+{
+    GS::ObjectState item;
+    GS::String name;
+    short index = 0;
+    const bool hasIndex = given.Get ("index", index);
+    if (given.Get ("name", name)) {
+        char truncatedName[API_NameLen] = {};
+        CHTruncate (name.ToCStr (), truncatedName, API_NameLen);
+        name = truncatedName;
+    } else if (hasIndex && indexNameDictionary.ContainsKey (index)) {
+        name = indexNameDictionary[index];
+    }
+    item.Add ("name", name);
+
+    const API_AddParType* readParam = (readParams.params != nullptr && !name.IsEmpty ()) ? FindParameterByName (readParams, name.ToCStr ()) : nullptr;
+    if (readParam != nullptr) {
+        item.Add ("index", readParam->index);
+    } else if (hasIndex) {
+        item.Add ("index", index);
+    }
+
+    GDLParameterValue requested;
+    requested.name = name;
+    requested.typeID = typeDictionary.ContainsKey (name) ? typeDictionary[name] : APIParT_Dictionary;
+
+    bool parsed = false;
+    bool shapeMatches = false;
+    GS::Optional<UIndex> itemIndex;
+    USize maxStringLength = MaxStrValueLength;
+    if (given.IsList (ParameterValueFieldName)) {
+        parsed = SetGDLParametersOfElementsCommand::ParseArrayParameterValue (given, requested.typeID, requested);
+        shapeMatches = readParam != nullptr && readParam->typeMod == API_ParArray && readParam->value.array != nullptr;
+    } else {
+        parsed = ParseGivenSingleValue (given, requested.typeID, requested);
+        Int32 index1 = 0;
+        if (given.Get ("index1", index1)) {
+            Int32 index2 = 1;
+            given.Get ("index2", index2);
+            item.Add ("index1", index1);
+            item.Add ("index2", index2);
+            if (readParam != nullptr && readParam->typeMod == API_ParArray && readParam->value.array != nullptr &&
+                index1 >= 1 && index1 <= readParam->dim1 && index2 >= 1 && index2 <= readParam->dim2) {
+                itemIndex = static_cast<UIndex> ((index1 - 1) * readParam->dim2 + (index2 - 1));
+                shapeMatches = true;
+            }
+        } else {
+            shapeMatches = readParam != nullptr && readParam->typeMod == API_ParSimple;
+            maxStringLength = static_cast<USize> (API_UAddParStrLen);
+        }
+    }
+    if (parsed) {
+        AddParameterValue (item, "requestedValue", requested);
+    }
+
+    // A title has no value, and a parameter that is gone or changed its type or shape cannot be compared.
+    if (!parsed || !shapeMatches || readParam->typeID != requested.typeID || requested.typeID == APIParT_Title) {
+        item.Add ("outcome", GS::String ("unverifiable"));
+        return item;
+    }
+
+    const GDLParameterValue kept = GetParameterValue (*readParam, itemIndex);
+    AddParameterValue (item, "valueReadBack", kept);
+    if (IsRealParameterType (requested.typeID)) {
+        item.Add ("tolerance", GetValueTolerance (requested, kept));
+    }
+    item.Add ("outcome", GS::String (IsSameAsGiven (requested, kept, maxStringLength) ? "kept" : "changed"));
+    return item;
+}
+
+// readBack for every given parameter of an element, in the order given (the items of the legacy
+// nested "parameters" lists in their place).
+static GS::Array<GS::ObjectState> CreateGDLParametersReadBack (
+    const GS::Array<GS::ObjectState>& elemGdlParameters,
+    const API_GetParamsType& readParams,
+    const GS::HashTable<GS::String, API_AddParID>& typeDictionary,
+    const GS::HashTable<short, GS::String>& indexNameDictionary)
+{
+    GS::Array<GS::ObjectState> readBack;
+    for (const GS::ObjectState& item : elemGdlParameters) {
+        GS::Array<GS::ObjectState> nested;
+        if (item.Get ("parameters", nested)) {
+            for (const GS::ObjectState& parameter : nested) {
+                readBack.Push (CreateGDLParameterReadBack (parameter, readParams, typeDictionary, indexNameDictionary));
+            }
+        } else {
+            readBack.Push (CreateGDLParameterReadBack (item, readParams, typeDictionary, indexNameDictionary));
+        }
+    }
+    return readBack;
+}
+
 SetGDLParametersOfElementsCommand::SetGDLParametersOfElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -1165,24 +1451,15 @@ GS::Optional<GS::UniString> SetGDLParametersOfElementsCommand::GetInputParameter
             "type": "array",
             "description": "The elements with GDL parameters dictionary pairs.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "gdlParameters": {
-                        "$ref": "#/SetGDLParameterArray"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "gdlParameters"
-                ]
+                "$ref": "#/ElementsWithGDLParameter"
             }
         },
         "dryRun": {
             "$ref": "#/DryRun"
+        },
+        "readBack": {
+            "type": "boolean",
+            "description": "Optional. When true, the result of every element that was changed lists each given parameter in readBack: the value requested, the value read back after the change and whether it was kept, also for A, B and single array items, which the default comparison leaves out. It does not change which results succeed. Not given on a dry run, whose wouldChange is a prediction, nor for railing components. Default is false."
         }
     },
     "additionalProperties": false,
@@ -1201,8 +1478,21 @@ GS::Optional<GS::UniString> SetGDLParametersOfElementsCommand::GetRawResponseSch
                 "$ref": "#/DryRunFlag"
             },
             "executionResults": {
-                "$ref": "#/ChangeExecutionResults",
-                "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them."
+                "type": "array",
+                "description": "One result for each item of elementsWithGDLParameters, in the order of the input. On a dry run the parameters are written to the element's parameter list and its Parameter Script runs as in a real run, but the element is not changed. An element that passes every check made before changing it (the element and its parameters exist, every value is valid for its parameter, the element is editable) gets wouldChange: oldValue and newValue list the parameters a real run would change - the ones given and the ones the Parameter Script changes with them - before and after, each with name, index, type and value as GetGDLParametersOfElements gives them. Archicad can still refuse an element that passes them. With readBack true, the result of an element that was changed, successful or not, carries readBack.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/SuccessfulGDLParameterUpdate"
+                        },
+                        {
+                            "$ref": "#/WouldChangeExecutionResult"
+                        },
+                        {
+                            "$ref": "#/FailedGDLParameterUpdate"
+                        }
+                    ]
+                }
             }
         },
         "additionalProperties": false,
@@ -1219,6 +1509,9 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
     GS::Array<GS::ObjectState> elementsWithGDLParameters;
     parameters.Get ("elementsWithGDLParameters", elementsWithGDLParameters);
     const bool dryRun = IsDryRun (parameters);
+    bool readBackRequested = false;
+    parameters.Get ("readBack", readBackRequested);
+    const bool reportReadBack = readBackRequested && !dryRun;
 
     GS::ObjectState response;
     AddDryRunField (response, dryRun);
@@ -1240,6 +1533,8 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
             GSErrCode err = NoError;
             GS::UniString errMessage;
             GS::ObjectState wouldChange;
+            // With readBack true, filled once the element was changed.
+            GS::Optional<GS::Array<GS::ObjectState>> readBack;
             const GS::ObjectState* elementId = elementWithGDLParameters.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
@@ -1294,6 +1589,8 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                 // The values given, in the order written, checked against the element once it is changed.
                 GS::Array<ArrayParameterChange> givenValues;
                 bool elementChanged = false;
+                GS::HashTable<GS::String, API_AddParID> gdlParametersTypeDictionary;
+                GS::HashTable<short, GS::String> gdlParametersIndexNameDictionary;
                 err = ACAPI_LibraryPart_GetActParameters (&getParams);
                 if (err != NoError) {
                     errMessage = GS::UniString::Printf ("Failed to read the GDL parameters of element with guid %T (ACAPI_LibraryPart_GetActParameters)", APIGuidToString (elemGuid).ToPrintf ());
@@ -1302,8 +1599,6 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                         paramsBefore.params = nullptr;
                     }
                     const GSSize nParams = BMGetHandleSize ((GSHandle) getParams.params) / sizeof (API_AddParType);
-                    GS::HashTable<GS::String, API_AddParID> gdlParametersTypeDictionary;
-                    GS::HashTable<short, GS::String> gdlParametersIndexNameDictionary;
                     for (GSIndex ii = 0; ii < nParams; ++ii) {
                         const API_AddParType& actParam = (*getParams.params)[ii];
                         if (actParam.typeID != APIParT_Separator) {
@@ -1425,6 +1720,23 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
 
                         memo.params = getParams.params;
                         err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_AddPars, true);
+                        if (err == APIERR_NOTSUPPORTED) {
+                            // The markers of a Section, an Elevation (on the floor plan and the story handle)
+                            // and an Interior Elevation (the common one) are Objects ACAPI_Element_Change
+                            // refuses with this error. ACAPI_Element_ChangeParameters on the marker itself
+                            // changes them and leaves the owner as it was (Archicad 30 INT), while
+                            // ACAPI_Element_ChangeExt on the owner answers NoError and keeps nothing for an
+                            // Elevation.
+                            // ACAPI_Element_ChangeParameters skips an element the user cannot edit and
+                            // answers NoError, so that is looked at first: the message then names the reason.
+                            if (!DescribeElementEditRefusal (APIERR_GENERAL, element.header).IsEmpty ()) {
+                                err = APIERR_GENERAL;
+                            } else {
+                                GS::Array<API_Guid> markerGuids;
+                                markerGuids.Push (elemGuid);
+                                err = ACAPI_Element_ChangeParameters (markerGuids, &element, &memo, &mask);
+                            }
+                        }
                         if (err != NoError) {
                             errMessage = GetElementChangeFailureMessage (err, element.header);
                         } else {
@@ -1434,24 +1746,34 @@ GS::ObjectState	SetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
                 }
                 ACAPI_LibraryPart_CloseParameters ();
                 if (elementChanged) {
-                    err = CheckWrittenParametersKept (paramOwner, getParams, writtenNames, givenValues, elemGuid, errMessage);
+                    API_GetParamsType readParams = {};
+                    err = CheckWrittenParametersKept (paramOwner, getParams, writtenNames, givenValues, elemGuid, errMessage, reportReadBack ? &readParams : nullptr);
+                    if (reportReadBack) {
+                        readBack = CreateGDLParametersReadBack (elemGdlParameters, readParams, gdlParametersTypeDictionary, gdlParametersIndexNameDictionary);
+                    }
+                    ACAPI_DisposeAddParHdl (&readParams.params);
                 }
                 ACAPI_DisposeAddParHdl (&getParams.params);
                 ACAPI_DisposeAddParHdl (&paramsBefore.params);
             }
 
+            GS::ObjectState result;
             if (err != NoError) {
                 if (errMessage.IsEmpty ()) {
-                    executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change parameters of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
+                    result = CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change parameters of element with guid %T", APIGuidToString (elemGuid).ToPrintf ()));
                 } else {
-                    executionResults (CreateFailedExecutionResult (err, errMessage));
+                    result = CreateFailedExecutionResult (err, errMessage);
                 }
             } else if (dryRun) {
-                executionResults (CreateWouldChangeExecutionResult (wouldChange));
+                result = CreateWouldChangeExecutionResult (wouldChange);
             } else {
                 changeReporter.MarkChanged (elemGuid);
-                executionResults (CreateSuccessfulExecutionResult ());
+                result = CreateSuccessfulExecutionResult ();
             }
+            if (readBack.HasValue ()) {
+                result.Add ("readBack", *readBack);
+            }
+            executionResults (result);
         }
 
         return NoError;
@@ -1843,7 +2165,7 @@ static API_Guid GetOpeningMarkerGuid (const API_Element& element)
 // With allowChangeMarker a Change Marker is accepted too (#2930): its marker head is the
 // object element changeMarker.markerGuid names, which ACAPI_Element_ChangeExt takes as the
 // ChangeMarker's marker sub-element the way it takes an opening's marker. A Change Marker
-// without a head (markerComponent CloudOnly) has no marker.
+// without a head (markerComponent CloudOnly) has no marker, whatever markerGuid says.
 // With a non-null `hasMarker` an element without a marker is not an error (#3236): `hasMarker`
 // is set to false and `marker` is left empty.
 static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Element& element, API_ElementMemo& memo, API_SubElement& marker, GS::UniString& errMessage, bool allowChangeMarker = false, bool* hasMarker = nullptr)
@@ -1873,7 +2195,10 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
         return APIERR_BADELEMENTTYPE;
     }
 
-    const API_Guid markerGuid = isChangeMarker ? element.changeMarker.markerGuid : GetOpeningMarkerGuid (element);
+    // Archicad 28 and 30 keep a hidden marker head on a Change Marker that shows only its cloud
+    // (markerGuid is set), Archicad 29 none (#3882): the cloud-only marker has no head either way.
+    const bool isCloudOnly = isChangeMarker && element.changeMarker.markerComponent == APICMCT_CloudOnly;
+    const API_Guid markerGuid = isChangeMarker ? (isCloudOnly ? APINULLGuid : element.changeMarker.markerGuid) : GetOpeningMarkerGuid (element);
     if (markerGuid == APINULLGuid) {
         if (hasMarker != nullptr) {
             return NoError;
@@ -1902,6 +2227,21 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
         *hasMarker = true;
     }
     return NoError;
+}
+
+// Changes the marker of an opening (or a Change Marker) to `marker` and nothing else of the element.
+// ACAPI_Element_ChangeExt refuses a skylight (APIERR_BADID in AC30 INT; the DevKit does not list it,
+// #3946), so the marker of a skylight, an object element of its own, is changed itself.
+GSErrCode ChangeMarkerOfElement (API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
+{
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (GetElemTypeId (element.header) == API_SkylightID && marker.subElem.header.guid != APINULLGuid) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, libInd);
+        return ACAPI_Element_Change (&marker.subElem, &mask, &marker.memo, APIMemoMask_AddPars, true);
+    }
+    ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
+    return ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
 }
 
 // Reads the marker of the opening back after a change and checks that it kept each of
@@ -1978,6 +2318,11 @@ static GS::HashTable<GS::String, GS::UniString> GetParameterDisplayNames (Int32 
     return displayNames;
 }
 
+GS::UniString GetParameterTypeName (const API_AddParType& param)
+{
+    return ConvertAddParIDToString (param.typeID);
+}
+
 void AddLibPartAndGDLParameters (GS::ObjectState& os, Int32 libInd, API_AddParType** params)
 {
     GS::HashTable<GS::String, GS::UniString> displayNames;
@@ -2004,6 +2349,129 @@ void AddLibPartAndGDLParameters (GS::ObjectState& os, Int32 libInd, API_AddParTy
         AddParameterFlags (parameterDetails, actParam);
         parameterListAdder (parameterDetails);
     }
+}
+
+// Writes the value of a simple (not array) parameter held in a memo or in the model view options.
+// When the value does not fit the type, `problem` says why and the parameter stays as it is.
+static bool SetSimpleStoredValue (API_AddParType& param, const GS::ObjectState& parameter, GS::UniString& problem)
+{
+    switch (param.typeID) {
+        case APIParT_Integer:
+        case APIParT_PenCol:
+        case APIParT_LineTyp:
+        case APIParT_Mater:
+        case APIParT_FillPat:
+        case APIParT_BuildingMaterial:
+        case APIParT_Profile: {
+            Int32 value = 0;
+            if (!parameter.Get (ParameterValueFieldName, value)) {
+                problem = "the given value is not an integer";
+                return false;
+            }
+            param.value.real = value;
+            break;
+        }
+        case APIParT_ColRGB:
+        case APIParT_Intens:
+        case APIParT_Length:
+        case APIParT_RealNum:
+        case APIParT_Angle: {
+            double value = 0.0;
+            Int32 integerValue = 0;
+            if (parameter.Get (ParameterValueFieldName, value)) {
+                param.value.real = value;
+            } else if (parameter.Get (ParameterValueFieldName, integerValue)) {
+                param.value.real = integerValue;
+            } else {
+                problem = "the given value is not a real number";
+                return false;
+            }
+            break;
+        }
+        case APIParT_LightSw: {
+            GS::String value;
+            if (!parameter.Get (ParameterValueFieldName, value) || (value != "On" && value != "Off")) {
+                problem = "the given value is not 'On' or 'Off'";
+                return false;
+            }
+            param.value.real = (value == "Off" ? 0 : 1);
+            break;
+        }
+        case APIParT_Boolean: {
+            bool value = false;
+            if (!parameter.Get (ParameterValueFieldName, value)) {
+                problem = "the given value is not a boolean";
+                return false;
+            }
+            param.value.real = (value ? 1 : 0);
+            break;
+        }
+        case APIParT_CString:
+        case APIParT_Title: {
+            GS::UniString value;
+            if (!parameter.Get (ParameterValueFieldName, value)) {
+                problem = "the given value is not a string";
+                return false;
+            }
+            // uStr is a fixed buffer of API_UAddParStrLen characters, terminator included.
+            GS::ucscpy (param.value.uStr, value.ToUStr (0, GS::Min (value.GetLength (), static_cast<USize> (API_UAddParStrLen - 1))).Get ());
+            break;
+        }
+        default:
+        case APIParT_Dictionary:
+            problem = "its type is not supported";
+            return false;
+    }
+    return true;
+}
+
+bool SetStoredParameterValue (API_AddParType& param, const GS::ObjectState& parameter, GS::UniString& problem)
+{
+    if (param.typeMod == API_ParSimple) {
+        return SetSimpleStoredValue (param, parameter, problem);
+    }
+
+    SetGDLParametersOfElementsCommand::ArrayParameterChange change;
+    if (!SetGDLParametersOfElementsCommand::ParseArrayParameterValue (parameter, param.typeID, change)) {
+        problem = "the given value is not a list of values of its type";
+        return false;
+    }
+
+    // A flat list is the whole array, first index outer, as AddValueAndDescriptions reports it.
+    const bool isString = (param.typeID == APIParT_CString || param.typeID == APIParT_Title);
+    const USize givenCount = isString ? change.stringValues.GetSize () : change.numberValues.GetSize ();
+    const USize itemCount = static_cast<USize> (param.dim1) * static_cast<USize> (param.dim2);
+    const bool isFlat = (change.dim2 == 1 && param.dim2 > 1);
+    if (param.value.array == nullptr || givenCount != itemCount || (!isFlat && (change.dim1 != param.dim1 || change.dim2 != param.dim2))) {
+        problem = GS::UniString::Printf ("it has %d x %d items here and %d x %d were given", (int) param.dim1, (int) param.dim2, (int) change.dim1, (int) change.dim2);
+        return false;
+    }
+
+    if (!isString) {
+        for (UIndex ii = 0; ii < itemCount; ++ii) {
+            ((double*) *param.value.array)[ii] = change.numberValues[ii];
+        }
+        return true;
+    }
+
+    // The items are consecutive null-terminated strings, so new ones need a handle of their own.
+    GSSize length = 0;
+    for (const GS::UniString& item : change.stringValues) {
+        length += item.GetLength () + 1;
+    }
+    GSHandle strings = BMAllocateHandle (length * sizeof (GS::uchar_t), ALLOCATE_CLEAR, 0);
+    if (strings == nullptr) {
+        problem = "not enough memory for its value";
+        return false;
+    }
+    GS::uchar_t* position = reinterpret_cast<GS::uchar_t*> (*strings);
+    for (const GS::UniString& item : change.stringValues) {
+        GS::ucscpy (position, item.ToUStr ().Get ());
+        position += item.GetLength () + 1;
+    }
+    BMKillHandle (&param.value.array);
+    param.value.array = strings;
+    return true;
 }
 
 // Changes one parameter of a stored parameter list in place: the marker's, or a railing
@@ -2057,72 +2525,10 @@ static GSErrCode SetOneStoredParameter (const GS::ObjectState& parameter, const 
         return APIERR_BADPARS;
     }
 
-    switch (actParam->typeID) {
-        case APIParT_Integer:
-        case APIParT_PenCol:
-        case APIParT_LineTyp:
-        case APIParT_Mater:
-        case APIParT_FillPat:
-        case APIParT_BuildingMaterial:
-        case APIParT_Profile: {
-            Int32 value = 0;
-            if (!parameter.Get (ParameterValueFieldName, value)) {
-                errMessage = GS::UniString::Printf ("Invalid input: the given value is not an integer for %s parameter %s of element %T", ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
-                return APIERR_BADPARS;
-            }
-            actParam->value.real = value;
-            break;
-        }
-        case APIParT_ColRGB:
-        case APIParT_Intens:
-        case APIParT_Length:
-        case APIParT_RealNum:
-        case APIParT_Angle: {
-            double value = 0.0;
-            Int32 integerValue = 0;
-            if (parameter.Get (ParameterValueFieldName, value)) {
-                actParam->value.real = value;
-            } else if (parameter.Get (ParameterValueFieldName, integerValue)) {
-                actParam->value.real = integerValue;
-            } else {
-                errMessage = GS::UniString::Printf ("Invalid input: the given value is not a real number for %s parameter %s of element %T", ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
-                return APIERR_BADPARS;
-            }
-            break;
-        }
-        case APIParT_LightSw: {
-            GS::String value;
-            if (!parameter.Get (ParameterValueFieldName, value) || (value != "On" && value != "Off")) {
-                errMessage = GS::UniString::Printf ("Invalid input: the given value is not 'On' or 'Off' for %s parameter %s of element %T", ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
-                return APIERR_BADPARS;
-            }
-            actParam->value.real = (value == "Off" ? 0 : 1);
-            break;
-        }
-        case APIParT_Boolean: {
-            bool value = false;
-            if (!parameter.Get (ParameterValueFieldName, value)) {
-                errMessage = GS::UniString::Printf ("Invalid input: the given value is not a boolean for %s parameter %s of element %T", ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
-                return APIERR_BADPARS;
-            }
-            actParam->value.real = (value ? 1 : 0);
-            break;
-        }
-        case APIParT_CString:
-        case APIParT_Title: {
-            GS::UniString value;
-            if (!parameter.Get (ParameterValueFieldName, value)) {
-                errMessage = GS::UniString::Printf ("Invalid input: the given value is not a string for %s parameter %s of element %T", ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
-                return APIERR_BADPARS;
-            }
-            // uStr is a fixed buffer of API_UAddParStrLen characters, terminator included.
-            GS::ucscpy (actParam->value.uStr, value.ToUStr (0, GS::Min (value.GetLength (), static_cast<USize> (API_UAddParStrLen - 1))).Get ());
-            break;
-        }
-        default:
-        case APIParT_Dictionary:
-            errMessage = GS::UniString::Printf ("Invalid input: the type of %s parameter %s of element %T is not supported", ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
-            return APIERR_BADPARS;
+    GS::UniString problem;
+    if (!SetSimpleStoredValue (*actParam, parameter, problem)) {
+        errMessage = GS::UniString::Printf ("Invalid input: %T for %s parameter %s of element %T", problem.ToPrintf (), ownerKind, actParam->name, APIGuidToString (elemGuid).ToPrintf ());
+        return APIERR_BADPARS;
     }
 
     if (writtenName != nullptr) {
@@ -2446,15 +2852,11 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
                 // opening's (or the Change Marker's) own fields and memo alone, and the marker goes back whole with the
                 // parameters changed above - as ApplyWindowOrDoorFavoriteToDefaults hands a
                 // favorite's marker to ACAPI_Element_ChangeDefaultsExt with a full mask.
-                API_Element mask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (mask);
-                ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
-                err = ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
+                err = ChangeMarkerOfElement (element, memo, marker);
                 if (err != NoError) {
                     errMessage = GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ());
                 } else if (GetElemTypeId (element.header) == API_SkylightID) {
-                    // The DevKit lists windows and doors for ACAPI_Element_ChangeExt, not skylights
-                    // (#3579), so the skylight's marker is read back: a value it did not keep fails.
+                    // The skylight's marker is read back (#3579): a value it did not keep fails.
                     err = CheckMarkerParametersKept (element.header.guid != APINULLGuid ? element.header.guid : elemGuid, marker.memo.params, writtenNames, errMessage);
                 }
             }
@@ -2472,6 +2874,321 @@ GS::ObjectState SetMarkerParametersOfElementsCommand::Execute (const GS::ObjectS
 
     changeReporter.Report ();
 
+    return response;
+}
+
+// The symbols a Stair shows on the floor plan and on the reflected ceiling plan are marker sub-elements of the
+// Stair, found by their flag. The API gives a placed Stair only their number (nFPDMarkers, nRCPDMarkers), so
+// they are reached in the tool defaults.
+struct StairSymbolKind
+{
+    const char*         name;
+    UInt32              flag;
+};
+
+static const StairSymbolKind StairSymbolKinds[] = {
+    { "Grid",           APISubElemFlag_GridMarker },
+    { "BreakMark",      APISubElemFlag_BreakMarkMarker },
+    { "WalkingLine",    APISubElemFlag_WalkingLineMarker },
+    { "Numbering",      APISubElemFlag_NumberingMarker },
+    { "UpDownText",     APISubElemFlag_UpDownTextMarker },
+    { "Description",    APISubElemFlag_DescriptionMarker },
+};
+
+struct StairSymbolView
+{
+    const char*         name;
+    API_SubElementType  subType;
+};
+
+static const StairSymbolView StairSymbolViews[] = {
+    { "FloorPlan",              APISubElement_StairFPDMarker },
+    { "ReflectedCeilingPlan",   APISubElement_StairRCPDMarker },
+};
+
+// Reads the Stair tool defaults with one symbol. Archicad answers an error for a symbol the view does not
+// have (the reflected ceiling plan has no numbering and no up/down text). The caller disposes both memos.
+static GSErrCode GetStairDefaultsWithSymbol (const StairSymbolView& view, const StairSymbolKind& kind, API_Element& stair, API_ElementMemo& memo, API_SubElement& symbol)
+{
+    stair = {};
+#ifdef ServerMainVers_2600
+    stair.header.type = API_StairID;
+#else
+    stair.header.typeID = API_StairID;
+#endif
+    symbol.subType = view.subType;
+    symbol.subElemFlags = kind.flag;
+    const GSErrCode err = ACAPI_Element_GetDefaultsExt (&stair, &memo, 1UL, &symbol);
+    if (err == NoError && symbol.memo.params == nullptr) {
+        return APIERR_GENERAL;
+    }
+    return err;
+}
+
+// Archicad 30 INT refuses the sub-element with APIERR_BADPARS when its own mask is set, and takes its parameter
+// list with the mask cleared. The mask of the stair is cleared too: only the symbol changes.
+static GSErrCode ChangeStairSymbolOfDefaults (API_Element& stair, API_ElementMemo& memo, API_SubElement& symbol)
+{
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_CLEAR (symbol.mask);
+    return ACAPI_Element_ChangeDefaultsExt (&stair, &memo, &mask, 1UL, &symbol);
+}
+
+GetStairSymbolParametersOfDefaultsCommand::GetStairSymbolParametersOfDefaultsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetStairSymbolParametersOfDefaultsCommand::GetName () const
+{
+    return "GetStairSymbolParametersOfDefaults";
+}
+
+GS::Optional<GS::UniString> GetStairSymbolParametersOfDefaultsCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "view": {
+            "$ref": "#/StairSymbolViewType",
+            "description": "Optional. Only the symbols of this view are returned."
+        },
+        "symbol": {
+            "$ref": "#/StairSymbolType",
+            "description": "Optional. Only this symbol is returned."
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive). A name a symbol does not have is left out.",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "additionalProperties": false
+})";
+}
+
+GS::Optional<GS::UniString> GetStairSymbolParametersOfDefaultsCommand::GetRawResponseSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "symbols": {
+            "type": "array",
+            "description": "The symbols of the Stair tool defaults. A symbol a view does not have is left out.",
+            "items": {
+                "$ref": "#/StairSymbolParameters"
+            }
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "symbols"
+    ]
+})";
+}
+
+GS::ObjectState GetStairSymbolParametersOfDefaultsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::UniString onlyView;
+    GS::UniString onlySymbol;
+    GS::Array<GS::UniString> parameterNames;
+    parameters.Get ("view", onlyView);
+    parameters.Get ("symbol", onlySymbol);
+    const bool namesGiven = parameters.Get ("parameterNames", parameterNames);
+
+    GS::ObjectState response;
+    const auto& symbols = response.AddList<GS::ObjectState> ("symbols");
+    for (const StairSymbolView& view : StairSymbolViews) {
+        for (const StairSymbolKind& kind : StairSymbolKinds) {
+            API_Element stair = {};
+            API_ElementMemo memo = {};
+            API_SubElement symbol = {};
+            const GS::OnExit cleanup ([&]() {
+                ACAPI_DisposeElemMemoHdls (&memo);
+                ACAPI_DisposeElemMemoHdls (&symbol.memo);
+            });
+            if ((!onlyView.IsEmpty () && onlyView != view.name) || (!onlySymbol.IsEmpty () && onlySymbol != kind.name)) {
+                continue;
+            }
+            if (GetStairDefaultsWithSymbol (view, kind, stair, memo, symbol) != NoError) {
+                continue;
+            }
+            GS::ObjectState os ("view", GS::UniString (view.name), "symbol", GS::UniString (kind.name));
+            GS::ObjectState libPartAndParameters;
+            AddLibPartAndGDLParameters (libPartAndParameters, symbol.subElem.object.libInd, symbol.memo.params);
+            GS::ObjectState libPart;
+            if (libPartAndParameters.Get ("libPart", libPart)) {
+                os.Add ("libPart", libPart);
+            }
+            GS::Array<GS::ObjectState> allParameters;
+            libPartAndParameters.Get ("parameters", allParameters);
+            const auto& symbolParameters = os.AddList<GS::ObjectState> ("parameters");
+            for (const GS::ObjectState& parameter : allParameters) {
+                GS::UniString name;
+                parameter.Get ("name", name);
+                bool wanted = !namesGiven;
+                for (const GS::UniString& parameterName : parameterNames) {
+                    wanted = wanted || name.IsEqual (parameterName, CaseInsensitive);
+                }
+                if (wanted) {
+                    symbolParameters (parameter);
+                }
+            }
+            symbols (os);
+        }
+    }
+    return response;
+}
+
+SetStairSymbolParametersOfDefaultsCommand::SetStairSymbolParametersOfDefaultsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String SetStairSymbolParametersOfDefaultsCommand::GetName () const
+{
+    return "SetStairSymbolParametersOfDefaults";
+}
+
+GS::Optional<GS::UniString> SetStairSymbolParametersOfDefaultsCommand::GetInputParametersSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "symbols": {
+            "type": "array",
+            "description": "The symbols to change, with their parameters.",
+            "items": {
+                "$ref": "#/StairSymbolParametersUpdate"
+            }
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "symbols"
+    ]
+})";
+}
+
+GS::Optional<GS::UniString> SetStairSymbolParametersOfDefaultsCommand::GetRawResponseSchema () const
+{
+    return R"({
+    "type": "object",
+    "properties": {
+        "executionResults": {
+            "$ref": "#/ExecutionResults"
+        }
+    },
+    "additionalProperties": false,
+    "required": [
+        "executionResults"
+    ]
+})";
+}
+
+static GS::ObjectState SetStairSymbolParametersOfDefaults (const GS::ObjectState& data)
+{
+    GS::UniString viewName;
+    GS::UniString symbolName;
+    data.Get ("view", viewName);
+    data.Get ("symbol", symbolName);
+    const StairSymbolView* view = nullptr;
+    for (const StairSymbolView& candidate : StairSymbolViews) {
+        if (viewName == candidate.name) {
+            view = &candidate;
+        }
+    }
+    const StairSymbolKind* kind = nullptr;
+    for (const StairSymbolKind& candidate : StairSymbolKinds) {
+        if (symbolName == candidate.name) {
+            kind = &candidate;
+        }
+    }
+    if (view == nullptr || kind == nullptr) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "Unknown view or symbol.");
+    }
+
+    API_Element stair = {};
+    API_ElementMemo memo = {};
+    API_SubElement symbol = {};
+    API_Element stairBefore = {};
+    API_ElementMemo memoBefore = {};
+    API_SubElement symbolBefore = {};
+    API_Element stairAfter = {};
+    API_ElementMemo memoAfter = {};
+    API_SubElement symbolAfter = {};
+    const GS::OnExit cleanup ([&]() {
+        ACAPI_DisposeElemMemoHdls (&memo);
+        ACAPI_DisposeElemMemoHdls (&symbol.memo);
+        ACAPI_DisposeElemMemoHdls (&memoBefore);
+        ACAPI_DisposeElemMemoHdls (&symbolBefore.memo);
+        ACAPI_DisposeElemMemoHdls (&memoAfter);
+        ACAPI_DisposeElemMemoHdls (&symbolAfter.memo);
+    });
+
+    GSErrCode err = GetStairDefaultsWithSymbol (*view, *kind, stair, memo, symbol);
+    if (err == NoError) {
+        err = GetStairDefaultsWithSymbol (*view, *kind, stairBefore, memoBefore, symbolBefore);
+    }
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString ("The Stair tool defaults have no ") + symbolName + " symbol in the view " + viewName + " (see GetStairSymbolParametersOfDefaults).");
+    }
+
+    GS::Array<GS::ObjectState> parameters;
+    data.Get ("parameters", parameters);
+    GS::Array<GS::String> writtenNames;
+    GS::UniString errMessage;
+    for (const GS::ObjectState& parameter : parameters) {
+        GS::String writtenName;
+        err = SetOneStoredParameter (parameter, APINULLGuid, symbol.memo.params, "stair symbol", errMessage, &writtenName);
+        if (err != NoError) {
+            // SetOneStoredParameter names the element of the parameter list, which the defaults do not have.
+            errMessage.ReplaceAll ("element " + APIGuidToString (APINULLGuid), "the Stair tool defaults");
+            return CreateFailedExecutionResult (err, errMessage);
+        }
+        if (!writtenNames.Contains (writtenName)) {
+            writtenNames.Push (writtenName);
+        }
+    }
+
+    err = ChangeStairSymbolOfDefaults (stair, memo, symbol);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Archicad refused the change of the symbol in the Stair tool defaults.");
+    }
+
+    err = GetStairDefaultsWithSymbol (*view, *kind, stairAfter, memoAfter, symbolAfter);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "The symbol of the Stair tool defaults was changed, but could not be read back to check it.");
+    }
+    API_GetParamsType paramsWritten = {};
+    paramsWritten.params = symbol.memo.params;
+    API_GetParamsType paramsAfter = {};
+    paramsAfter.params = symbolAfter.memo.params;
+    const GS::UniString notKeptNames = GetNotKeptParameterNames (paramsWritten, paramsAfter, writtenNames);
+    if (!notKeptNames.IsEmpty ()) {
+        const bool putBack = ChangeStairSymbolOfDefaults (stairBefore, memoBefore, symbolBefore) == NoError;
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not keep the value of ") + notKeptNames +
+            (putBack ? ". The symbol was put back as it was." : ". The symbol could not be put back as it was."));
+    }
+    return CreateSuccessfulExecutionResult ();
+}
+
+GS::ObjectState SetStairSymbolParametersOfDefaultsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> symbols;
+    parameters.Get ("symbols", symbols);
+
+    GS::ObjectState response;
+    const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
+    ACAPI_CallUndoableCommand ("Set Stair Symbol Parameters of Defaults", [&]() -> GSErrCode {
+        for (const GS::ObjectState& symbol : symbols) {
+            executionResults (SetStairSymbolParametersOfDefaults (symbol));
+        }
+        return NoError;
+    });
     return response;
 }
 
@@ -2647,23 +3364,9 @@ GS::Optional<GS::UniString> SetMarkerLibraryPartOfElementsCommand::GetInputParam
     "properties": {
         "elementsWithMarkerLibraryPart": {
             "type": "array",
-            "description": "The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
+            "description": "The elements with the library part their marker should use: Windows, Doors, Skylights, Sections, Elevations, Interior Elevations, Details and Worksheets. A Window, Door or Skylight without a marker gets one with this library part; a Section, Elevation or Interior Elevation that shows no marker of the kind given gets none.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "libraryPartName": {
-                        "type": "string",
-                        "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "libraryPartName"
-                ]
+                "$ref": "#/ElementsWithMarkerLibraryPartItem"
             }
         }
     },
@@ -2723,6 +3426,19 @@ static GSErrCode GetMarkerParentOf (API_ElemTypeID typeID, API_LibPart& markerPa
     return err;
 }
 
+// Whether libPart is the library part with the unique ID `ancestor` or one derived from it.
+static bool IsLibraryPartOrSubtypeOf (const API_LibPart& libPart, const char* ancestor)
+{
+    if (strcmp (libPart.ownUnID, ancestor) == 0) {
+        return true;
+    }
+#ifdef ServerMainVers_2700
+    return ACAPI_LibraryPart_CheckLibPartSubtypeOf (libPart.ownUnID, ancestor) == NoError;
+#else
+    return ACAPI_Goodies (APIAny_CheckLibPartSubtypeOfID, (void*) libPart.ownUnID, (void*) ancestor) == NoError;
+#endif
+}
+
 static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart& libPart)
 {
     const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
@@ -2737,15 +3453,7 @@ static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart
     if (err != NoError) {
         return false;
     }
-    const char* ancestor = markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID;
-    if (strcmp (libPart.ownUnID, ancestor) == 0) {
-        return true;
-    }
-#ifdef ServerMainVers_2700
-    return ACAPI_LibraryPart_CheckLibPartSubtypeOf (libPart.ownUnID, ancestor) == NoError;
-#else
-    return ACAPI_Goodies (APIAny_CheckLibPartSubtypeOfID, (void*) libPart.ownUnID, (void*) ancestor) == NoError;
-#endif
+    return IsLibraryPartOrSubtypeOf (libPart, markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID);
 }
 
 // The marker object a window or door without a marker gets (#3236): the marker of the opening
@@ -2787,6 +3495,539 @@ static void PrepareNewMarkerOfOpening (const API_Element& opening, API_SubElemen
     }
 }
 
+// The library part with this name, when it can be the marker of the opening (only its type counts).
+static GSErrCode FindMarkerLibraryPartFor (const API_Element& opening, const GS::UniString& libName, API_LibPart& libPart, GS::UniString& errMessage)
+{
+    const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
+    const char* openingKind = openingTypeId == API_WindowID ? "Window" : (openingTypeId == API_DoorID ? "Door" : "Skylight");
+    GSErrCode err = SearchMarkerLibraryPart (libName, libPart);
+    if (err != NoError) {
+        errMessage = GS::UniString::Printf ("Not found marker library part with name '%T' for a %s", libName.ToPrintf (), openingKind);
+        return err;
+    }
+
+    // The search fills in the index; the unique ID the ancestry check needs comes with the full record.
+    err = ACAPI_LibraryPart_Get (&libPart);
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError || !IsMarkerLibraryPartOf (opening, libPart)) {
+        errMessage = GS::UniString::Printf ("'%T' is not a marker library part for a %s", libName.ToPrintf (), openingKind);
+        return APIERR_BADPARS;
+    }
+    return NoError;
+}
+
+// Gives the marker this library part with the library part's own default parameters, as
+// PrepareWindowOrDoorDefaults gives them to a marker built from the marker parent.
+static GSErrCode SetLibraryPartOfMarker (const API_LibPart& libPart, API_SubElement& marker, GS::UniString& errMessage)
+{
+    double a = 0.0;
+    double b = 0.0;
+    Int32 addParNum = 0;
+    API_AddParType** addPars = nullptr;
+    const GSErrCode err = ACAPI_LibraryPart_GetParams (libPart.index, &a, &b, &addParNum, &addPars);
+    if (err != NoError || addPars == nullptr) {
+        if (addPars != nullptr) {
+            ACAPI_DisposeAddParHdl (&addPars);
+        }
+        errMessage = GS::UniString::Printf ("Failed to get the parameters of library part '%T'", GS::UniString (libPart.docu_UName).ToPrintf ());
+        return err != NoError ? err : APIERR_GENERAL;
+    }
+    if (marker.memo.params != nullptr) {
+        ACAPI_DisposeAddParHdl (&marker.memo.params);
+    }
+    marker.memo.params = addPars;
+    marker.subElem.object.libInd = libPart.index;
+    return NoError;
+}
+
+GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS::UniString& libName, API_SubElement& marker, GS::UniString& errMessage)
+{
+    API_LibPart libPart = {};
+    const GSErrCode err = FindMarkerLibraryPartFor (opening, libName, libPart, errMessage);
+    if (err != NoError) {
+        return err;
+    }
+    ACAPI_DisposeElemMemoHdls (&marker.memo);
+    PrepareNewMarkerOfOpening (opening, marker);
+    return SetLibraryPartOfMarker (libPart, marker, errMessage);
+}
+
+// --- Markers of Sections, Elevations, Interior Elevations, Details and Worksheets (#4611) ---
+//
+// These markers are object elements of their own (the ids GetSectionsAndElevationsDetails and
+// GetDetailsOfElements give), but ACAPI_Element_Change refuses them. ACAPI_Element_ChangeParameters on
+// the marker itself changes them and leaves the owner as it was, as SetGDLParametersOfElements does it
+// (#4604). The DevKit (API_CutPlaneType) changes them together with their owner, with
+// ACAPI_Element_ChangeExt and the marker as a sub-element (Do_ChangeElem, Do_ChangeInteriorElevation).
+// In Archicad 30 that answered NoError and kept nothing for an Elevation and for the common marker of an
+// Interior Elevation, and changing a segment's marker set the common marker's size to 0 and its pen to 1
+// (#3567, #4625). So it is only the second try, and never for those two. Everything is read back: the
+// markers must use the new library part, and the owner's marker settings must be as they were. When
+// they are not, the owner is put back.
+
+enum class ViewMarkerKind {
+    Main,
+    StoryHandle,
+    Common
+};
+
+static bool IsViewMarkerOwner (API_ElemTypeID typeId)
+{
+    return typeId == API_CutPlaneID || typeId == API_ElevationID || typeId == API_InteriorElevationID ||
+        typeId == API_DetailID || typeId == API_WorksheetID;
+}
+
+static const char* GetViewMarkerKindName (ViewMarkerKind kind)
+{
+    switch (kind) {
+        case ViewMarkerKind::StoryHandle: return "story handle marker";
+        case ViewMarkerKind::Common:      return "common marker";
+        default:                          return "marker";
+    }
+}
+
+static GSSize CountInteriorElevationSegments (const API_ElementMemo& memo)
+{
+    return memo.intElevSegments != nullptr ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment) : 0;
+}
+
+// The segment whose markers are changed: the one of a Section or an Elevation, the given one of an
+// Interior Elevation. Null for a Detail and a Worksheet, and for a segment index out of range.
+static const API_SectionSegment* GetViewMarkerSegment (const API_Element& owner, const API_ElementMemo& memo, Int32 segmentIndex)
+{
+    switch (GetElemTypeId (owner.header)) {
+        case API_CutPlaneID:
+            return &owner.cutPlane.segment;
+        case API_ElevationID:
+            return &owner.elevation.segment;
+        case API_InteriorElevationID:
+            return (segmentIndex >= 0 && segmentIndex < CountInteriorElevationSegments (memo)) ? &memo.intElevSegments[segmentIndex] : nullptr;
+        default:
+            return nullptr;
+    }
+}
+
+// The placed marker objects of this kind: the start, middle and end marker of a section line, which
+// all show the one library part of the Marker panel, its story handle marker, the common marker of an
+// Interior Elevation, or the marker of a Detail or a Worksheet. Markers that are not shown (a null
+// guid) are left out.
+static GS::Array<API_Guid> GetViewMarkerGuids (const API_Element& owner, const API_ElementMemo& memo, ViewMarkerKind kind, Int32 segmentIndex)
+{
+    GS::Array<API_Guid> guids;
+    const auto add = [&guids] (const API_Guid& guid) {
+        if (guid != APINULLGuid && !guids.Contains (guid)) {
+            guids.Push (guid);
+        }
+    };
+
+    const API_ElemTypeID typeId = GetElemTypeId (owner.header);
+    if (typeId == API_DetailID || typeId == API_WorksheetID) {
+        if (kind == ViewMarkerKind::Main) {
+            add (owner.detail.markId);
+        }
+        return guids;
+    }
+    if (kind == ViewMarkerKind::Common) {
+        if (typeId == API_InteriorElevationID) {
+            add (owner.interiorElevation.markerGuid);
+        }
+        return guids;
+    }
+    const API_SectionSegment* segment = GetViewMarkerSegment (owner, memo, segmentIndex);
+    if (segment == nullptr) {
+        return guids;
+    }
+    if (kind == ViewMarkerKind::Main) {
+        add (segment->begMarkerId);
+        add (segment->midMarkerId);
+        add (segment->endMarkerId);
+    } else {
+        add (segment->shSymbolId);
+    }
+    return guids;
+}
+
+// The owner's marker settings this change must leave as they were, as "name value" texts, so two
+// readings can be compared and the difference named.
+static GS::Array<GS::UniString> GetViewMarkerOwnerSettings (const API_Element& owner, const API_ElementMemo& memo, Int32 segmentIndex)
+{
+    GS::Array<GS::UniString> settings;
+    const API_ElemTypeID typeId = GetElemTypeId (owner.header);
+    if (typeId == API_InteriorElevationID) {
+        const API_InteriorElevationType& intElev = owner.interiorElevation;
+        settings.Push (GS::UniString::Printf ("useCommonMarker %s", intElev.useCommonMarker ? "true" : "false"));
+        settings.Push (GS::UniString::Printf ("commonMarkerPenIndex %d", static_cast<int> (intElev.markerPen)));
+        settings.Push (GS::UniString::Printf ("commonMarkerFontIndex %d", static_cast<int> (intElev.markerFont)));
+        settings.Push (GS::UniString::Printf ("commonMarkerSize %.6f", intElev.markerSize));
+        settings.Push (GS::UniString::Printf ("commonMarkerTextSize %.6f", intElev.markerTextSize));
+    } else if (typeId == API_DetailID || typeId == API_WorksheetID) {
+        settings.Push (GS::UniString::Printf ("penIndex %d", static_cast<int> (owner.detail.pen)));
+        settings.Push (GS::UniString::Printf ("angle %.6f", owner.detail.angle));
+        settings.Push (GS::UniString::Printf ("isHorizontalMarker %s", owner.detail.horizontalMarker ? "true" : "false"));
+    }
+    const API_SectionSegment* segment = GetViewMarkerSegment (owner, memo, segmentIndex < 0 ? 0 : segmentIndex);
+    if (segment != nullptr) {
+        settings.Push (GS::UniString::Printf ("markerSize %.6f", segment->markerSize));
+        settings.Push (GS::UniString::Printf ("storyHandleMarkerPenIndex %d", static_cast<int> (segment->shMarkerPen)));
+        settings.Push (GS::UniString::Printf ("storyHandleMarkerSize %.6f", segment->shMarkerSize));
+    }
+    return settings;
+}
+
+static GS::UniString DescribeChangedSettings (const GS::Array<GS::UniString>& before, const GS::Array<GS::UniString>& after)
+{
+    GS::UniString changed;
+    for (UIndex i = 0; i < before.GetSize (); ++i) {
+        const GS::UniString now = i < after.GetSize () ? after[i] : GS::UniString ("(not read)");
+        if (now != before[i]) {
+            changed += GS::UniString (changed.IsEmpty () ? "" : ", ") + now + " (was " + before[i] + ")";
+        }
+    }
+    return changed;
+}
+
+// Whether libPart can be one of these markers: Archicad's marker parent for the owner's type, or the
+// subtype the marker's present library part is in (a story handle marker has a parent of its own),
+// or a library part derived from one of them.
+static bool IsViewMarkerLibraryPart (API_ElemTypeID ownerTypeId, Int32 presentLibInd, const API_LibPart& libPart)
+{
+    API_LibPart markerParent = {};
+    if (GetMarkerParentOf (ownerTypeId, markerParent) == NoError &&
+        IsLibraryPartOrSubtypeOf (libPart, markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID)) {
+        return true;
+    }
+
+    API_LibPart present = {};
+    present.index = presentLibInd;
+    const bool isRead = presentLibInd > 0 && ACAPI_LibraryPart_Get (&present) == NoError;
+    delete present.location;
+    present.location = nullptr;
+    return isRead && present.parentUnID[0] != '\0' && IsLibraryPartOrSubtypeOf (libPart, present.parentUnID);
+}
+
+// Reads the owner, with its segments for an Interior Elevation. `memo` is the caller's to dispose.
+static GSErrCode GetViewMarkerOwner (const API_Guid& guid, API_Element& owner, API_ElementMemo& memo)
+{
+    owner = {};
+    memo = {};
+    owner.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&owner);
+    if (err == NoError && GetElemTypeId (owner.header) == API_InteriorElevationID) {
+        err = ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_SectionSegments);
+    }
+    return err;
+}
+
+// Reads the placed marker object as the sub-element ACAPI_Element_ChangeExt takes. `marker.memo`
+// is the caller's to dispose.
+static GSErrCode GetViewMarkerSubElement (const API_Guid& markerGuid, ViewMarkerKind kind, API_SubElement& marker)
+{
+    marker = {};
+    switch (kind) {
+        case ViewMarkerKind::StoryHandle: marker.subType = APISubElement_SHMarker; break;
+        case ViewMarkerKind::Common:      marker.subType = APISubElement_CommonMarker; break;
+        default:                          marker.subType = APISubElement_MainMarker; break;
+    }
+    marker.subElem.header.guid = markerGuid;
+    GSErrCode err = ACAPI_Element_Get (&marker.subElem);
+    if (err == NoError) {
+        err = ACAPI_Element_GetMemo (markerGuid, &marker.memo, APIMemoMask_AddPars);
+    }
+    if (err == NoError && marker.memo.params == nullptr) {
+        err = APIERR_GENERAL;
+    }
+    ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
+    return err;
+}
+
+// Gives the placed marker objects themselves the library part and the parameters of `marker`.
+// ACAPI_Element_ChangeParameters skips an element the user cannot edit and answers NoError, so the
+// owner is looked at first.
+static GSErrCode ChangeViewMarkerObjects (const API_Element& owner, const GS::Array<API_Guid>& markerGuids, const API_SubElement& marker)
+{
+    if (!DescribeElementEditRefusal (APIERR_GENERAL, owner.header).IsEmpty ()) {
+        return APIERR_GENERAL;
+    }
+    for (const API_Guid& markerGuid : markerGuids) {
+        API_Element element = {};
+        element.header.guid = markerGuid;
+        GSErrCode err = ACAPI_Element_Get (&element);
+        if (err != NoError) {
+            return err;
+        }
+        element.object.libInd = marker.subElem.object.libInd;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, libInd);
+        API_ElementMemo memo = {};      // the parameters stay the caller's
+        memo.params = marker.memo.params;
+        err = ACAPI_Element_ChangeParameters ({ markerGuid }, &element, &memo, &mask);
+        if (err != NoError) {
+            return err;
+        }
+    }
+    return NoError;
+}
+
+// Whether every one of these placed marker objects uses the library part.
+static bool UseLibraryPart (const GS::Array<API_Guid>& markerGuids, Int32 libInd)
+{
+    for (const API_Guid& markerGuid : markerGuids) {
+        API_Element marker = {};
+        marker.header.guid = markerGuid;
+        if (ACAPI_Element_Get (&marker) != NoError || marker.object.libInd != libInd) {
+            return false;
+        }
+    }
+    return !markerGuids.IsEmpty ();
+}
+
+// Changes the marker of `kind` of the owner (the segment `segmentIndex` of an Interior Elevation) to
+// `marker` together with its owner, and nothing else of the owner.
+static GSErrCode ChangeViewMarker (const API_Element& owner, ViewMarkerKind kind, Int32 segmentIndex, API_SubElement& marker)
+{
+    API_Element element = owner;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    UInt64 memoMask = 0;
+    Int32 subIndex = 0;
+    if (GetElemTypeId (owner.header) == API_InteriorElevationID) {
+        // The segments go along unchanged, as in SetInteriorElevationsDetails: without them Archicad
+        // refused a change of the interior elevation on AC29 (#3485).
+        GSErrCode err = ACAPI_Element_GetMemo (owner.header.guid, &memo, APIMemoMask_SectionSegments);
+        if (err != NoError || CountInteriorElevationSegments (memo) == 0) {
+            return err != NoError ? err : APIERR_GENERAL;
+        }
+        subIndex = kind == ViewMarkerKind::Common ? 0 : segmentIndex;
+        element.interiorElevation.segment = memo.intElevSegments[subIndex];
+        memoMask = APIMemoMask_SectionSegments;
+    }
+    return ACAPI_Element_ChangeExt (&element, &mask, &memo, memoMask, 1UL, &marker, true, subIndex);
+}
+
+// Writes the owner's marker settings GetViewMarkerOwnerSettings compares back as they are in
+// `original`, with ACAPI_Element_ChangeParameters, which SetInteriorElevationsDetails found to keep
+// the common marker where ACAPI_Element_ChangeExt did not (#3567).
+static GSErrCode PutBackViewMarkerOwnerSettings (const API_Element& original, const API_ElementMemo& originalMemo, Int32 segmentIndex)
+{
+    API_Element element = original;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    API_SectionSegment segmentMask = {};
+    ACAPI_ELEMENT_MASK_SET (segmentMask, API_SectionSegment, markerSize);
+    ACAPI_ELEMENT_MASK_SET (segmentMask, API_SectionSegment, shMarkerPen);
+    ACAPI_ELEMENT_MASK_SET (segmentMask, API_SectionSegment, shMarkerSize);
+    switch (GetElemTypeId (original.header)) {
+        case API_CutPlaneID:
+            mask.cutPlane.segment = segmentMask;
+            break;
+        case API_ElevationID:
+            mask.elevation.segment = segmentMask;
+            break;
+        case API_InteriorElevationID: {
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, useCommonMarker);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerPen);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerFont);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerSize);
+            ACAPI_ELEMENT_MASK_SET (mask, API_InteriorElevationType, markerTextSize);
+            const API_SectionSegment* segment = GetViewMarkerSegment (original, originalMemo, segmentIndex < 0 ? 0 : segmentIndex);
+            if (segment != nullptr) {
+                element.interiorElevation.segment = *segment;
+                mask.interiorElevation.segment = segmentMask;
+            }
+            break;
+        }
+        case API_DetailID:
+        case API_WorksheetID:
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, pen);
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, angle);
+            ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, horizontalMarker);
+            break;
+        default:
+            return APIERR_BADPARS;
+    }
+    return ACAPI_Element_ChangeParameters ({ original.header.guid }, &element, nullptr, &mask);
+}
+
+static GS::ObjectState SetLibraryPartOfViewMarker (const API_Guid& elemGuid, const GS::UniString& libName, ViewMarkerKind kind, const GS::Optional<Int32>& givenSegmentIndex, bool& changed)
+{
+    changed = false;
+    const GS::UniString guidText = APIGuidToString (elemGuid);
+
+    API_Element owner = {};
+    API_ElementMemo ownerMemo = {};
+    const GS::OnExit ownerMemoGuard ([&ownerMemo] () { ACAPI_DisposeElemMemoHdls (&ownerMemo); });
+    GSErrCode err = GetViewMarkerOwner (elemGuid, owner, ownerMemo);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to read element with guid %T.", guidText.ToPrintf ()));
+    }
+
+    const API_ElemTypeID typeId = GetElemTypeId (owner.header);
+    const bool isInteriorElevation = typeId == API_InteriorElevationID;
+    const bool isDetailOrWorksheet = typeId == API_DetailID || typeId == API_WorksheetID;
+    if (isDetailOrWorksheet && kind != ViewMarkerKind::Main) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T is a Detail or a Worksheet, which has only its marker: leave marker out or give 'Main'.", guidText.ToPrintf ()));
+    }
+    if (!isInteriorElevation && kind == ViewMarkerKind::Common) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T is not an Interior Elevation: only those have a common marker.", guidText.ToPrintf ()));
+    }
+    const bool takesSegment = isInteriorElevation && kind != ViewMarkerKind::Common;
+    if (givenSegmentIndex.HasValue () && !takesSegment) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("segmentIndex is only for the marker and the story handle marker of a segment of an Interior Elevation (element %T).", guidText.ToPrintf ()));
+    }
+    const GSSize nSegments = CountInteriorElevationSegments (ownerMemo);
+    const Int32 segmentIndex = givenSegmentIndex.HasValue () ? *givenSegmentIndex : -1;
+    if (takesSegment && (segmentIndex < 0 || segmentIndex >= nSegments)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T is an Interior Elevation: give the segmentIndex of the segment whose %s to change, from 0 to %d, or 'Common' as marker for its common marker.",
+            guidText.ToPrintf (), GetViewMarkerKindName (kind), static_cast<int> (nSegments) - 1));
+    }
+
+    const GS::Array<API_Guid> markerGuids = GetViewMarkerGuids (owner, ownerMemo, kind, segmentIndex);
+    if (markerGuids.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Element with guid %T shows no %s, and Archicad adds none this way: switch it on in the element's settings first.", guidText.ToPrintf (), GetViewMarkerKindName (kind)));
+    }
+
+    API_SubElement originalMarker = {};
+    API_SubElement newMarker = {};
+    const GS::OnExit markerGuard ([&] () {
+        ACAPI_DisposeElemMemoHdls (&originalMarker.memo);
+        ACAPI_DisposeElemMemoHdls (&newMarker.memo);
+    });
+    err = GetViewMarkerSubElement (markerGuids[0], kind, originalMarker);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to read the %s of element with guid %T.", GetViewMarkerKindName (kind), guidText.ToPrintf ()));
+    }
+
+    API_LibPart libPart = {};
+    err = SearchMarkerLibraryPart (libName, libPart);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Not found marker library part with name '%T' (element %T)", libName.ToPrintf (), guidText.ToPrintf ()));
+    }
+    err = ACAPI_LibraryPart_Get (&libPart);
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError || !IsViewMarkerLibraryPart (typeId, originalMarker.subElem.object.libInd, libPart)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("'%T' is not a %s library part for this element (element %T): it has to be Archicad's marker parent for the element's type, or of the subtype of the library part the %s uses now.",
+            libName.ToPrintf (), GetViewMarkerKindName (kind), guidText.ToPrintf (), GetViewMarkerKindName (kind)));
+    }
+
+    // The library part each marker uses, by its guid, and the owner's marker settings, as they were.
+    const auto readLibIndices = [] (const GS::Array<API_Guid>& guids) {
+        GS::Array<Int32> libIndices;
+        for (const API_Guid& guid : guids) {
+            API_Element marker = {};
+            marker.header.guid = guid;
+            libIndices.Push (ACAPI_Element_Get (&marker) == NoError ? marker.object.libInd : 0);
+        }
+        return libIndices;
+    };
+    const GS::Array<Int32> libIndicesBefore = readLibIndices (markerGuids);
+    bool allUseIt = true;
+    for (Int32 libInd : libIndicesBefore) {
+        allUseIt = allUseIt && libInd == libPart.index;
+    }
+    if (allUseIt) {
+        // Already this library part: the markers' parameters are kept as they are.
+        return CreateSuccessfulExecutionResult ();
+    }
+    const GS::Array<GS::UniString> settingsBefore = GetViewMarkerOwnerSettings (owner, ownerMemo, segmentIndex);
+
+    // The marker gets the new library part with its own default parameters, as an opening's marker does.
+    newMarker = originalMarker;
+    newMarker.memo = {};
+    GS::UniString errMessage;
+    err = SetLibraryPartOfMarker (libPart, newMarker, errMessage);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, errMessage);
+    }
+
+    err = ChangeViewMarkerObjects (owner, markerGuids, newMarker);
+    if (typeId != API_ElevationID && !isInteriorElevation && (err != NoError || !UseLibraryPart (markerGuids, libPart.index)) &&
+        DescribeElementEditRefusal (APIERR_GENERAL, owner.header).IsEmpty ()) {
+        err = ChangeViewMarker (owner, kind, segmentIndex, newMarker);
+    }
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Archicad refused to change the %s of element with guid %T: ", GetViewMarkerKindName (kind), guidText.ToPrintf ()) + GetElementChangeFailureMessage (err, owner.header));
+    }
+
+    // Read back: the owner keeps its guid (ACAPI_Element_ChangeExt with withdel may give its markers new ones).
+    const auto readBack = [&] (GS::Array<API_Guid>& guidsAfter, GS::Array<Int32>& libIndicesAfter, GS::Array<GS::UniString>& settingsAfter) {
+        API_Element ownerAfter = {};
+        API_ElementMemo ownerMemoAfter = {};
+        const GS::OnExit guard ([&ownerMemoAfter] () { ACAPI_DisposeElemMemoHdls (&ownerMemoAfter); });
+        if (GetViewMarkerOwner (elemGuid, ownerAfter, ownerMemoAfter) != NoError) {
+            return false;
+        }
+        guidsAfter = GetViewMarkerGuids (ownerAfter, ownerMemoAfter, kind, segmentIndex);
+        libIndicesAfter = readLibIndices (guidsAfter);
+        settingsAfter = GetViewMarkerOwnerSettings (ownerAfter, ownerMemoAfter, segmentIndex);
+        return true;
+    };
+
+    GS::Array<API_Guid> guidsAfter;
+    GS::Array<Int32> libIndicesAfter;
+    GS::Array<GS::UniString> settingsAfter;
+    if (!readBack (guidsAfter, libIndicesAfter, settingsAfter)) {
+        changed = true;
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("The %s of element with guid %T was changed, but the element could not be read back to check it.", GetViewMarkerKindName (kind), guidText.ToPrintf ()));
+    }
+
+    GS::UniString notKept;
+    if (guidsAfter.IsEmpty ()) {
+        notKept = GS::UniString::Printf ("the element shows no %s when read back", GetViewMarkerKindName (kind));
+    } else {
+        UIndex usingIt = 0;
+        for (Int32 libInd : libIndicesAfter) {
+            usingIt += libInd == libPart.index ? 1 : 0;
+        }
+        if (usingIt != libIndicesAfter.GetSize ()) {
+            notKept = GS::UniString::Printf ("%u of its %u %ss read back with another library part than '%T'",
+                static_cast<unsigned> (libIndicesAfter.GetSize () - usingIt), static_cast<unsigned> (libIndicesAfter.GetSize ()), GetViewMarkerKindName (kind), libName.ToPrintf ());
+        }
+    }
+    const GS::UniString settingsChanged = DescribeChangedSettings (settingsBefore, settingsAfter);
+    if (!settingsChanged.IsEmpty ()) {
+        notKept += GS::UniString (notKept.IsEmpty () ? "" : "; ") + "the element's marker settings changed with it: " + settingsChanged;
+    }
+    if (notKept.IsEmpty ()) {
+        changed = true;
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    // Put back as it was, when anything reads back different from before: the markers with their
+    // library part and parameters, and the owner's marker settings.
+    bool differs = !settingsChanged.IsEmpty () || libIndicesAfter.GetSize () != libIndicesBefore.GetSize ();
+    for (UIndex i = 0; i < libIndicesAfter.GetSize () && !differs; ++i) {
+        differs = libIndicesAfter[i] != libIndicesBefore[i];
+    }
+    GS::UniString putBack = " Nothing had changed.";
+    if (differs) {
+        changed = true;
+        GS::Array<API_Guid> guidsBack;
+        GS::Array<Int32> libIndicesBack;
+        GS::Array<GS::UniString> settingsBack;
+        API_SubElement restoreMarker = originalMarker;
+        restoreMarker.subElem.header.guid = guidsAfter.IsEmpty () ? APINULLGuid : guidsAfter[0];
+        GSErrCode backErr = ChangeViewMarkerObjects (owner, guidsAfter, restoreMarker);
+        if (typeId != API_ElevationID && !isInteriorElevation && (backErr != NoError || !UseLibraryPart (guidsAfter, originalMarker.subElem.object.libInd))) {
+            backErr = ChangeViewMarker (owner, kind, segmentIndex, restoreMarker);
+        }
+        if (backErr == NoError && !settingsChanged.IsEmpty ()) {
+            backErr = PutBackViewMarkerOwnerSettings (owner, ownerMemo, segmentIndex);
+        }
+        bool isBack = backErr == NoError && readBack (guidsBack, libIndicesBack, settingsBack) &&
+            DescribeChangedSettings (settingsBefore, settingsBack).IsEmpty () && libIndicesBack.GetSize () == libIndicesBefore.GetSize ();
+        for (UIndex i = 0; i < libIndicesBack.GetSize () && isBack; ++i) {
+            isBack = libIndicesBack[i] == libIndicesBefore[i];
+        }
+        putBack = isBack ? GS::UniString (" The element was put back as it was.") : GS::UniString (" The element could not be put back as it was: check it in Archicad, or undo the command.");
+    }
+    return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad accepted the change of the %s of element with guid %T but did not keep it: ", GetViewMarkerKindName (kind), guidText.ToPrintf ()) + notKept + "." + putBack);
+}
+
 GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsWithMarkerLibraryPart;
@@ -2818,6 +4059,47 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 continue;
             }
 
+            GS::UniString markerName ("Main");
+            elementWithMarkerLibraryPart.Get ("marker", markerName);
+            ViewMarkerKind kind = ViewMarkerKind::Main;
+            if (markerName == "StoryHandle") {
+                kind = ViewMarkerKind::StoryHandle;
+            } else if (markerName == "Common") {
+                kind = ViewMarkerKind::Common;
+            } else if (markerName != "Main") {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "marker must be 'Main', 'StoryHandle' or 'Common'"));
+                continue;
+            }
+            GS::Optional<Int32> segmentIndex;
+            if (elementWithMarkerLibraryPart.Contains ("segmentIndex")) {
+                Int32 index = -1;
+                elementWithMarkerLibraryPart.Get ("segmentIndex", index);
+                segmentIndex = index;
+            }
+
+            GS::UniString errMessage;
+            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, errMessage));
+                continue;
+            }
+
+            API_Elem_Head head = {};
+            head.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&head) == NoError && IsViewMarkerOwner (GetElemTypeId (head))) {
+                bool changed = false;
+                const GS::ObjectState result = SetLibraryPartOfViewMarker (elemGuid, libName, kind, segmentIndex, changed);
+                if (changed) {
+                    changeReporter.MarkChanged (elemGuid);
+                }
+                executionResults (result);
+                continue;
+            }
+            if (kind != ViewMarkerKind::Main || segmentIndex.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Element with guid %T: marker 'StoryHandle' and 'Common' and segmentIndex are only for Sections, Elevations and Interior Elevations.", APIGuidToString (elemGuid).ToPrintf ())));
+                continue;
+            }
+
             API_Element element = {};
             API_ElementMemo memo = {};
             API_SubElement marker = {};
@@ -2826,9 +4108,7 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
                 ACAPI_DisposeElemMemoHdls (&marker.memo);
             });
 
-            GS::UniString errMessage;
             bool hasMarker = false;
-            GSErrCode err = RefuseElementFromHotlink (elemGuid, errMessage);
             if (err == NoError) {
                 err = GetWindowOrDoorWithMarker (elemGuid, element, memo, marker, errMessage, false, &hasMarker);
             }
@@ -2838,20 +4118,9 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             }
 
             API_LibPart libPart = {};
-            err = SearchMarkerLibraryPart (libName, libPart);
+            err = FindMarkerLibraryPartFor (element, libName, libPart, errMessage);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Not found marker library part with name '%T' for element %T", libName.ToPrintf (), APIGuidToString (elemGuid).ToPrintf ())));
-                continue;
-            }
-
-            // The search fills in the index; the unique ID the ancestry check needs comes with the full record.
-            err = ACAPI_LibraryPart_Get (&libPart);
-            delete libPart.location;
-            libPart.location = nullptr;
-            if (err != NoError || !IsMarkerLibraryPartOf (element, libPart)) {
-                const API_ElemTypeID openingTypeId = GetElemTypeId (element.header);
-                const char* openingKind = openingTypeId == API_WindowID ? "Window" : (openingTypeId == API_DoorID ? "Door" : "Skylight");
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("'%T' is not a marker library part for the %s of element %T", libName.ToPrintf (), openingKind, APIGuidToString (elemGuid).ToPrintf ())));
+                executionResults (CreateFailedExecutionResult (err, errMessage + GS::UniString::Printf (" (element %T)", APIGuidToString (elemGuid).ToPrintf ())));
                 continue;
             }
 
@@ -2868,34 +4137,22 @@ GS::ObjectState SetMarkerLibraryPartOfElementsCommand::Execute (const GS::Object
             }
 
             // The parameters the marker was read with belong to its previous library part, so it
-            // gets the new library part's own defaults, as PrepareWindowOrDoorDefaults gives them
-            // to a marker built from the marker parent. SetMarkerParametersOfElements changes
-            // them afterwards.
-            double a = 0.0;
-            double b = 0.0;
-            Int32 addParNum = 0;
-            API_AddParType** addPars = nullptr;
-            err = ACAPI_LibraryPart_GetParams (libPart.index, &a, &b, &addParNum, &addPars);
-            if (err != NoError || addPars == nullptr) {
-                if (addPars != nullptr) {
-                    ACAPI_DisposeAddParHdl (&addPars);
-                }
-                executionResults (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, GS::UniString::Printf ("Failed to get the parameters of library part '%T'", libName.ToPrintf ())));
+            // gets the new library part's own defaults. SetMarkerParametersOfElements changes them
+            // afterwards.
+            err = SetLibraryPartOfMarker (libPart, marker, errMessage);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, errMessage));
                 continue;
             }
-            if (marker.memo.params != nullptr) {
-                ACAPI_DisposeAddParHdl (&marker.memo.params);
-            }
-            marker.memo.params = addPars;
-            marker.subElem.object.libInd = libPart.index;
 
             // Only the marker changes, as in SetMarkerParametersOfElements.
-            API_Element mask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (mask);
-            ACAPI_ELEMENT_MASK_SETFULL (marker.mask);
-            err = ACAPI_Element_ChangeExt (&element, &mask, &memo, 0, 1UL, &marker, true, 0);
+            err = ChangeMarkerOfElement (element, memo, marker);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
+                GS::UniString failure = GS::UniString::Printf ("Failed to change the marker of element with guid %T", APIGuidToString (elemGuid).ToPrintf ());
+                if (!hasMarker && GetElemTypeId (element.header) == API_SkylightID) {
+                    failure += ": it is a Skylight without a marker, and Archicad adds none to a Skylight that is already placed. Create it with a marker (markerLibraryPartName or favoriteName of CreateSkylights).";
+                }
+                executionResults (CreateFailedExecutionResult (err, failure));
                 continue;
             }
 
@@ -2998,7 +4255,7 @@ static void SetLibraryPartSearchAncestor (API_LibPart& libPart, LibPartTypeId li
 
 // The unique ID of the Wall End subtype. Wall ends are windows (variation Wall End) whose library
 // parts are not of the Window subtype, so a search with the window typeID does not find them (#2634).
-static GS::UniString GetWallEndSubtypeUnID ()
+GS::UniString GetWallEndSubtypeUnID ()
 {
     return BL::BuiltInLibraryMainGuidContainer::GetInstance ().GetUnIDWithNullRevGuid (BL::BuiltInLibPartID::WallEndLibPartID).ToUniString ();
 }
@@ -3023,6 +4280,31 @@ static bool IsWallEndLibraryPart (Int32 libInd)
     const GSErrCode err = ACAPI_LibraryPart_Search (&searched, false, false);
     delete searched.location;
     return err == NoError;
+}
+
+// The placeable library part named name, found by its name alone, when it is of libTypeId (an
+// Object element also takes a lamp part, as CheckLibraryPartTypeOfElement allows). A search with
+// the typeID APILib_ObjectID finds only the descendants of the Model Element ("APILib_ObjectID
+// corresponds to Model Elements", ACAPinc.h at the library part searches), so it missed a
+// placeable Object part of another subtype, such as the revision table of a master layout, even
+// for the part it had (#4477).
+static bool SearchPlaceableLibraryPartOfTypeByName (const GS::UniString& name, LibPartTypeId libTypeId, Int32& libInd)
+{
+    API_LibPart libPart = {};
+    const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
+    GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), maxNameLength)).Get ());
+    const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
+    delete libPart.location;
+    libPart.location = nullptr;
+    if (err != NoError || libPart.index <= 0 || libPart.missingDef || !libPart.isPlaceable) {
+        return false;
+    }
+    const API_LibTypeID partTypeId = GetLibPartTypeId (libPart);
+    if (partTypeId != libTypeId && !(libTypeId == APILib_ObjectID && partTypeId == APILib_LampID)) {
+        return false;
+    }
+    libInd = libPart.index;
+    return true;
 }
 
 // Resolves the library part given by name, index or main guid. The part has to be of libTypeId,
@@ -3100,6 +4382,11 @@ static GSErrCode ResolveLibraryPart (const GS::ObjectState& libraryPart, LibPart
     const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, true);
     delete libPart.location;
     if (err != NoError) {
+        Int32 foundIndex = 0;
+        if (parentUnID.IsEmpty () && SearchPlaceableLibraryPartOfTypeByName (name, libTypeId, foundIndex)) {
+            libInd = (index != 0) ? index : foundIndex;
+            return NoError;
+        }
         errMessage = GS::UniString::Printf ("Not found a placeable library part named '%T' of the element's type%s in the loaded libraries", name.ToPrintf (), parentUnID.IsEmpty () ? "" : " (Wall End)");
         return err;
     }
@@ -3167,7 +4454,8 @@ static void WriteParameterItem (const char* name, Int32 ind1, Int32 ind2, const 
 
 // Writes the value of oldParam, a parameter of the element's current parameter list, onto curParam,
 // the parameter of the same name of the opened library part, through
-// ACAPI_LibraryPart_ChangeAParameter as SetGDLParametersOfElements writes values. Each call may run
+// ACAPI_LibraryPart_ChangeAParameter as SetGDLParametersOfElements writes values, an Angle in degrees
+// (ToChangeParamRealValue; the parameter lists hold radians, #4046). Each call may run
 // the part's parameter script, so only the values (and array items) that differ from the part's
 // current ones are written. The two have to pass CanCopyParameterValue. Returns whether anything
 // was written.
@@ -3184,7 +4472,7 @@ static bool CopyParameterValue (const API_AddParType& oldParam, const API_AddPar
             if (oldParam.value.real == curParam.value.real) {
                 return false;
             }
-            WriteParameterItem (curParam.name, 0, 0, nullptr, oldParam.value.real);
+            WriteParameterItem (curParam.name, 0, 0, nullptr, ToChangeParamRealValue (curParam.typeID, oldParam.value.real));
         }
         return true;
     }
@@ -3210,7 +4498,7 @@ static bool CopyParameterValue (const API_AddParType& oldParam, const API_AddPar
                 const double curValue = ((double*) *curParam.value.array)[itemIndex];
                 ++itemIndex;
                 if (value != curValue) {
-                    WriteParameterItem (curParam.name, i1, i2, nullptr, value);
+                    WriteParameterItem (curParam.name, i1, i2, nullptr, ToChangeParamRealValue (curParam.typeID, value));
                     written = true;
                 }
             }
@@ -3284,6 +4572,36 @@ static GSErrCode CheckLibraryPartTypeOfElement (Int32 libInd, LibPartTypeId libT
     return APIERR_BADPARS;
 }
 
+// Whether the element, read back, has the library part libInd and its parameters can be read, as
+// GetGDLParametersOfElements reads them (#4610: a Zone answered success and kept its stamp).
+static bool HoldsLibraryPart (const API_Guid& elemGuid, Int32 libInd)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    Int32 readLibInd = 0;
+    LibPartTypeId libTypeId = {};
+    if (ACAPI_Element_Get (&element) != NoError || !GetLibraryPartOfElement (element, readLibInd, libTypeId) || readLibInd != libInd) {
+        return false;
+    }
+
+    API_ParamOwnerType paramOwner = {};
+    paramOwner.libInd = -1;
+    paramOwner.guid = elemGuid;
+#ifdef ServerMainVers_2600
+    paramOwner.type = element.header.type;
+#else
+    paramOwner.typeID = element.header.typeID;
+#endif
+    if (ACAPI_LibraryPart_OpenParameters (&paramOwner) != NoError) {
+        return false;
+    }
+    API_GetParamsType getParams = {};
+    const bool isRead = ACAPI_LibraryPart_GetActParameters (&getParams) == NoError && getParams.params != nullptr;
+    ACAPI_LibraryPart_CloseParameters ();
+    ACAPI_DisposeAddParHdl (&getParams.params);
+    return isRead;
+}
+
 static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithLibraryPart, LibraryPartGuidTable& guidTable, GS::UniString& errMessage)
 {
     const GS::ObjectState* elementId = elementWithLibraryPart.Get ("elementId");
@@ -3340,11 +4658,12 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
     }
 
     // The element keeps its own parameter list even when its library part is missing, so the
-    // values to keep are read from the element, not from its old library part.
+    // values to keep are read from the element, not from its old library part. They are also what
+    // is put back when Archicad does not keep the change.
     API_ElementMemo oldMemo = {};
     const GS::OnExit disposeOldMemo ([&]() { ACAPI_DisposeElemMemoHdls (&oldMemo); });
+    err = ACAPI_Element_GetMemo (elemGuid, &oldMemo, APIMemoMask_AddPars);
     if (keepParameters || keepSize) {
-        err = ACAPI_Element_GetMemo (elemGuid, &oldMemo, APIMemoMask_AddPars);
         if (err != NoError || oldMemo.params == nullptr) {
             errMessage = GS::UniString::Printf ("Failed to read the GDL parameters of element with guid %T; set keepParameters and keepSize to false to change its library part without keeping them.", APIGuidToString (elemGuid).ToPrintf ());
             return (err != NoError) ? err : APIERR_GENERAL;
@@ -3406,9 +4725,18 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
         return err;
     }
 
+    // The session is closed before the change, so that the element's own parameters can be read
+    // back after it (HoldsLibraryPart); the parameters read stay ours until the end.
     API_GetParamsType getParams = {};
-    const GS::OnExit closeParameters ([&]() {
-        ACAPI_LibraryPart_CloseParameters ();
+    bool parametersOpen = true;
+    const auto closeParameters = [&]() {
+        if (parametersOpen) {
+            ACAPI_LibraryPart_CloseParameters ();
+            parametersOpen = false;
+        }
+    };
+    const GS::OnExit closeAndDispose ([&]() {
+        closeParameters ();
         ACAPI_DisposeAddParHdl (&getParams.params);
     });
 
@@ -3475,7 +4803,9 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
     const GS::Optional<double> newSizeB = GetSizeParameter (getParams.params, "B");
     const double newA = newSizeA.HasValue () ? *newSizeA : getParams.a;
     const double newB = newSizeB.HasValue () ? *newSizeB : getParams.b;
+    closeParameters ();
 
+    const API_Element oldElement = element;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     switch (elemTypeId) {
@@ -3528,8 +4858,33 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
             // stringers, structures) are read as Objects but cannot be changed this way.
             errMessage += ". If it is a component of a stair or railing: those are not supported, change their library part in the stair or railing settings instead.";
         }
+        return err;
     }
-    return err;
+    if (HoldsLibraryPart (elemGuid, newLibInd)) {
+        return NoError;
+    }
+
+    // Reported in Archicad 30 (#4610): on a Zone the call answers NoError, but the zone keeps its
+    // stamp, and its parameters, now those of the new stamp, can no longer be read. The settings
+    // path, which applies a zone favorite with its stamp, is tried next; the read-back decides.
+    if (elemTypeId == API_ZoneID) {
+        API_Element again = element;
+        if (ACAPI_Element_ChangeParameters ({ elemGuid }, &again, &memo, &mask) == NoError && HoldsLibraryPart (elemGuid, newLibInd)) {
+            return NoError;
+        }
+    }
+
+    // Archicad did not keep the change: the old library part and its parameters are put back.
+    API_Element restored = oldElement;
+    API_ElementMemo restoredMemo = {};
+    restoredMemo.params = oldMemo.params;
+    const bool hasOldParams = oldMemo.params != nullptr;
+    const bool putBack = ACAPI_Element_Change (&restored, &mask, hasOldParams ? &restoredMemo : nullptr, hasOldParams ? APIMemoMask_AddPars : 0, true) == NoError &&
+        HoldsLibraryPart (elemGuid, oldLibInd);
+    errMessage = GS::UniString::Printf ("Archicad did not keep the new library part of element with guid %T: it answered success, but the element kept its old library part or its parameters could no longer be read. %T",
+        APIGuidToString (elemGuid).ToPrintf (),
+        GS::UniString (putBack ? "Its old library part and parameters were put back." : "Putting back its old library part and parameters failed too; undo the command to restore the element.").ToPrintf ());
+    return APIERR_GENERAL;
 }
 
 ChangeLibraryPartOfElementsCommand::ChangeLibraryPartOfElementsCommand () :
@@ -3928,86 +5283,7 @@ GS::Optional<GS::UniString> GetCalculatedParametersOfCurtainWallSubElementsComma
                 "type": "object",
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "parameters": {
-                                "type": "array",
-                                "description": "The GDL parameters of the sub-element as Archicad calculated them for its place in the curtain wall.",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the parameter."
-                                        },
-                                        "displayName": {
-                                            "type": "string",
-                                            "description": "The display name of the parameter."
-                                        },
-                                        "index": {
-                                            "type": "integer",
-                                            "description": "The index of the parameter."
-                                        },
-                                        "type": {
-                                            "type": "string",
-                                            "description": "The type of the parameter."
-                                        },
-                                        "dimension1": {
-                                            "type": "integer",
-                                            "description": "The 1st dimension of array (in case of array value)."
-                                        },
-                                        "dimension2": {
-                                            "type": "integer",
-                                            "description": "The 2nd dimension of array (in case of array value)."
-                                        },
-                                        "value": {
-                                            "description": "The value of the parameter."
-                                        },
-                                        "valueDescription": {
-                                            "type": "string",
-                                            "description": "The value description for numeric parameter."
-                                        },
-                                        "itemDescriptions": {
-                                            "type": "array",
-                                            "description": "Per-item text labels for an array-type parameter, one per array element in dim1xdim2 order. Only present when the library part defines them.",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "flags": {
-                                            "type": "array",
-                                            "description": "The flags of the parameter.",
-                                            "items": {
-                                                "type": "string",
-                                                "enum": [
-                                                    "Hidden",
-                                                    "HiddenFromScript",
-                                                    "Disabled",
-                                                    "Child",
-                                                    "Unique",
-                                                    "Fixed",
-                                                    "BoldName",
-                                                    "Open"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "displayName",
-                                        "index",
-                                        "type",
-                                        "value",
-                                        "flags"
-                                    ]
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "parameters"
-                        ]
+                        "$ref": "#/CalculatedParametersOfElements"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -4290,6 +5566,14 @@ GS::ObjectState RunParameterScriptOfElementsCommand::Execute (const GS::ObjectSt
             GSErrCode err = ACAPI_Element_Get (&apiElement);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to find element with guid %T", APIGuidToString (elemGuid).ToPrintf ())));
+                continue;
+            }
+
+            // Only an element placed from a library part (an object, lamp, window, door, ...) has
+            // a parameter script. On another element (a wall, a slab) nothing would run, which
+            // must not be reported as success.
+            if (GetLibIndOfElement (apiElement) <= 0) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADELEMENTTYPE, GS::UniString::Printf ("Element with guid %T is a %T, which has no library part, so it has no parameter script to run", APIGuidToString (elemGuid).ToPrintf (), GetElementTypeNonLocalizedName (GetElemTypeId (apiElement.header)).ToPrintf ())));
                 continue;
             }
 

@@ -31,18 +31,18 @@ class TestChoose (unittest.TestCase):
         self.assertEqual ([(t['struct'], [f['path'] for f in fields]) for t, fields in chosen],
                           [('API_BigType', ['x', 'y']), ('API_SmallType', ['a'])])
 
-    def test_whole_types_up_to_six_parts (self):
+    def test_whole_types_up_to_the_batch (self):
         coverage = Coverage (
             ('API_A', [Field (f'a{i}') for i in range (8)]),
             ('API_B', [Field (f'b{i}') for i in range (5)]),
             ('API_C', [Field (f'c{i}') for i in range (3)]))
-        # A cap of 6 x 2 = 12: A (8) fits, B (5) would not, C (3) still does.
-        chosen = fci.Choose (coverage, set (), 2)
+        # A batch of 12: A (8) fits, B (5) would not, C (3) still does.
+        chosen = fci.Choose (coverage, set (), 12)
         self.assertEqual ([t['struct'] for t, _ in chosen], ['API_A', 'API_C'])
 
     def test_a_type_larger_than_the_cap_gives_its_first_fields (self):
         coverage = Coverage (('API_Huge', [Field (f'f{i}') for i in range (20)]), ('API_Small', [Field ('s')]))
-        chosen = fci.Choose (coverage, set (), 2)
+        chosen = fci.Choose (coverage, set (), 12)
         self.assertEqual (len (chosen), 1)
         self.assertEqual ([f['path'] for f in chosen[0][1]], [f'f{i}' for i in range (12)])
 
@@ -65,35 +65,29 @@ class TestBodyAndLeft (unittest.TestCase):
         coverage['types'][0]['fields'][0]['status'] = 'key, written'
         self.assertEqual (fci.Left (coverage, body), ['API_T:two'])
 
-    def test_a_large_type_gets_parts_of_about_equal_size (self):
+    def test_an_issue_is_one_pull_request_and_a_large_type_comes_one_batch_at_a_time (self):
         coverage = Coverage (('API_T', [Field (f'f{i}') for i in range (5)]))
         body = fci.Next (coverage, [], 2)
-        self.assertIn ('exactly the 3 parts of the Part column, split by element type', body)
-        self.assertEqual ([line.split (' | ')[0] for line in body.splitlines () if line.startswith ('| ') and '`API_T`' in line],
-                          ['| 1', '| 1', '| 2', '| 2', '| 3'])
+        self.assertTrue (body.startswith ('<!-- field-coverage: API_T:f0 API_T:f1 -->'))
+        self.assertIn ('All in one pull request', body)
+        self.assertNotIn ('Part', body)
+        self.assertEqual (len ([line for line in body.splitlines () if line.startswith ('| `API_T`')]), 2)
 
-    def test_small_types_share_a_part_and_each_type_is_in_one (self):
+    def test_small_types_share_the_issue_up_to_the_batch (self):
         # #3772: 19 fields of six small types were six pull requests of three fields each.
         coverage = Coverage (('API_A', [Field (f'a{i}') for i in range (6)]), ('API_B', [Field (f'b{i}') for i in range (4)]),
                              ('API_C', [Field (f'c{i}') for i in range (4)]), ('API_D', [Field (f'd{i}') for i in range (3)]),
                              ('API_E', [Field ('e1')]), ('API_F', [Field ('f1')]))
         chosen = fci.Choose (coverage, set (), 15)
-        self.assertEqual ([[(t['struct'], len (fields)) for t, fields in part] for part in fci.Parts (chosen, 15)],
-                          [[('API_A', 6), ('API_B', 4), ('API_C', 4), ('API_E', 1)], [('API_D', 3), ('API_F', 1)]])
+        self.assertEqual ([(t['struct'], len (fields)) for t, fields in chosen],
+                          [('API_A', 6), ('API_B', 4), ('API_C', 4), ('API_E', 1)])
         body = fci.Next (coverage, [], 15)
-        self.assertIn ('| 2 | `API_D` | `d0` |', body)
-        self.assertIn ('| 1 | `API_E` | `e1` |', body)
-        self.assertIn ('exactly the 2 parts', body)
+        self.assertIn ('| `API_E` | `e1` |', body)
+        self.assertNotIn ('API_D', body)
 
-    def test_a_large_type_keeps_parts_of_its_own (self):
-        coverage = Coverage (('API_A', [Field (f'a{i}') for i in range (20)]), ('API_B', [Field ('b1')]))
-        parts = fci.Parts (fci.Choose (coverage, set (), 15), 15)
-        self.assertEqual ([[(t['struct'], len (fields)) for t, fields in part] for part in parts],
-                          [[('API_A', 10)], [('API_A', 10)], [('API_B', 1)]])
-
-    def test_at_most_six_parts_however_small_the_types (self):
+    def test_never_more_fields_than_the_batch (self):
         coverage = Coverage (*[(f'API_T{i}', [Field (f'x{k}') for k in range (10)]) for i in range (8)])
-        self.assertEqual (len (fci.Choose (coverage, set (), 15)), 6)
+        self.assertEqual (len (fci.Choose (coverage, set (), 15)), 1)
         coverage = Coverage (*[(f'API_T{i}', [Field ('x')]) for i in range (8)])
         self.assertEqual (len (fci.Choose (coverage, set (), 15)), 8)
 
@@ -134,7 +128,7 @@ class TestBodyAndLeft (unittest.TestCase):
         coverage = Coverage (('API_RailingType', [Field (f'f{i}') for i in range (20)]),
                              ('API_RailingNodeType', [Field ('a')]), ('API_WallType', [Field ('w')]))
         openBody = fci.Next (coverage, [], 2)
-        self.assertEqual (openBody.count ('API_RailingType:'), 12)
+        self.assertEqual (openBody.count ('API_RailingType:'), 2)
         self.assertTrue (fci.Next (coverage, [], 2, [openBody]).startswith ('<!-- field-coverage: API_WallType:w -->'))
         self.assertEqual (fci.Family ('API_CWFrameType'), fci.Family ('API_CurtainWallType'))
         self.assertEqual (fci.Family ('API_LineType'), 'API_LineType')
@@ -143,9 +137,9 @@ class TestBodyAndLeft (unittest.TestCase):
         # #3669: five of six railing parts merged, one waited for a test, and every railing field stayed held.
         issue = Coverage (('API_RailingType', [Field (f'f{i}') for i in range (20)]),
                           ('API_RailingNodeType', [Field ('a')]), ('API_WallType', [Field ('w')]))
-        openBody = fci.Next (issue, [], 2)
-        self.assertIn ('API_RailingType:f0', openBody)
-        # Its first fields have a key on main now; its part with the rest waits for a test.
+        openBody = fci.Next (issue, [], 8)
+        self.assertIn ('API_RailingType:f7', openBody)
+        # Its first fields have a key on main now; the pull request with the rest waits for a test.
         now = Coverage (('API_RailingType', [Field (f'f{i}', status='key, written' if i < 6 else 'generic only')
                                              for i in range (20)]),
                         ('API_RailingNodeType', [Field (f'n{i}') for i in range (6)]), ('API_WallType', [Field ('w')]))
@@ -153,7 +147,7 @@ class TestBodyAndLeft (unittest.TestCase):
         self.assertTrue (busy.startswith ('<!-- field-coverage: API_WallType:w -->'))  # busy: the family stays held
         waiting = fci.Next (now, [], 2, [{'body': openBody, 'waiting': True}])
         self.assertTrue (waiting.startswith ('<!-- field-coverage: API_RailingNodeType:n0 '))
-        self.assertNotIn ('API_RailingType:', waiting)  # the waiting part's own type stays its
+        self.assertNotIn ('API_RailingType:', waiting)  # the waiting issue's own type stays its
         # Once all its fields have a key, a waiting issue holds nothing.
         done = Coverage (('API_RailingType', [Field (f'f{i}', status='key, written') for i in range (20)]),
                          ('API_RailingNodeType', [Field (f'n{i}') for i in range (6)]))
@@ -186,7 +180,7 @@ class TestWorkflowReadsTheBody (unittest.TestCase):
             found = re.search (r"rows=\$\(grep -E '([^']+)' body\.md", file.read ())
         self.assertIsNotNone (found, 'the workflow no longer reads the rows with rows=$(grep -E \'...\' body.md)')
         coverage = Coverage (('API_WallType', [Field (f'w{i}') for i in range (3)]), ('API_SlabType', [Field ('s1')]))
-        body = fci.Next (coverage, [], 2)
+        body = fci.Next (coverage, [], 4)
         rows = [line for line in body.splitlines () if re.search (found.group (1), line)]
         self.assertEqual (len (rows), 4)
         types = []

@@ -39,7 +39,7 @@ The folder holds nothing else: no binaries, no archives, no copies of
 | `summary` | What it does, at most 160 characters, in plain words. |
 | `category` | One of the categories below. |
 | `tags` | At most 8 lowercase words or hyphenated words, e.g. `doors`, `numbering`. |
-| `author` | `name` (as the author wants to be credited), optional `github` (login without `@`), optional `discord` (user name). |
+| `author` | `name` (as the author wants to be credited), optional `github` (login without `@`), optional `discord` (user name). An author with a public [GitHub Sponsors](https://github.com/sponsors) page gets a link to it on the script's page and in the Script Manager by itself, from `github`. |
 | `license` | The SPDX identifier of an OSI-approved licence. `MIT` unless the author chose another. |
 | `entry` | The `.py` file in the folder that the palette runs. |
 | `versions` | The released versions, newest first. Each has `version` (`MAJOR.MINOR.PATCH` of the script), `archicadVersions` (the Archicad versions it works in, e.g. `[28, 29, 30]`), `minTapirVersion` (the oldest Tapir Add-On with every command it uses) and `changelog` (what changed, in plain words). |
@@ -148,6 +148,11 @@ Up to 5 PNG or JPG files in `screenshots/`, at most 1 MB each, of the script
 running in Archicad. Crop them to the script's window and the model it acts on;
 no client names, project names or people in them.
 
+A script kept on your own computer or an office share instead (not shared here)
+gets its README as `<script name>.md` next to its `.py` file, with its images
+written in the text and no limit on them: see
+[A README for a script on disk](../builtin-scripts/README.md#a-readme-for-a-script-on-disk).
+
 ## A script requested in an issue
 
 A new script that someone asks for in an issue, and that the issue bot or a
@@ -163,9 +168,13 @@ every Tapir user's palette.
   `{ "name": "Parikshit Wadhwa", "github": "parikshit99" }`.
 - Its README credits the request:
   `Requested by @<login> in #<issue number>, written with the Tapir issue bot.`
-- An issue a bot opened (the Discord issue bot files them) has no GitHub
-  author to name: the listing's `author` stays `{ "name": "Tapir" }`, and the
-  README credits the Discord user who asked for it by name.
+- An issue the Discord issue bot opened is credited to the Discord user who
+  asked for it, whom the issue names ("**Original report** by `<display name>`
+  (Discord user name `<user name>`)"): the listing's `author` is
+  `{ "name": "<display name>", "discord": "<user name>" }` (no `discord` when the
+  issue names only one name, which is then both), and its README says
+  `Requested by <display name> on Discord in #<issue number>, written with the Tapir issue bot.`
+  Only when the issue names nobody does `author` stay `{ "name": "Tapir" }`.
 - Everything else (headers, README, the rules below) is as for a shared
   script; there is no author to ask, so the person who asked for it is asked
   to try it.
@@ -234,6 +243,28 @@ they meant.
 A script that cannot do its job without one of these is not listed until a
 maintainer has looked at it.
 
+### Confidential: always removed, never repeated
+
+The shared file is public in its issue as it was sent, so the person sharing is
+asked to remove what is confidential first; the adaptation removes what they
+missed. The adapted script, its README, listing and screenshots, the commit
+messages, the pull request and the comments leave out:
+
+- client, project, office and company names, and people's names (other than the
+  credited author);
+- trademarks, product and brand names and logos that are not Archicad's, Tapir's
+  or a public library's the script imports;
+- email addresses, phone numbers, internal server and share addresses, and
+  internal paths;
+- office standard, job and project numbers or codes, and anything the comments
+  say is internal or confidential.
+
+Each becomes a neutral example or a setting, as above. The list of changes says
+what kind of thing was removed and where ("a client name in a comment", "the
+office's server path became the setting `OUTPUT_FOLDER`"), never the removed
+text itself. When the script would leak something that cannot be removed without
+changing what it does, it is not listed until a maintainer has looked at it.
+
 ### Made to fit other offices
 
 - Hard-coded property names, layer names, stories, paths and classification
@@ -267,7 +298,8 @@ maintainer has looked at it.
 - From the Tapir Palette's Share button or in the Discord channel
   `#share-a-script`: the script arrives as an issue labelled `script-share`, and
   the issue bot opens a pull request adding its folder here. No GitHub account
-  is needed.
+  is needed. The issue is public and holds the file as it was sent, so remove
+  anything confidential from it before sharing.
 - By a pull request adding `marketplace/<slug>/` yourself.
 
 Either way the pull request is reviewed before it is merged, and the script is

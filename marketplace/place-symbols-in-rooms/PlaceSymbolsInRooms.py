@@ -24,7 +24,7 @@ Preview first lists the number of elements per zone, draws their positions and
 highlights the zones in Archicad; Place creates them only after a confirmation.
 
 The zone's polygon is used as its boundary (its curved edges get no elements
-along them). Doors are found with GetRelationsOfElements (Archicad 26 or later).
+along them; a grid follows them). Doors are found with GetRelationsOfElements (Archicad 26 or later).
 """
 
 import math
@@ -37,6 +37,7 @@ from utilities.ui import ScriptWindow, make_tree, require_archicad
 
 SCRIPT_NAME = "Place Symbols in Rooms"
 EPSILON = 1e-6
+MARGIN_TOLERANCE = 0.001  # the short straight edges of a curved one run a little inside it
 DIMMED_COLOR = [200, 200, 200, 160]
 WITH_POINTS_COLOR = [27, 127, 59, 255]
 WITHOUT_POINTS_COLOR = [230, 140, 0, 255]
@@ -61,7 +62,29 @@ GRID_FIELDS = [
 ]
 
 
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window not in ("FloorPlan", "3DModel"):
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
 # ---- geometry ----
+
+def curve_points(a: tuple, b: tuple, angle: float) -> list[tuple]:
+    """ The points between a and b on the arc from a to b that turns by angle (counterclockwise when positive). """
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if math.hypot(dx, dy) < 1e-9 or abs(angle) < 1e-9:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - dy * h, (a[1] + b[1]) / 2.0 + dx * h
+    radius, start = math.hypot(a[0] - cx, a[1] - cy), math.atan2(a[1] - cy, a[0] - cx)
+    steps = max(2, math.ceil(abs(angle) / 0.05))
+    return [(cx + radius * math.cos(start + angle * i / steps), cy + radius * math.sin(start + angle * i / steps))
+            for i in range(1, steps)]
+
 
 def _xy(point: dict) -> tuple[float, float]:
     return float(point["x"]), float(point["y"])
@@ -73,13 +96,26 @@ def _same(a, b) -> bool:
 
 def read_contour(points: list[dict], arcs: list[dict] | None) -> dict:
     """ {"points": [(x, y)], "curved": {edge index}}; the repeated closing point is left out, so
-    edge i runs from point i to point i + 1 (the last one back to the first). """
-    pts = [_xy(p) for p in points or []]
-    if len(pts) > 1 and _same(pts[0], pts[-1]):
-        pts.pop()
-    curved = {int(a.get("begIndex", -1)) % max(1, len(pts)) for a in arcs or []
-              if abs(float(a.get("arcAngle", 0.0))) > EPSILON}
-    return {"points": pts, "curved": curved}
+    edge i runs from point i to point i + 1 (the last one back to the first). A curved edge is
+    given as short straight ones, and a point in the middle of a straight edge, which is no
+    corner, is left out. """
+    raw = [_xy(p) for p in points or []]
+    if len(raw) > 1 and _same(raw[0], raw[-1]):
+        raw.pop()
+    angles = {int(a.get("begIndex", -1)): float(a.get("arcAngle", 0.0)) for a in arcs or []}
+    nodes = []  # (point, does a curved edge start here)
+    for i, a, b in edges(raw):
+        between = curve_points(a, b, angles.get(i, 0.0))
+        nodes += [(p, bool(between)) for p in [a] + between]
+
+    def corner(i: int) -> bool:
+        (a, curved_before), (p, curved_after), (b, _) = nodes[i - 1], nodes[i], nodes[(i + 1) % len(nodes)]
+        ux, uy, vx, vy = p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]
+        return (curved_before or curved_after or ux * vx + uy * vy < 0.0
+                or abs(ux * vy - uy * vx) > EPSILON * math.hypot(ux, uy) * math.hypot(vx, vy))
+
+    nodes = [node for i, node in enumerate(nodes) if corner(i)]
+    return {"points": [p for p, _ in nodes], "curved": {i for i, (_, curved) in enumerate(nodes) if curved}}
 
 
 def edges(points: list[tuple[float, float]]):
@@ -198,8 +234,8 @@ def _axis_positions(low: float, high: float, spacing: float) -> list[float]:
     return [low + i * width / (count - 1) for i in range(count)]
 
 
-def grid_points(outline: dict, holes: list[dict], spacing: float, margin: float) -> list[tuple]:
-    """ (x, y, 0) in a grid over the zone, at least margin from its edges. """
+def grid_points(outline: dict, holes: list[dict], spacing: float, margin: float) -> tuple[list[tuple], str]:
+    """ (x, y, 0) in a grid over the zone, at least margin from its edges, and a note when it has no room for that. """
     points = outline["points"]
     xs = [p[0] for p in points]
     ys = [p[1] for p in points]
@@ -208,7 +244,7 @@ def grid_points(outline: dict, holes: list[dict], spacing: float, margin: float)
     def fits(p) -> bool:
         if not inside(p, points) or any(inside(p, h) for h in contours[1:]):
             return False
-        return all(distance_to_segment(p, a, b) >= margin - EPSILON for c in contours for _, a, b in edges(c))
+        return all(distance_to_segment(p, a, b) >= margin - MARGIN_TOLERANCE for c in contours for _, a, b in edges(c))
 
     result = [(x, y, 0.0)
               for y in _axis_positions(min(ys) + margin, max(ys) - margin, spacing)
@@ -216,9 +252,9 @@ def grid_points(outline: dict, holes: list[dict], spacing: float, margin: float)
               if fits((x, y))]
     if not result:
         center = centroid(points)
-        if inside(center, points):
-            result.append((center[0], center[1], 0.0))
-    return result
+        if inside(center, points) and not any(inside(center, h) for h in contours[1:]):
+            return [(center[0], center[1], 0.0)], "" if fits(center) else "too narrow for the margin: one in the middle"
+    return result, ""
 
 
 def parse_length(text: str) -> float | None:
@@ -519,6 +555,15 @@ class PlaceSymbolsInRooms:
                 continue
             t = door["offset"] / length
             door["center"] = (beg[0] + (end[0] - beg[0]) * t, beg[1] + (end[1] - beg[1]) * t)
+            angle = float(d.get("arcAngle") or 0.0)
+            if abs(angle) > EPSILON:
+                # in a curved wall the offset runs along the arc
+                half = 0.5 / math.tan(angle / 2.0)
+                cx = (beg[0] + end[0]) / 2.0 - (end[1] - beg[1]) * half
+                cy = (beg[1] + end[1]) / 2.0 + (end[0] - beg[0]) * half
+                radius = math.hypot(beg[0] - cx, beg[1] - cy)
+                direction = math.atan2(beg[1] - cy, beg[0] - cx) + math.copysign(door["offset"] / radius, angle)
+                door["center"] = (cx + radius * math.cos(direction), cy + radius * math.sin(direction))
             thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0))
             door["reach"] = (thickness if thickness > EPSILON else DEFAULT_WALL_THICKNESS) + 0.05
         for zone_doors in doors_of_zones:
@@ -533,6 +578,8 @@ class PlaceSymbolsInRooms:
         settings = self._settings()
         if settings is None:
             return False
+        if settings["scope"] != "selection":
+            require_floor_plan()
         with self.window.busy("Reading the zones..."):
             zone_ids = get_elements(settings["scope"], ["Zone"])
             if not zone_ids:
@@ -574,10 +621,10 @@ class PlaceSymbolsInRooms:
                     zone["note"] = "curved edges skipped" if zone["outline"]["curved"] else ""
                 else:
                     zone["doors"] = []
-                    zone["points"] = grid_points(zone["outline"], zone["holes"], settings["spacing"], settings["margin"])
-                    zone["note"] = ""
+                    zone["points"], zone["note"] = grid_points(zone["outline"], zone["holes"], settings["spacing"],
+                                                               settings["margin"])
                 if not zone["points"]:
-                    zone["note"] = "no room for the rule"
+                    zone["note"] = zone["note"] or "no room for the rule"
 
         zones.sort(key=lambda z: (z["floorIndex"], z["label"].lower()))
         self.preview = {"settings": self._snapshot(settings), "settingsValues": settings, "zones": zones}
@@ -673,6 +720,8 @@ class PlaceSymbolsInRooms:
         if self.created:
             self.window.set_status("These elements are already placed. Press Preview to place again.", "warning")
             return
+        # the elements go into the window in front
+        require_floor_plan()
         zones = [z for z in self.preview["zones"] if z["points"]]
         total = sum(len(z["points"]) for z in zones)
         if not total:

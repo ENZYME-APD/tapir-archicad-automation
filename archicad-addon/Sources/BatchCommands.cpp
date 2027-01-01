@@ -3,6 +3,8 @@
 #include "ExtendedElementCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "SchemaDefinitions.hpp"
+#include "ModelActivity.hpp"
+#include "TapirPalette.hpp"
 
 #include "ObjectStateJSONConversion.hpp"
 #include "JSON/SchemaDocument.hpp"
@@ -28,7 +30,10 @@ namespace {
 // batch's: Archicad may remove a new associative dimension when the undo step that created it ends
 // (#2505, #3922), so the batch runs that check (ReplaceDroppedElementsWithErrors, with the command's
 // own message) once its own step has ended.
-// Keep the names in the same order as the enum of the input schema.
+// CreateDrawings is not here: it makes the layout the active window, which is not undoable and must
+// stay outside an undo step (see CreateDrawingsCommand::Execute), and a batch is one undo step.
+// Keep the names in the same order as the BatchCommandName enum
+// in RFIX/Images/CommonSchemaDefinitions.json.
 struct BatchableCommand
 {
     const char*    name;
@@ -46,7 +51,6 @@ const BatchableCommand BatchableCommands[] = {
     { "CreateClassificationSystems",    API_ZombieElemID },
     { "CreateColumns",                  API_ColumnID },
     { "CreateDoors",                    API_DoorID },
-    { "CreateDrawings",                 API_ZombieElemID },
     { "CreateElevations",               API_ZombieElemID },
     { "CreateHatches",                  API_HatchID },
     { "CreateHotspots",                 API_HotspotID },
@@ -523,88 +527,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetInputParametersSchema () 
                 "type": "array",
                 "description": "The commands to run, in this order, in one undo step. The batch stops at the first one that fails, and Archicad then rolls back everything the batch did.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The name of the Tapir command. Only these commands can run in a batch for now; others are refused before anything runs.",
-                            "enum": [
-                                "CreateArcs",
-                                "CreateAssociativeDimensions",
-                                "CreateAssociativeDimensionsOnSection",
-                                "CreateBeams",
-                                "CreateCircles",
-                                "CreateClassificationItems",
-                                "CreateClassificationSystems",
-                                "CreateColumns",
-                                "CreateDoors",
-                                "CreateDrawings",
-                                "CreateElevations",
-                                "CreateHatches",
-                                "CreateHotspots",
-                                "CreateLabels",
-                                "CreateLamps",
-                                "CreateLayers",
-                                "CreateLayout",
-                                "CreateLevelDimensions",
-                                "CreateLineElements",
-                                "CreateMeshes",
-                                "CreateMorphs",
-                                "CreateObjects",
-                                "CreatePolylines",
-                                "CreatePropertyDefinitions",
-                                "CreatePropertyGroups",
-                                "CreateSections",
-                                "CreateShells",
-                                "CreateSlabs",
-                                "CreateSplines",
-                                "CreateTexts",
-                                "CreateViewsInViewMap",
-                                "CreateWalls",
-                                "CreateWindows",
-                                "CreateZones",
-                                "DeleteClassificationItems",
-                                "DeleteClassificationSystems",
-                                "DeleteElements",
-                                "DeletePropertyDefinitions",
-                                "DeletePropertyGroups",
-                                "ElevateElements",
-                                "MirrorElements",
-                                "ModifyHatches",
-                                "ModifyLamps",
-                                "ModifyLayers",
-                                "ModifyMeshes",
-                                "ModifyMorphs",
-                                "ModifyObjects",
-                                "ModifyPolylines",
-                                "ModifyRoofs",
-                                "ModifyShells",
-                                "ModifySlabs",
-                                "ModifyTexts",
-                                "ModifyWalls",
-                                "ModifyZones",
-                                "MoveElements",
-                                "RotateElements",
-                                "SetClassificationsOfAttributes",
-                                "SetClassificationsOfElements",
-                                "SetDetailsOfElements",
-                                "SetPropertyValuesOfAttributes",
-                                "SetPropertyValuesOfElements",
-                                "UpdateClassificationItems",
-                                "UpdateClassificationSystems",
-                                "UpdatePropertyDefinitions",
-                                "UpdatePropertyGroups"
-                            ]
-                        },
-                        "parameters": {
-                            "type": "object",
-                            "description": "The parameters of the command, as it takes them on its own. They are checked against the command's input schema before anything runs. A top-level databaseId is not accepted in a batch. Any value in them may instead be {\"resultOf\": {\"commandIndex\": <n>, \"path\": \"<path>\"}}: it is replaced, just before this command runs, by the value at path in the response of the earlier command n of the same batch (counted from 0), e.g. {\"resultOf\": {\"commandIndex\": 0, \"path\": \"elements[0].elementId\"}} for the wall the first command created, as the ownerWallId of a door. path joins keys with dots and gives list items in brackets. Parameters with such a reference are checked against the schema when the command runs, and when they do not match, or the path names nothing, the whole batch is rolled back."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "command"
-                    ]
+                    "$ref": "#/BatchCommand"
                 },
                 "minItems": 1
             },
@@ -637,46 +560,11 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetRawResponseSchema () cons
                 "type": "array",
                 "description": "One item per command that ran, in order, up to and including the one that failed. After a rollback the elements and attributes these answers name no longer exist.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The name of the command."
-                        },
-                        "response": {
-                            "type": "object",
-                            "description": "The command's answer, as it gives it on its own."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "command",
-                        "response"
-                    ]
+                    "$ref": "#/BatchCommandResponse"
                 }
             },
             "failure": {
-                "type": "object",
-                "description": "Only when success is false: which command failed or was refused, and why.",
-                "properties": {
-                    "commandIndex": {
-                        "type": "integer",
-                        "description": "The index of the command in commands, from 0."
-                    },
-                    "command": {
-                        "type": "string",
-                        "description": "The name of the command."
-                    },
-                    "message": {
-                        "type": "string",
-                        "description": "Why it failed."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "commandIndex",
-                    "message"
-                ]
+                "$ref": "#/BatchCommandFailure"
             },
             "rolledBack": {
                 "type": "boolean",
@@ -758,18 +646,6 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
                 return refuse (index, item.name, "'" + item.name + "' runs in a batch only while the floor plan is the current database, so nothing was run. Open the floor plan first (ChangeWindow), or run this command on its own.");
             }
         }
-        // CreateDrawings applies an anchorPoint in a second undo step of its own, after the one that
-        // created the Drawing: changing a Drawing in the undo step that created it crashed Archicad
-        // (see ChangeDrawingLink). A batch has one undo step, so it cannot apply it.
-        if (item.name == "CreateDrawings") {
-            GS::Array<GS::ObjectState> drawingsData;
-            item.parameters.Get ("drawingsData", drawingsData);
-            for (const GS::ObjectState& drawingData : drawingsData) {
-                if (drawingData.Contains ("anchorPoint")) {
-                    return refuse (index, item.name, "A Drawing with an anchorPoint cannot be created in a batch: CreateDrawings applies it in an undo step of its own, after the one that created the Drawing, so nothing was run. Set it afterwards with SetDetailsOfElements, or run CreateDrawings on its own.");
-                }
-            }
-        }
         items.push_back (item);
     }
     bool anyResultReferences = false;
@@ -816,6 +692,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
         }
     };
 
+    ModelActivity::BatchScope activity;
     bool bodyRan = false;
     bool commandFailed = false;
     bool allCommandsSucceeded = false;
@@ -851,8 +728,11 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
             }
             GS::ObjectState commandResponse;
             GS::UniString reason;
+            TapirPalette::NameBatchCommand (item.name);
             try {
+                ModelActivity::CommandWatch watch (item.command->GetName (), itemParameters);
                 commandResponse = item.command->Execute (itemParameters, processControl);
+                watch.Finish (commandResponse);
             } catch (const GS::Exception& exception) {
                 reason = "the command stopped with an exception: " + GetExceptionText (exception);
             } catch (const std::exception& exception) {
@@ -949,6 +829,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
     response.Add ("success", success);
     AddResults (response, results);
     if (success) {
+        activity.Succeeded ();
         return response;
     }
     if (!bodyRan) {

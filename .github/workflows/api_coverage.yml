@@ -67,7 +67,7 @@ permissions:
 
 jobs:
   update:
-    if: vars.API_COVERAGE != 'false'
+    if: (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') && vars.API_COVERAGE != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

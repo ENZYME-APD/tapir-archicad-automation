@@ -22,7 +22,18 @@
             "totalHeight": 2.8,
             "treadDepth": 0.27,
             "walkingLinePosition": "Left",
-            "walkingLineOffset": 0.45
+            "walkingLineOffset": 0.45,
+            "rules": {
+              "riserHeightMinValue": 0.15,
+              "riserHeightMinApplied": true,
+              "riserHeightMaxValue": 0.2,
+              "riserHeightMaxApplied": true,
+              "stairPitchMinApplied": false,
+              "stairPitchMaxApplied": false,
+              "landingLengthMinApplied": false,
+              "walkingLineOffsetMinApplied": false,
+              "winderTurnOffsetMinApplied": false
+            }
           }
         ]
       },

@@ -1,0 +1,1118 @@
+{
+  "title": "Curtain walls: the fields of a curtain wall and its frames, panels and segments that ModifyCurtainWalls, ModifyCurtainWallFrames and ModifyCurtainWallPanels write in a change of their own: home story difference, default segment pen and grid angle, library part index of the default frames, the default junction and a frame, the corner frames' surface with a library part that has one, a panel's hidden flag and a segment's pen, category and grid angle are kept; the others are refused, named, and the element is put back, read back as before",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "a surface to copy",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Surface" },
+      "save": { "firstSurface": "attributes[0].attributeId.guid" },
+      "expect": [{"path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface"}]
+    },
+    {
+      "id": "two surfaces of the check's own",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": { "attributes": [{"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck CW parts surface A"}, {"attributeId": {"guid": "${firstSurface}"}, "newName": "TapirCheck CW parts surface B"}] },
+      "save": { "sfA": "attributeIds[0].attributeId.guid", "sfB": "attributeIds[1].attributeId.guid" },
+      "expect": [{"path": "attributeIds", "len": 2}, {"path": "attributeIds[0].attributeId.guid", "exists": true, "name": "surface A made"}, {"path": "attributeIds[1].attributeId.guid", "exists": true, "name": "surface B made"}]
+    },
+    {
+      "id": "create a two-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [{"x": 1030.0, "y": 990.0}, {"x": 1036.0, "y": 990.0}, {"x": 1036.0, "y": 995.0}],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [1.5], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [{"path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created"}]
+    },
+    {
+      "id": "its frames, panels and segments",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": { "f": "subelements[0].cWallFrames[10].elementId.guid", "p": "subelements[0].cWallPanels[3].elementId.guid", "s": "subelements[0].cWallSegments[0].elementId.guid" },
+      "expect": [{"path": "subelements[0].cWallPanels[3].elementId.guid", "exists": true, "name": "the curtain wall has frames, panels and segments"}]
+    },
+    {
+      "id": "the frame as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.classFields.libraryPart.hasLibraryPart", "eq": true, "name": "the frame is a GDL frame"}],
+      "save": {
+        "fBeg": "detailsOfElements[0].details.geometry.begCoordinate",
+        "fEnd": "detailsOfElements[0].details.geometry.endCoordinate",
+        "fOri": "detailsOfElements[0].details.geometry.orientationVector",
+        "fBegRel": "detailsOfElements[0].details.geometry.begRel",
+        "fEndRel": "detailsOfElements[0].details.geometry.endRel",
+        "fClass": "detailsOfElements[0].details.classFields.className",
+        "fLpGuid": "detailsOfElements[0].details.classFields.libraryPart.libraryPartGuid",
+        "fLpIndex": "detailsOfElements[0].details.classFields.libraryPart.libraryPartIndex"
+      }
+    },
+    {
+      "id": "frame geometry.begCoordinate",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "geometry": {"begCoordinate": {"x": 1.0, "y": 2.0, "z": 0.5}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's geometry.begCoordinate is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.begCoordinate", "name": "naming geometry.begCoordinate" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's geometry.begCoordinate: put back" }
+      ]
+    },
+    {
+      "id": "frame geometry.begCoordinate after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.geometry.begCoordinate", "eq": "${fBeg}", "name": "the frame's geometry.begCoordinate is as before"}]
+    },
+    {
+      "id": "frame geometry.endCoordinate",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "geometry": {"endCoordinate": {"x": 1.0, "y": 2.0, "z": 0.9}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's geometry.endCoordinate is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.endCoordinate", "name": "naming geometry.endCoordinate" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's geometry.endCoordinate: put back" }
+      ]
+    },
+    {
+      "id": "frame geometry.endCoordinate after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.geometry.endCoordinate", "eq": "${fEnd}", "name": "the frame's geometry.endCoordinate is as before"}]
+    },
+    {
+      "id": "frame geometry.orientationVector",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "geometry": {"orientationVector": {"x": 0.6, "y": 0.8, "z": 0.0}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's geometry.orientationVector is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.orientationVector", "name": "naming geometry.orientationVector" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's geometry.orientationVector: put back" }
+      ]
+    },
+    {
+      "id": "frame geometry.orientationVector after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.geometry.orientationVector", "eq": "${fOri}", "name": "the frame's geometry.orientationVector is as before"}]
+    },
+    {
+      "id": "frame geometry.begRel",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "geometry": {"begRel": {"x": 0.2, "y": 0.6}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's geometry.begRel is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.begRel", "name": "naming geometry.begRel" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's geometry.begRel: put back" }
+      ]
+    },
+    {
+      "id": "frame geometry.begRel after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.geometry.begRel", "eq": "${fBegRel}", "name": "the frame's geometry.begRel is as before"}]
+    },
+    {
+      "id": "frame geometry.endRel",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "geometry": {"endRel": {"x": 0.3, "y": 0.7}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's geometry.endRel is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.endRel", "name": "naming geometry.endRel" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's geometry.endRel: put back" }
+      ]
+    },
+    {
+      "id": "frame geometry.endRel after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.geometry.endRel", "eq": "${fEndRel}", "name": "the frame's geometry.endRel is as before"}]
+    },
+    {
+      "id": "frame classFields.className",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"className": "Tapir check frame"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.className is refused" },
+        { "path": "executionResults[0].error.message", "contains": "classFields.className", "name": "naming classFields.className" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.className: put back" }
+      ]
+    },
+    {
+      "id": "frame classFields.className after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.classFields.className", "eq": "${fClass}", "name": "the frame's classFields.className is as before"}]
+    },
+    {
+      "id": "frame classFields.deleteFlag",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"deleteFlag": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.deleteFlag is refused" },
+        { "path": "executionResults[0].error.message", "contains": "classFields.deleteFlag", "name": "naming classFields.deleteFlag" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.deleteFlag: put back" }
+      ]
+    },
+    {
+      "id": "frame classFields.deleteFlag after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.classFields.deleteFlag", "eq": false, "name": "the frame's classFields.deleteFlag is still false"}]
+    },
+    {
+      "id": "frame classFields.isDefaultSubElement",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"isDefaultSubElement": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.isDefaultSubElement is refused" },
+        { "path": "executionResults[0].error.message", "contains": "classFields.isDefaultSubElement", "name": "naming classFields.isDefaultSubElement" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.isDefaultSubElement: put back" }
+      ]
+    },
+    {
+      "id": "frame classFields.isDefaultSubElement after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.classFields.isDefaultSubElement", "eq": false, "name": "the frame's classFields.isDefaultSubElement is still false"}]
+    },
+    {
+      "id": "frame classFields.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"hasLibraryPart": false}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "classFields.libraryPart.hasLibraryPart", "name": "naming classFields.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "frame classFields.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.classFields.libraryPart.hasLibraryPart", "eq": true, "name": "the frame's classFields.libraryPart.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "frame classFields.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"libraryPartGuid": "00000000-0000-0000-0000-000000000000"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the frame's classFields.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "classFields.libraryPart.libraryPartGuid", "name": "naming classFields.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the frame's classFields.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "frame classFields.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartGuid", "eq": "${fLpGuid}", "name": "the frame's classFields.libraryPart.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "the panel as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.isHidden", "eq": false, "name": "the panel is not hidden"}],
+      "save": { "pCen": "detailsOfElements[0].details.centroid", "pClass": "detailsOfElements[0].details.className" }
+    },
+    {
+      "id": "panel isHidden True",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p}"}, "isHidden": true}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "panel isHidden true applied"}]
+    },
+    {
+      "id": "panel isHidden True after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.isHidden", "eq": true, "name": "the panel isHidden is true"}]
+    },
+    {
+      "id": "panel isHidden False",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p}"}, "isHidden": false}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "panel isHidden false applied"}]
+    },
+    {
+      "id": "panel isHidden False after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.isHidden", "eq": false, "name": "the panel isHidden is false"}]
+    },
+    {
+      "id": "panel centroid",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p}"}, "centroid": {"x": 1.0, "y": 2.0, "z": 3.0}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the panel's centroid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "centroid", "name": "naming centroid" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the panel's centroid: put back" }
+      ]
+    },
+    {
+      "id": "panel centroid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.centroid", "eq": "${pCen}", "name": "the panel's centroid is as before"}]
+    },
+    {
+      "id": "panel isDefaultSubElement",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p}"}, "isDefaultSubElement": true}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the panel's isDefaultSubElement is refused" },
+        { "path": "executionResults[0].error.message", "contains": "isDefaultSubElement", "name": "naming isDefaultSubElement" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the panel's isDefaultSubElement: put back" }
+      ]
+    },
+    {
+      "id": "panel isDefaultSubElement after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.isDefaultSubElement", "eq": false, "name": "the panel's isDefaultSubElement is as before"}]
+    },
+    {
+      "id": "panel className",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": { "panelsWithDetails": [{"panelId": {"guid": "${p}"}, "className": "Tapir check panel"}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the panel's className is refused" },
+        { "path": "executionResults[0].error.message", "contains": "className", "name": "naming className" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the panel's className: put back" }
+      ]
+    },
+    {
+      "id": "panel className after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${p}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.className", "eq": "${pClass}", "name": "the panel's className is as before"}]
+    },
+    {
+      "id": "the segment as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segmentType", "eq": "Line", "name": "the segment is straight"}],
+      "save": {
+        "sBeg": "detailsOfElements[0].details.begCoordinate",
+        "sEnd": "detailsOfElements[0].details.endCoordinate",
+        "sGrid": "detailsOfElements[0].details.gridOrigin",
+        "sExt": "detailsOfElements[0].details.extrusionVector"
+      }
+    },
+    {
+      "id": "segment settings.segmentType",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "settings": {"segmentType": "Arc"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's settings.segmentType is refused" },
+        { "path": "executionResults[0].error.message", "contains": "settings.segmentType", "name": "naming settings.segmentType" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's settings.segmentType: put back" }
+      ]
+    },
+    {
+      "id": "segment settings.segmentType after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segmentType", "eq": "Line", "name": "the segment's segmentType is as before"}]
+    },
+    {
+      "id": "segment geometry.begCoordinate",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "geometry": {"begCoordinate": {"x": 1.0, "y": 2.0, "z": 0.0}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's geometry.begCoordinate is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.begCoordinate", "name": "naming geometry.begCoordinate" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's geometry.begCoordinate: put back" }
+      ]
+    },
+    {
+      "id": "segment geometry.begCoordinate after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.begCoordinate", "eq": "${sBeg}", "name": "the segment's begCoordinate is as before"}]
+    },
+    {
+      "id": "segment geometry.endCoordinate",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "geometry": {"endCoordinate": {"x": 3.0, "y": 4.0, "z": 0.0}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's geometry.endCoordinate is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.endCoordinate", "name": "naming geometry.endCoordinate" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's geometry.endCoordinate: put back" }
+      ]
+    },
+    {
+      "id": "segment geometry.endCoordinate after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.endCoordinate", "eq": "${sEnd}", "name": "the segment's endCoordinate is as before"}]
+    },
+    {
+      "id": "segment geometry.gridOrigin",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "geometry": {"gridOrigin": {"x": 0.2, "y": 0.1, "z": 0.0}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's geometry.gridOrigin is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.gridOrigin", "name": "naming geometry.gridOrigin" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's geometry.gridOrigin: put back" }
+      ]
+    },
+    {
+      "id": "segment geometry.gridOrigin after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.gridOrigin", "eq": "${sGrid}", "name": "the segment's gridOrigin is as before"}]
+    },
+    {
+      "id": "segment geometry.arcOrigin",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "geometry": {"arcOrigin": {"x": 0.2, "y": 0.1, "z": 0.0}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's geometry.arcOrigin is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.arcOrigin", "name": "naming geometry.arcOrigin" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's geometry.arcOrigin: put back" }
+      ]
+    },
+    {
+      "id": "segment geometry.arcOrigin after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.arcOrigin", "exists": false, "name": "the straight segment still has no arc (arcOrigin)"}]
+    },
+    {
+      "id": "segment geometry.extrusionVector",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "geometry": {"extrusionVector": {"x": 0.0, "y": 0.0, "z": 2.5}}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's geometry.extrusionVector is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.extrusionVector", "name": "naming geometry.extrusionVector" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's geometry.extrusionVector: put back" }
+      ]
+    },
+    {
+      "id": "segment geometry.extrusionVector after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.extrusionVector", "eq": "${sExt}", "name": "the segment's extrusionVector is as before"}]
+    },
+    {
+      "id": "segment geometry.isNegativeArc",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "geometry": {"isNegativeArc": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the segment's geometry.isNegativeArc is refused" },
+        { "path": "executionResults[0].error.message", "contains": "geometry.isNegativeArc", "name": "naming geometry.isNegativeArc" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "the segment's geometry.isNegativeArc: put back" }
+      ]
+    },
+    {
+      "id": "segment geometry.isNegativeArc after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.arcOrigin", "exists": false, "name": "the straight segment still has no arc (isNegativeArc)"}]
+    },
+    {
+      "id": "the curtain wall as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "newCreationMode is false" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.category", "eq": "System", "name": "the default segment is a system one" }
+      ],
+      "save": {
+        "cfIndex": "detailsOfElements[0].details.cornerFrameInfo.libraryPartIndex",
+        "bfIndex": "detailsOfElements[0].details.boundaryFrameInfo.libraryPartIndex",
+        "cfClass": "detailsOfElements[0].details.cornerFrameInfo.className",
+        "bfClass": "detailsOfElements[0].details.boundaryFrameInfo.className",
+        "cfHas": "detailsOfElements[0].details.cornerFrameInfo.hasLibraryPart",
+        "bfHas": "detailsOfElements[0].details.boundaryFrameInfo.hasLibraryPart",
+        "jCat": "detailsOfElements[0].details.junctionInfo.category",
+        "aCat": "detailsOfElements[0].details.accessoryInfo.category",
+        "jIndex": "detailsOfElements[0].details.junctionInfo.libraryPartIndex",
+        "aIndex": "detailsOfElements[0].details.accessoryInfo.libraryPartIndex",
+        "jHas": "detailsOfElements[0].details.junctionInfo.hasLibraryPart",
+        "aHas": "detailsOfElements[0].details.accessoryInfo.hasLibraryPart",
+        "jGuid": "detailsOfElements[0].details.junctionInfo.libraryPartGuid",
+        "aGuid": "detailsOfElements[0].details.accessoryInfo.libraryPartGuid"
+      }
+    },
+    {
+      "id": "frame library part index of the corner frames",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the frame takes the library part index of the corner frames"}]
+    },
+    {
+      "id": "frame library part index of the corner frames read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartIndex", "eq": "${cfIndex}", "name": "the frame's library part index is the one of the corner frames" },
+        { "path": "detailsOfElements[0].details.classIndex", "eq": -1, "name": "the frame is a customized one" }
+      ]
+    },
+    {
+      "id": "frame library part index as created",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [{"frameId": {"guid": "${f}"}, "classFields": {"libraryPart": {"libraryPartIndex": "${fLpIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the frame takes the library part index as created"}]
+    },
+    {
+      "id": "frame library part index as created read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${f}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classFields.libraryPart.libraryPartIndex", "eq": "${fLpIndex}", "name": "the frame's library part index is the one as created" },
+        { "path": "detailsOfElements[0].details.classIndex", "eq": -1, "name": "the frame is a customized one" }
+      ]
+    },
+    {
+      "id": "junction library part index of the corner frames",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the default junction takes the library part index of the corner frames"}]
+    },
+    {
+      "id": "junction library part index of the corner frames read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.libraryPartIndex", "eq": "${cfIndex}", "name": "the junction's library part index is the one of the corner frames"}]
+    },
+    {
+      "id": "junction library part index as created",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"libraryPartIndex": "${jIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "the default junction takes the library part index as created"}]
+    },
+    {
+      "id": "junction library part index as created read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.libraryPartIndex", "eq": "${jIndex}", "name": "the junction's library part index is the one as created"}]
+    },
+    {
+      "id": "curtain wall junctionType.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"hasLibraryPart": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "junctionType.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "junctionType.libraryPart.hasLibraryPart", "name": "naming junctionType.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "junctionType.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "junctionType.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.hasLibraryPart", "eq": "${jHas}", "name": "junctionInfo.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "curtain wall junctionType.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"libraryPart": {"libraryPartGuid": "DB1DAB87-89D0-4F63-8D68-C818B01A4529"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "junctionType.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "junctionType.libraryPart.libraryPartGuid", "name": "naming junctionType.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "junctionType.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "junctionType.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.libraryPartGuid", "eq": "${jGuid}", "name": "junctionInfo.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"libraryPart": {"hasLibraryPart": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.libraryPart.hasLibraryPart", "name": "naming accessoryType.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "accessoryType.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.hasLibraryPart", "eq": "${aHas}", "name": "accessoryInfo.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"libraryPart": {"libraryPartGuid": "DB1DAB87-89D0-4F63-8D68-C818B01A4529"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.libraryPart.libraryPartGuid", "name": "naming accessoryType.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "accessoryType.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.libraryPartGuid", "eq": "${aGuid}", "name": "accessoryInfo.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.libraryPart.libraryPartIndex",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.libraryPart.libraryPartIndex is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.libraryPart.libraryPartIndex", "name": "naming accessoryType.libraryPart.libraryPartIndex" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was.", "name": "accessoryType.libraryPart.libraryPartIndex: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.libraryPart.libraryPartIndex after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.libraryPartIndex", "eq": "${aIndex}", "name": "accessoryInfo.libraryPartIndex is as before"}]
+    },
+    {
+      "id": "curtain wall linkToSettings.newCreationMode",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "linkToSettings": {"newCreationMode": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "linkToSettings.newCreationMode is refused" },
+        { "path": "executionResults[0].error.message", "contains": "linkToSettings.newCreationMode", "name": "naming linkToSettings.newCreationMode" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "linkToSettings.newCreationMode: put back" }
+      ]
+    },
+    {
+      "id": "linkToSettings.newCreationMode after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.newCreationMode", "eq": false, "name": "linkToSettings.newCreationMode is as before"}]
+    },
+    {
+      "id": "curtain wall segmentDefaults.category",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segmentDefaults": {"category": "Custom"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "segmentDefaults.category is refused" },
+        { "path": "executionResults[0].error.message", "contains": "segmentDefaults.category", "name": "naming segmentDefaults.category" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "segmentDefaults.category: put back" }
+      ]
+    },
+    {
+      "id": "segmentDefaults.category after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segmentDefaults.category", "eq": "System", "name": "segmentDefaults.category is as before"}]
+    },
+    {
+      "id": "curtain wall junctionType.category",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "junctionType": {"category": "Custom"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "junctionType.category is refused" },
+        { "path": "executionResults[0].error.message", "contains": "junctionType.category", "name": "naming junctionType.category" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "junctionType.category: put back" }
+      ]
+    },
+    {
+      "id": "junctionType.category after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.junctionInfo.category", "eq": "${jCat}", "name": "junctionInfo.category is as before"}]
+    },
+    {
+      "id": "curtain wall accessoryType.category",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "accessoryType": {"category": "Custom"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "accessoryType.category is refused" },
+        { "path": "executionResults[0].error.message", "contains": "accessoryType.category", "name": "naming accessoryType.category" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "accessoryType.category: put back" }
+      ]
+    },
+    {
+      "id": "accessoryType.category after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.accessoryInfo.category", "eq": "${aCat}", "name": "accessoryInfo.category is as before"}]
+    },
+    {
+      "id": "curtain wall cornerFrameClass.className",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"className": "Tapir check class"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "cornerFrameClass.className is refused" },
+        { "path": "executionResults[0].error.message", "contains": "cornerFrameClass.className", "name": "naming cornerFrameClass.className" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "cornerFrameClass.className: put back" }
+      ]
+    },
+    {
+      "id": "cornerFrameClass.className after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.className", "eq": "${cfClass}", "name": "cornerFrameInfo.className is as before"}]
+    },
+    {
+      "id": "curtain wall cornerFrameClass.deleteFlag",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"deleteFlag": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "cornerFrameClass.deleteFlag is refused" },
+        { "path": "executionResults[0].error.message", "contains": "cornerFrameClass.deleteFlag", "name": "naming cornerFrameClass.deleteFlag" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "cornerFrameClass.deleteFlag: put back" }
+      ]
+    },
+    {
+      "id": "cornerFrameClass.deleteFlag after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.deleteFlag", "eq": false, "name": "cornerFrameInfo.deleteFlag is as before"}]
+    },
+    {
+      "id": "curtain wall cornerFrameClass.isDefaultSubElement",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"isDefaultSubElement": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "cornerFrameClass.isDefaultSubElement is refused" },
+        { "path": "executionResults[0].error.message", "contains": "cornerFrameClass.isDefaultSubElement", "name": "naming cornerFrameClass.isDefaultSubElement" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "cornerFrameClass.isDefaultSubElement: put back" }
+      ]
+    },
+    {
+      "id": "cornerFrameClass.isDefaultSubElement after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.isDefaultSubElement", "eq": false, "name": "cornerFrameInfo.isDefaultSubElement is as before"}]
+    },
+    {
+      "id": "curtain wall boundaryFrameClass.className",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"className": "Tapir check class"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "boundaryFrameClass.className is refused" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryFrameClass.className", "name": "naming boundaryFrameClass.className" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "boundaryFrameClass.className: put back" }
+      ]
+    },
+    {
+      "id": "boundaryFrameClass.className after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.className", "eq": "${bfClass}", "name": "boundaryFrameInfo.className is as before"}]
+    },
+    {
+      "id": "curtain wall boundaryFrameClass.deleteFlag",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"deleteFlag": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "boundaryFrameClass.deleteFlag is refused" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryFrameClass.deleteFlag", "name": "naming boundaryFrameClass.deleteFlag" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "boundaryFrameClass.deleteFlag: put back" }
+      ]
+    },
+    {
+      "id": "boundaryFrameClass.deleteFlag after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.deleteFlag", "eq": false, "name": "boundaryFrameInfo.deleteFlag is as before"}]
+    },
+    {
+      "id": "curtain wall boundaryFrameClass.isDefaultSubElement",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"isDefaultSubElement": true}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "boundaryFrameClass.isDefaultSubElement is refused" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryFrameClass.isDefaultSubElement", "name": "naming boundaryFrameClass.isDefaultSubElement" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "boundaryFrameClass.isDefaultSubElement: put back" }
+      ]
+    },
+    {
+      "id": "boundaryFrameClass.isDefaultSubElement after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.isDefaultSubElement", "eq": false, "name": "boundaryFrameInfo.isDefaultSubElement is as before"}]
+    },
+    {
+      "id": "curtain wall cornerFrameClass.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"libraryPart": {"hasLibraryPart": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "cornerFrameClass.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "cornerFrameClass.libraryPart.hasLibraryPart", "name": "naming cornerFrameClass.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "cornerFrameClass.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "cornerFrameClass.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.hasLibraryPart", "eq": "${cfHas}", "name": "cornerFrameInfo.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "curtain wall cornerFrameClass.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"libraryPart": {"libraryPartGuid": "DB1DAB87-89D0-4F63-8D68-C818B01A4529"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "cornerFrameClass.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "cornerFrameClass.libraryPart.libraryPartGuid", "name": "naming cornerFrameClass.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "cornerFrameClass.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "cornerFrameClass.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.libraryPartGuid", "eq": "00000000-0000-0000-0000-000000000000", "name": "cornerFrameInfo.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "curtain wall boundaryFrameClass.libraryPart.hasLibraryPart",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"libraryPart": {"hasLibraryPart": true}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "boundaryFrameClass.libraryPart.hasLibraryPart is refused" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryFrameClass.libraryPart.hasLibraryPart", "name": "naming boundaryFrameClass.libraryPart.hasLibraryPart" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "boundaryFrameClass.libraryPart.hasLibraryPart: put back" }
+      ]
+    },
+    {
+      "id": "boundaryFrameClass.libraryPart.hasLibraryPart after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.hasLibraryPart", "eq": "${bfHas}", "name": "boundaryFrameInfo.hasLibraryPart is as before"}]
+    },
+    {
+      "id": "curtain wall boundaryFrameClass.libraryPart.libraryPartGuid",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"libraryPart": {"libraryPartGuid": "DB1DAB87-89D0-4F63-8D68-C818B01A4529"}}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "boundaryFrameClass.libraryPart.libraryPartGuid is refused" },
+        { "path": "executionResults[0].error.message", "contains": "boundaryFrameClass.libraryPart.libraryPartGuid", "name": "naming boundaryFrameClass.libraryPart.libraryPartGuid" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "boundaryFrameClass.libraryPart.libraryPartGuid: put back" }
+      ]
+    },
+    {
+      "id": "boundaryFrameClass.libraryPart.libraryPartGuid after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.libraryPartGuid", "eq": "00000000-0000-0000-0000-000000000000", "name": "boundaryFrameInfo.libraryPartGuid is as before"}]
+    },
+    {
+      "id": "curtain wall segmentDefaults.segmentType",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segmentDefaults": {"segmentType": "Arc"}}] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "segmentDefaults.segmentType is refused" },
+        { "path": "executionResults[0].error.message", "contains": "segmentDefaults.segmentType", "name": "naming segmentDefaults.segmentType" },
+        { "path": "executionResults[0].error.message", "contains": "It was put back as it was.", "name": "segmentDefaults.segmentType: put back" }
+      ]
+    },
+    {
+      "id": "segmentDefaults.segmentType after",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.segmentDefaults.segmentType", "exists": false, "name": "segmentDefaults.segmentType is still unset (invalid)"}]
+    },
+    {
+      "id": "homeStoryDifference 1",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "linkToSettings": {"homeStoryDifference": 1}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "homeStoryDifference 1 applied"}]
+    },
+    {
+      "id": "homeStoryDifference 1 read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 1, "name": "linkToSettings.homeStoryDifference is 1"}]
+    },
+    {
+      "id": "homeStoryDifference 0",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "linkToSettings": {"homeStoryDifference": 0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "homeStoryDifference 0 applied"}]
+    },
+    {
+      "id": "homeStoryDifference 0 read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "eq": 0, "name": "linkToSettings.homeStoryDifference is 0"}]
+    },
+    {
+      "id": "segmentDefaults pen 5 gridAngle 0.3",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segmentDefaults": {"pen": 5, "gridAngle": 0.3}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "segmentDefaults pen 5 gridAngle 0.3 applied"}]
+    },
+    {
+      "id": "segmentDefaults pen 5 gridAngle 0.3 read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segmentDefaults.pen", "eq": 5, "name": "segmentDefaults.pen is 5" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.gridAngle", "eq": 0.3, "name": "segmentDefaults.gridAngle is 0.3" }
+      ]
+    },
+    {
+      "id": "segmentDefaults pen 6 gridAngle 0",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segmentDefaults": {"pen": 6, "gridAngle": 0.0}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "segmentDefaults pen 6 gridAngle 0 applied"}]
+    },
+    {
+      "id": "segmentDefaults pen 6 gridAngle 0 read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segmentDefaults.pen", "eq": 6, "name": "segmentDefaults.pen is 6" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.gridAngle", "eq": 0.0, "name": "segmentDefaults.gridAngle is 0.0" }
+      ]
+    },
+    {
+      "id": "corner frame library part index of the boundary frames",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"libraryPart": {"libraryPartIndex": "${bfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "corner frame library part index of the boundary frames applied"}]
+    },
+    {
+      "id": "corner frame library part index of the boundary frames read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.libraryPartIndex", "eq": "${bfIndex}", "name": "cornerFrameInfo.libraryPartIndex is ${bfIndex}"}]
+    },
+    {
+      "id": "corner frame surface A",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrame": {"surfaceId": {"guid": "${sfA}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "with that library part the corner frames take surface A"}]
+    },
+    {
+      "id": "corner frame surface A read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${sfA}", "name": "cornerFrame.surfaceId is surface A"}]
+    },
+    {
+      "id": "corner frame surface B",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrame": {"surfaceId": {"guid": "${sfB}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "with that library part the corner frames take surface B"}]
+    },
+    {
+      "id": "corner frame surface B read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${sfB}", "name": "cornerFrame.surfaceId is surface B"}]
+    },
+    {
+      "id": "corner frame library part index back",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "cornerFrameClass": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "corner frame library part index back applied"}]
+    },
+    {
+      "id": "corner frame library part index back read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.cornerFrameInfo.libraryPartIndex", "eq": "${cfIndex}", "name": "cornerFrameInfo.libraryPartIndex is ${cfIndex}"}]
+    },
+    {
+      "id": "boundary frame library part index of the corner frames",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"libraryPart": {"libraryPartIndex": "${cfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "boundary frame library part index of the corner frames applied"}]
+    },
+    {
+      "id": "boundary frame library part index of the corner frames read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.libraryPartIndex", "eq": "${cfIndex}", "name": "boundaryFrameInfo.libraryPartIndex is ${cfIndex}"}]
+    },
+    {
+      "id": "boundary frame library part index back",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "boundaryFrameClass": {"libraryPart": {"libraryPartIndex": "${bfIndex}"}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "boundary frame library part index back applied"}]
+    },
+    {
+      "id": "boundary frame library part index back read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.boundaryFrameInfo.libraryPartIndex", "eq": "${bfIndex}", "name": "boundaryFrameInfo.libraryPartIndex is ${bfIndex}"}]
+    },
+    {
+      "id": "its segments again",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${cw}"}}] },
+      "save": { "f": "subelements[0].cWallFrames[10].elementId.guid", "p": "subelements[0].cWallPanels[3].elementId.guid", "s": "subelements[0].cWallSegments[0].elementId.guid" },
+      "expect": [{"path": "subelements[0].cWallPanels[3].elementId.guid", "exists": true, "name": "the curtain wall has frames, panels and segments"}]
+    },
+    {
+      "id": "segment pen 7, Custom, gridAngle 0.25",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "settings": {"pen": 7, "category": "Custom", "gridAngle": 0.25}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "segment pen 7, Custom, gridAngle 0.25 applied"}]
+    },
+    {
+      "id": "segment pen 7, Custom, gridAngle 0.25 read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.pen", "eq": 7, "name": "the segment pen is 7" },
+        { "path": "detailsOfElements[0].details.category", "eq": "Custom", "name": "the segment category is Custom" },
+        { "path": "detailsOfElements[0].details.gridAngle", "eq": 0.25, "name": "the segment gridAngle is 0.25" }
+      ]
+    },
+    {
+      "id": "segment pen 8, System, gridAngle 0.0",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": { "curtainWallsWithDetails": [{"elementId": {"guid": "${cw}"}, "segment": {"segmentId": {"guid": "${s}"}, "settings": {"pen": 8, "category": "System", "gridAngle": 0.0}}}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "segment pen 8, System, gridAngle 0.0 applied"}]
+    },
+    {
+      "id": "segment pen 8, System, gridAngle 0.0 read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${s}"}}] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.pen", "eq": 8, "name": "the segment pen is 8" },
+        { "path": "detailsOfElements[0].details.category", "eq": "System", "name": "the segment category is System" },
+        { "path": "detailsOfElements[0].details.gridAngle", "eq": 0.0, "name": "the segment gridAngle is 0.0" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [{"attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sfA}"}}}, {"attributeType": "Surface", "attributeId": {"attributeId": {"guid": "${sfB}"}}}] }
+    }
+  ]
+}

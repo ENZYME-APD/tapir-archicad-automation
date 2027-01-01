@@ -1,5 +1,5 @@
 {
-    "_comment": "Field coverage rules of sections, elevations and interior elevations; see README.md in this folder.",
+    "_comment": "Field coverage rules of sections, elevations, interior elevations, detail and worksheet markers and change markers; see README.md in this folder.",
     "notNeeded": [
         {
             "struct": "API_CutPlaneType",
@@ -28,6 +28,284 @@
             ],
             "reason": "the link of a segment to an edge of the interior elevation's polygon; the edges are the nodeCoordinates that CreateInteriorElevations writes and GetDetailsOfElements reads back per segment",
             "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: iePolygonEdge 'used for link the segment to an edge of the Interior Elevation.' On a created interior elevation (AC30 INT) the element's own segment reads iePolygonEdge back as all zero: it describes no setting of the interior elevation."
+        },
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.begMarkerId",
+                "segment.midMarkerId",
+                "segment.endMarkerId",
+                "segment.shSymbolId"
+            ],
+            "reason": "the guids of the marker and story handle marker objects Archicad places for the segment (sub-elements), not settings; their library parts and pens are the marker settings",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: begMarkerId 'Guid of the Section Marker object at the starting point of the section line.', midMarkerId '... at the center point ...', endMarkerId '... at the end point ...', shSymbolId 'The guid of the Story Handle Marker object element instance (API_ObjectType).'; the struct's remarks: 'You can retrieve the Section Marker and the Story Handle Marker objects ... but you cannot create or modify them directly.'"
+        },
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.sourceMarker",
+                "segment.currPlanConn"
+            ],
+            "reason": "values the DevKit gives as output only: whether the segment is a source marker (the marker reference is set through linkData) and the connectivity of its open window (intPlanConn is the setting)",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: sourceMarker 'Is this segment a source marker? (output only/no default)', currPlanConn 'Current plan connectivity (read only). Show the state of the Section/Elevation window. This member will pick up the value of intPlanConn when the Section/Elevation window was activated'."
+        },
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.windOpened"
+            ],
+            "reason": "whether the segment's window is open in Archicad: the state of the user interface, not a setting of the element",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: windOpened 'The section/elevation/interior elevation window is opened.'"
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.begMarkerId",
+                "segment.midMarkerId",
+                "segment.endMarkerId",
+                "segment.shSymbolId"
+            ],
+            "reason": "the guids of the marker and story handle marker objects Archicad places for the segment (sub-elements), not settings; their library parts and pens are the marker settings",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: begMarkerId 'Guid of the Section Marker object at the starting point of the section line.', midMarkerId '... at the center point ...', endMarkerId '... at the end point ...', shSymbolId 'The guid of the Story Handle Marker object element instance (API_ObjectType).'; the struct's remarks: 'You can retrieve the Section Marker and the Story Handle Marker objects ... but you cannot create or modify them directly.'"
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.sourceMarker",
+                "segment.currPlanConn"
+            ],
+            "reason": "values the DevKit gives as output only: whether the segment is a source marker (the marker reference is set through linkData) and the connectivity of its open window (intPlanConn is the setting)",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: sourceMarker 'Is this segment a source marker? (output only/no default)', currPlanConn 'Current plan connectivity (read only). Show the state of the Section/Elevation window. This member will pick up the value of intPlanConn when the Section/Elevation window was activated'."
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.windOpened"
+            ],
+            "reason": "whether the segment's window is open in Archicad: the state of the user interface, not a setting of the element",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: windOpened 'The section/elevation/interior elevation window is opened.'"
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.begMarkerId",
+                "segment.midMarkerId",
+                "segment.endMarkerId",
+                "segment.shSymbolId"
+            ],
+            "reason": "the guids of the marker and story handle marker objects Archicad places for the segment (sub-elements), not settings; their library parts and pens are the marker settings",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: begMarkerId 'Guid of the Section Marker object at the starting point of the section line.', midMarkerId '... at the center point ...', endMarkerId '... at the end point ...', shSymbolId 'The guid of the Story Handle Marker object element instance (API_ObjectType).'; the struct's remarks: 'You can retrieve the Section Marker and the Story Handle Marker objects ... but you cannot create or modify them directly.'"
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.sourceMarker",
+                "segment.currPlanConn"
+            ],
+            "reason": "values the DevKit gives as output only: whether the segment is a source marker (the marker reference is set through linkData) and the connectivity of its open window (intPlanConn is the setting)",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: sourceMarker 'Is this segment a source marker? (output only/no default)', currPlanConn 'Current plan connectivity (read only). Show the state of the Section/Elevation window. This member will pick up the value of intPlanConn when the Section/Elevation window was activated'."
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.windOpened"
+            ],
+            "reason": "whether the segment's window is open in Archicad: the state of the user interface, not a setting of the element",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: windOpened 'The section/elevation/interior elevation window is opened.'"
+        },
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.solidOperationsOnZones",
+                "segment.exclBlockWalls",
+                "segment.showCutElements",
+                "segment.byLimitLines"
+            ],
+            "reason": "switches of an Interior Elevation segment, which a Section or an Elevation does not use (SetSectionsAndElevationsDetails refuses them)",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: solidOperationsOnZones 'Use the solid operations on zones (for interior elevations only).', exclBlockWalls 'Exclude view blocking walls (for interior elevations only).', showCutElements 'Show cut elements (for interior elevations only).', byLimitLines 'Relevant elems are detected only by limit lines (used only for Interior Elevation segments).'"
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.solidOperationsOnZones",
+                "segment.exclBlockWalls",
+                "segment.showCutElements",
+                "segment.byLimitLines"
+            ],
+            "reason": "switches of an Interior Elevation segment, which a Section or an Elevation does not use (SetSectionsAndElevationsDetails refuses them)",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: solidOperationsOnZones 'Use the solid operations on zones (for interior elevations only).', exclBlockWalls 'Exclude view blocking walls (for interior elevations only).', showCutElements 'Show cut elements (for interior elevations only).', byLimitLines 'Relevant elems are detected only by limit lines (used only for Interior Elevation segments).'"
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.nDepthCoord"
+            ],
+            "reason": "the number of points of the segment's depth line in the memo, a count; the points are the depthCoordinates GetDetailsOfElements reads",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: nDepthCoord 'Number of depth line coordinates in memo.'"
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "nSegments"
+            ],
+            "reason": "the number of segments of the interior elevation, a count; the segments are in the memo (intElevSegments)",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_InteriorElevationType: nSegments 'Number of segments in the memo.'; 'segment: Used to get and set the defaults; real segments are in the memo.'"
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "markerGuid"
+            ],
+            "reason": "the guid of the common marker object Archicad places (a sub-element), not a setting; its pen, font, size and text size are the settings",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_InteriorElevationType: markerGuid 'Guid of the common marker object.'"
+        },
+        {
+            "struct": "API_DetailType",
+            "paths": [
+                "markId"
+            ],
+            "reason": "the guid of the marker symbol object Archicad places for the marker (a sub-element), not a setting; ModifyDetailMarkers sets its pen through it",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_DetailType (API_WorksheetType is API_DetailType): markId 'Guid of the marker symbol.'"
+        },
+        {
+            "struct": "API_DetailType",
+            "paths": [
+                "windOpened"
+            ],
+            "reason": "whether the detail's or worksheet's window is open in Archicad: the state of the user interface, not a setting of the marker",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_DetailType: windOpened 'Side (detail/worksheet) window is opened?'"
+        },
+        {
+            "struct": "API_WorksheetType",
+            "paths": [
+                "markId"
+            ],
+            "reason": "the guid of the marker symbol object Archicad places for the marker (a sub-element), not a setting; ModifyDetailMarkers sets its pen through it",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_DetailType (API_WorksheetType is API_DetailType): markId 'Guid of the marker symbol.'"
+        },
+        {
+            "struct": "API_WorksheetType",
+            "paths": [
+                "windOpened"
+            ],
+            "reason": "whether the detail's or worksheet's window is open in Archicad: the state of the user interface, not a setting of the marker",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_DetailType: windOpened 'Side (detail/worksheet) window is opened?'"
+        },
+        {
+            "struct": "API_ChangeMarkerType",
+            "paths": [
+                "markerGuid"
+            ],
+            "reason": "the guid of the marker symbol object Archicad places for the change marker (a sub-element), not a setting",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_ChangeMarkerType: markerGuid 'After querying, changing, or creating a ChangeMarker, when the ChangeMarker has a Marker, this field contains the GUID of the associated Marker symbol.'"
+        }
+    ],
+    "refused": [
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.distAreaShadFill",
+                "segment.distAreaShadFillPen",
+                "segment.distAreaShadFillBGPen",
+                "segment.distAreaUncutSurfFillType"
+            ],
+            "reason": "Archicad keeps no shadow fill, shadow pens or uncut surface fill type of the marked distant area of its own: written, they read back the shadow fill and pen of the segment, background pen 0 and PenColor",
+            "limits": "Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation",
+            "check": {
+                "file": "sections_elevations_settings_refused.json",
+                "row": "section: distantAreaShadowFillId refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change and ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment) with their mask bits read back the old values; Archicad 27: ACAPI_Element_CreateExt and ACAPI_Element_Change mirrored shadFill, shadFillPen, shadFillBGPen and PenColor."
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.distAreaShadFill",
+                "segment.distAreaShadFillPen",
+                "segment.distAreaShadFillBGPen",
+                "segment.distAreaUncutSurfFillType"
+            ],
+            "reason": "Archicad keeps no shadow fill, shadow pens or uncut surface fill type of the marked distant area of its own: written, they read back the shadow fill and pen of the segment, background pen 0 and PenColor",
+            "limits": "Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation",
+            "check": {
+                "file": "sections_elevations_settings_refused.json",
+                "row": "elevation: distantAreaShadowFillId refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change and ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment) with their mask bits read back the old values; Archicad 27: ACAPI_Element_CreateExt and ACAPI_Element_Change mirrored shadFill, shadFillPen, shadFillBGPen and PenColor."
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.distAreaShadFill",
+                "segment.distAreaShadFillPen",
+                "segment.distAreaShadFillBGPen",
+                "segment.distAreaUncutSurfFillType"
+            ],
+            "reason": "Archicad keeps no shadow fill, shadow pens or uncut surface fill type of the marked distant area of its own: written, they read back the shadow fill and pen of the segment, background pen 0 and PenColor",
+            "limits": "Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation",
+            "check": {
+                "file": "set_interior_elevations_segment_settings.json",
+                "row": "distantAreaShadowFillId: refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change and ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment) with their mask bits read back the old values; Archicad 27: ACAPI_Element_CreateExt and ACAPI_Element_Change mirrored shadFill, shadFillPen, shadFillBGPen and PenColor."
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.solidOperationsOnZones",
+                "segment.exclBlockWalls",
+                "segment.showCutElements",
+                "segment.byLimitLines"
+            ],
+            "reason": "Archicad keeps none of the four switches of an Interior Elevation segment written through its API: they read back the old values",
+            "limits": "Switch the solid operations on zones, the excluding of view blocking walls, the showing of cut elements or the detecting by limit lines only of an Interior Elevation segment",
+            "check": {
+                "file": "set_interior_elevations_segment_settings.json",
+                "row": "solidOperationsOnZones: refused, Archicad does not keep it"
+            },
+            "note": "Archicad 27, 28 and 30: ACAPI_Element_ChangeExt with the segment in the memo (#3679); Archicad 30 INT: ACAPI_Element_ChangeParameters with the segment's mask bits; both read back the old values."
+        },
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.active",
+                "segment.drawingModeON"
+            ],
+            "reason": "Archicad keeps neither whether a segment is turned off nor whether it is in drawing mode written through its API: they read back true and false",
+            "limits": "Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode",
+            "check": {
+                "file": "sections_elevations_settings_refused.json",
+                "row": "section: isActive refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment), each with its mask bit, read back the old values; intendedPlanConnectivity Drawing (kept) leaves drawingModeON false."
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.active",
+                "segment.drawingModeON"
+            ],
+            "reason": "Archicad keeps neither whether a segment is turned off nor whether it is in drawing mode written through its API: they read back true and false",
+            "limits": "Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode",
+            "check": {
+                "file": "sections_elevations_settings_refused.json",
+                "row": "elevation: isActive refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment), each with its mask bit, read back the old values; intendedPlanConnectivity Drawing (kept) leaves drawingModeON false."
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.active",
+                "segment.drawingModeON"
+            ],
+            "reason": "Archicad keeps neither whether a segment is turned off nor whether it is in drawing mode written through its API: they read back true and false",
+            "limits": "Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode",
+            "check": {
+                "file": "set_interior_elevations_segment_settings.json",
+                "row": "isActive: refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment), each with its mask bit, read back the old values; intendedPlanConnectivity Drawing (kept) leaves drawingModeON false."
         }
     ]
 }

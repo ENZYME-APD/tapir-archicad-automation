@@ -44,7 +44,7 @@
     "properties": {
      "groupGuids": {
       "type": "array",
-      "description": "The results of the group creation operations.",
+      "description": "The results of the group creation operations. A group is only reported as created when Archicad put every given element into it; when it leaves some out, the item is an error that names them, and the elements it did take are ungrouped again.",
       "items": {
        "$ref": "#/GroupIdOrError"
       }
@@ -574,19 +574,9 @@
     "properties": {
      "elementSets": {
       "type": "array",
-      "description": "The element sets to create.",
+      "description": "The element sets to create. Each item lists the elements to put into one set.",
       "items": {
-       "type": "object",
-       "properties": {
-        "elements": {
-         "$ref": "#/Elements",
-         "description": "The elements to put into the element set."
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "elements"
-       ]
+       "$ref": "#/ElementsWrapper"
       }
      }
     },

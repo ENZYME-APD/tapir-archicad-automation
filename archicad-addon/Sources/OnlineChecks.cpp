@@ -1,5 +1,6 @@
 #include "OnlineChecks.hpp"
 #include "Config.hpp"
+#include "OfficePolicy.hpp"
 #include "ResourceIds.hpp"
 #include "APIEnvir.h"
 #include "ACAPinc.h"
@@ -63,17 +64,17 @@ static GS::ObjectState LoadState ()
     return os;
 }
 
-static double GetSeconds (const GS::ObjectState& os, const char* key)
+static double GetNumber (const GS::ObjectState& os, const char* key)
 {
-    double seconds = 0;
+    double number = 0;
     try {
         if (os.Contains (key)) {
-            os.Get (key, seconds);
+            os.Get (key, number);
         }
     } catch (...) {
-        seconds = 0;
+        number = 0;
     }
-    return seconds;
+    return number;
 }
 
 static GS::UniString GetString (const GS::ObjectState& os, const char* key)
@@ -93,6 +94,8 @@ static GS::UniString GetString (const GS::ObjectState& os, const char* key)
 struct UpdateCheck {
     double                   checkedAt = 0;
     VersionChecker::Release  release;
+    GS::UniString            automaticVersion;        // the release the installer was last started for automatically
+    Int32                    automaticAttempts = 0;   // ... and how often
 };
 
 struct State {
@@ -108,11 +111,13 @@ static GS::UInt16 ThisArchicadVersion ()
 static UpdateCheck ReadUpdateCheck (const GS::ObjectState& os)
 {
     UpdateCheck check;
-    check.checkedAt = GetSeconds (os, CheckedAtKey);
+    check.checkedAt = GetNumber (os, CheckedAtKey);
     check.release.latestVersion = GetString (os, "latestVersion");
     check.release.latestVersionName = GetString (os, "latestVersionName");
     check.release.latestVersionDownloadUrl = GetString (os, "latestVersionDownloadUrl");
     check.release.latestInstallerDownloadUrl = GetString (os, "latestInstallerDownloadUrl");
+    check.automaticVersion = GetString (os, "automaticVersion");
+    check.automaticAttempts = static_cast<Int32> (GetNumber (os, "automaticAttempts"));
     return check;
 }
 
@@ -120,7 +125,7 @@ static State ReadState ()
 {
     const GS::ObjectState os = LoadState ();
     State state;
-    state.scriptDownloadedAt = GetSeconds (os, ScriptDownloadedAtKey);
+    state.scriptDownloadedAt = GetNumber (os, ScriptDownloadedAtKey);
     try {
         const GS::ObjectState* updateChecksOs = os.Get (UpdateChecksKey);
         if (updateChecksOs != nullptr) {
@@ -151,6 +156,8 @@ static void WriteState (const State& state)
             checkOs.Add ("latestVersionName", check.release.latestVersionName);
             checkOs.Add ("latestVersionDownloadUrl", check.release.latestVersionDownloadUrl);
             checkOs.Add ("latestInstallerDownloadUrl", check.release.latestInstallerDownloadUrl);
+            checkOs.Add ("automaticVersion", check.automaticVersion);
+            checkOs.Add ("automaticAttempts", static_cast<double> (check.automaticAttempts));
             updateChecksOs.Add (std::to_string (static_cast<unsigned> (entry.first)).c_str (), checkOs);
         }
         GS::ObjectState os;
@@ -178,51 +185,6 @@ OnlineChecksSetting Setting ()
     return ReadOnlineChecksSetting (Config::Instance ().OnlineChecksValue ().ToCStr (CC_UTF8).Get ());
 }
 
-static bool ReadFileText (const IO::Location& fileLoc, std::string& text)
-{
-    IO::File file (fileLoc, IO::File::OnNotFound::Fail);
-    UInt64 length = 0;
-    if (file.GetStatus () != NoError || file.Open (IO::File::ReadMode) != NoError ||
-        file.GetDataLength (&length) != NoError || length > 16ull * 1024 * 1024) {
-        return false;
-    }
-    text.assign (static_cast<size_t> (length), '\0');
-    USize read = 0;
-    if (length > 0 && (file.ReadBin (&text[0], static_cast<USize> (length), &read) != NoError || read != length)) {
-        return false;
-    }
-    return file.Close () == NoError;
-}
-
-static bool WriteFileText (const IO::Location& fileLoc, const std::string& text)
-{
-    IO::File file (fileLoc, IO::File::OnNotFound::Create);
-    if (file.GetStatus () != NoError || file.Open (IO::File::WriteEmptyMode) != NoError) {
-        return false;
-    }
-    if (!text.empty () && file.WriteBin (text.data (), static_cast<USize> (text.size ())) != NoError) {
-        return false;
-    }
-    return file.Close () == NoError;
-}
-
-bool SetSetting (OnlineChecksSetting setting)
-{
-    Config& config = Config::Instance ();   // writes config.json with the defaults when there is none yet
-    const IO::Location configLoc = Config::GetConfigFileLocation ();
-    std::string text;
-    std::string changed;
-    if (!ReadFileText (configLoc, text) ||
-        !SetTopLevelJsonString (text, "onlineChecks", OnlineChecksSettingName (setting), changed) ||
-        !WriteFileText (configLoc, changed)) {
-        ApplyMenuItemStates ();
-        return false;
-    }
-    config.Reload ();
-    ApplyMenuItemStates ();
-    return true;
-}
-
 double LastSucceeded (Check check)
 {
     const State state = ReadState ();
@@ -235,6 +197,11 @@ double LastSucceeded (Check check)
 
 bool IsDue (Check check)
 {
+    // The office policy only narrows the setting: with another addOn.updates than "offer" Tapir does not look for a
+    // new Tapir by itself (OfficePolicy.hpp, #4398).
+    if (check == Check::UpdateCheck && !OfficePolicy::Current ().LooksForAddOnUpdateByItself ()) {
+        return false;
+    }
     return IsAutomaticOnlineCheckDue (Setting (), LastSucceeded (check), NowSeconds ());
 }
 
@@ -265,27 +232,20 @@ bool LastUpdateCheck (VersionChecker::Release& release)
     return true;
 }
 
-void ApplyMenuItemStates ()
+int AutomaticUpdateAttempts (const GS::UniString& version)
 {
-    const OnlineChecksSetting setting = Setting ();
-    const struct { short itemIndex; OnlineChecksSetting setting; } items[] = {
-        { ID_ADDON_MENU_ONLINE_EVERY_START, OnlineChecksSetting::EveryStart },
-        { ID_ADDON_MENU_ONLINE_DAILY,       OnlineChecksSetting::Daily },
-        { ID_ADDON_MENU_ONLINE_ON_REQUEST,  OnlineChecksSetting::OnRequest }
-    };
-    for (const auto& item : items) {
-        API_MenuItemRef itemRef = {};
-        itemRef.menuResID = ID_ADDON_MENU_FOR_ONLINE_CHECKS;
-        itemRef.itemIndex = item.itemIndex;
-        GSFlags itemFlags = {};
-        ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
-        if (item.setting == setting) {
-            itemFlags |= API_MenuItemChecked;
-        } else {
-            itemFlags &= ~API_MenuItemChecked;
-        }
-        ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &itemFlags);
-    }
+    const State state = ReadState ();
+    const auto found = state.updateChecks.find (ThisArchicadVersion ());
+    return found != state.updateChecks.end () && found->second.automaticVersion == version ? found->second.automaticAttempts : 0;
+}
+
+void SetAutomaticUpdateAttempts (const GS::UniString& version, int attempts)
+{
+    State state = ReadState ();
+    UpdateCheck& check = state.updateChecks[ThisArchicadVersion ()];
+    check.automaticVersion = version;
+    check.automaticAttempts = attempts;
+    WriteState (state);
 }
 
 StartDecisions& AtStart ()

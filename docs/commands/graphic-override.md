@@ -17,10 +17,7 @@ Parameters:
 - `name` (string, required): Name of the override rule. Rule names are unique in the project: an existing rule with this name is overwritten, in whichever rule group it is.
 - `ruleGroupName` (string): Rule group of a new rule, created when it does not exist. Default: 'Tapir'. An overwritten rule stays in its own group.
 - `criterionXML` (string): Optional criterion XML. Archicad only takes XML in its own format: read it from a rule made in the GUI with GetGraphicalOverrideRules and change the values. XML written from scratch is dropped without an error, and so is an empty one: the rule then applies to all elements.
-- `surfaceRGB` (object): Optional color override of the cut and uncut surfaces. Components are in the 0..1 range.
-  - `red` (number, required)
-  - `green` (number, required)
-  - `blue` (number, required)
+- `surfaceRGB` (ColorRGB): Optional color override of the cut and uncut surfaces.
 - `linePenIndex` (integer): Optional pen index override for lines, markers and texts. Only a positive index takes effect.
 - `overrideContours` (boolean): Optional. If true, the contours of the overridden surfaces are recolored too.
 
@@ -42,11 +39,7 @@ Parameters: none.
 
 Returns:
 
-- `rules` (array of object, required)
-  - `ruleId` (GuidId, required)
-  - `name` (string, required)
-  - `ruleGroupName` (string, required): Name of the rule group the rule belongs to.
-  - `criterionXML` (string, required): The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules.
+- `rules` (array of GraphicalOverrideRuleDetails, required)
 
 Grasshopper: `GetGraphicalOverrideRulesComponent`
 
@@ -83,7 +76,7 @@ Parameters:
 
 Returns:
 
-- `styles` (array of object or ErrorItem, required): The graphic override style of each element in the current window, aligned with the input, or an error.
+- `styles` (array of GraphicalOverrideStyle or ErrorItem, required): The graphic override style of each element in the current window, aligned with the input, or an error.
 
 Grasshopper: `GetGraphicalOverrideStyleOfElementsComponent`
 
@@ -116,6 +109,38 @@ object: The identifier of an attribute.
 
 object: Identifier.
 - `guid` (Guid, required)
+
+### GraphicalOverrideRuleDetails
+
+object: The identifier and name of a graphical override rule.
+- `ruleId` (GuidId, required)
+- `name` (string, required)
+- `ruleGroupName` (string, required): Name of the rule group the rule belongs to.
+- `criterionXML` (string, required): The criterion in Archicad's own XML format. Change its values and pass it to CreateGraphicalOverrideRule to make similar rules.
+
+### GraphicalOverrideStyle
+
+object: The graphical override style returned for one element.
+- `lineType` (OverriddenValue)
+- `lineMarkerTextPen` (OverriddenValue)
+- `overrideLinePenThickness` (boolean)
+- `cutFillType` (OverriddenValue)
+- `cutFillForegroundPen` (OverriddenValue)
+- `cutFillBackgroundPen` (OverriddenValue)
+- `overrideCutFillForegroundThickness` (boolean)
+- `coverFillType` (OverriddenValue)
+- `coverFillForegroundPen` (OverriddenValue)
+- `coverFillBackgroundPen` (OverriddenValue)
+- `overrideCoverFillForegroundThickness` (boolean)
+- `draftFillType` (OverriddenValue)
+- `draftFillForegroundPen` (OverriddenValue)
+- `draftFillBackgroundPen` (OverriddenValue)
+- `overrideDraftFillForegroundThickness` (boolean)
+- `cutSurface` (OverriddenValue)
+- `uncutSurface` (OverriddenValue)
+- `showSkinSeparators` (boolean)
+- `hideCutContours` (boolean)
+- `hideUncutContours` (boolean)
 
 ### Guid
 

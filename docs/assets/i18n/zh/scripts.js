@@ -68,6 +68,7 @@
     'Script': '脚本',
     'Effect': '作用',
     'Author': '作者',
+    'Support on GitHub Sponsors': '在 GitHub Sponsors 上支持',
     'Changes the model': '修改模型',
     'In the palette:': '在面板中：',
     'How to run it': '如何运行',
@@ -148,11 +149,11 @@
     // Drawn before and after of the built-in scripts, the Script Manager and the folded code
     'Before': '之前',
     'After': '之后',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>:它的 <em>Get scripts</em> 选项卡列出本页的脚本,<em>Install</em> 会把其中一个放进 Tapir 面板。网站用来浏览;脚本在 Archicad 中运行。',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Marketplace</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>:它的 <em>Marketplace</em> 选项卡列出本页的脚本,<em>Install</em> 会把其中一个放进 Tapir 面板。网站用来浏览;脚本在 Archicad 中运行。',
     'Show the code': '显示代码',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
-        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>,在 <em>Get scripts</em> 选项卡中找到 <strong class="detail-name-ref"></strong>,然后点击 <em>Install</em>。',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Marketplace</em> tab and click <em>Install</em>.':
+        '在 Archicad 中选择 <em>Tapir &gt; Script Manager...</em>,在 <em>Marketplace</em> 选项卡中找到 <strong class="detail-name-ref"></strong>,然后点击 <em>Install</em>。',
     // What to do with each code box
     'install it with the Script Manager': '用 Script Manager 安装',
     // links between the pages (website link map)

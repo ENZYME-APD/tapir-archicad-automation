@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Morphs tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateMorphsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateMorphs";
@@ -10,6 +14,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateMorphsComponent()
             : base(
                 "CreateMorphs",
+                "Replaced by the Morphs component. " +
                 "Create box shaped Morph elements based on the given parameters. " +
                 "Either the Sizes input or a body given through the AdditionalSettings input is required. " +
                 "Custom geometry, floor plan display and texture settings can be given through " +
@@ -17,6 +22,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "morphsData";
 

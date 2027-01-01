@@ -26,7 +26,7 @@ The file has a header row and one row per element. The columns are:
   then one column per chosen property, headed "<property group>: <property name>"
   (the names GetAllProperties gives), holding the value as Archicad displays it,
   or with "Precise numbers" the number in SI units (m, m², m³, degrees).
-A property the element does not have, or has no value for, gives an empty cell.
+A property the element does not have gives an empty cell, an undefined value "<Undefined>".
 The values are text in the file, so Excel keeps them exactly as Archicad gave them.
 """
 
@@ -54,7 +54,7 @@ def property_header(prop: dict) -> str:
 
 def natural_key(text: str):
     """ Sorts "Room 2" before "Room 10". """
-    return [(0, float(part), "") if part.isdigit() else (1, 0.0, part.lower()) for part in re.split(r"(\d+)", text)]
+    return [(0, float(part), "") if part.isdecimal() else (1, 0.0, part.lower()) for part in re.split(r"(\d+)", text)]
 
 
 class PropertyValueExporter:
@@ -250,11 +250,17 @@ class PropertyValueExporter:
         properties = list(self.chosen_properties)
         filters = ["IsVisibleByLayer"] if self.visible_only.get() else []
         with self.window.busy("Reading the elements..."):
-            elements = get_elements(self.scope.get(), element_types, filters)
+            scope = self.scope.get()
+            # the filter of the current story goes by what the floor plan shows, not by the home story, so read all
+            elements = get_elements("project" if scope == "story" else scope, element_types, filters)
+            details = get_details_of_elements(elements, ["type", "id", "floorIndex"])
+            if scope == "story":
+                current = run_tapir("GetStories").get("actStory")
+                kept = [i for i, d in enumerate(details) if d.get("floorIndex") == current]
+                elements, details = [elements[i] for i in kept], [details[i] for i in kept]
             if not elements:
                 self.window.set_status("There are no elements of the chosen types here.", "warning")
                 return
-            details = get_details_of_elements(elements, ["type", "id", "floorIndex"])
             stories = get_story_names()
             values, failed = self._read_values(elements, [{"propertyId": p["propertyId"]} for p in properties])
 

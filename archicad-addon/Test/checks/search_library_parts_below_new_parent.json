@@ -1,0 +1,204 @@
+{
+  "title": "SearchLibraryParts finds a child part just saved below a new parent part, by every pattern, before and after the libraries are loaded again (#4066: below the parent it found nothing in Archicad 30 INT)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "parent part under the Model Element (by its GUID)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckLibSearch Parent",
+            "isSubtype": true,
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "path": "TapirCheckLibSearch/TapirCheckLibSearch Parent.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script3D": "BLOCK A, B, 1"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "save": {
+        "parentUnId": "libraryParts[0].unId"
+      },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "parent created" },
+        { "path": "libraryParts[0].unId", "contains": "}-{", "name": "parent has a unique ID" }
+      ]
+    },
+    {
+      "id": "child part under the parent (by unique ID)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckLibSearch Child",
+            "parentId": "${parentUnId}",
+            "path": "TapirCheckLibSearch/TapirCheckLibSearch Child.gsm",
+            "a": 1.0,
+            "b": 1.0,
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "save": {
+        "childIndex": "libraryParts[0].index"
+      },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "child created" },
+        { "path": "libraryParts[0].unId", "contains": "}-{", "name": "child has a unique ID" }
+      ]
+    },
+    {
+      "id": "the child's parent and the Model Element",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "index": "${childIndex}" },
+          { "name": "TapirCheckLibSearch Parent" }
+        ]
+      },
+      "save": {
+        "childParentUnId": "libraryParts[0].parentUnId",
+        "modelElementUnId": "libraryParts[1].parentUnId"
+      },
+      "expect": [
+        { "path": "libraryParts[0].name", "eq": "TapirCheckLibSearch Child", "name": "child found by its index" },
+        { "path": "libraryParts[1].name", "eq": "TapirCheckLibSearch Parent", "name": "parent found by its name" },
+        { "path": "libraryParts[1].parentUnId", "contains": "}-{", "name": "parent: under the Model Element" }
+      ]
+    },
+    {
+      "id": "the child is a subtype of the parent",
+      "command": "IsLibraryPartSubtypeOf",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "index": "${childIndex}" }
+        ],
+        "ancestor": { "unId": "${parentUnId}" }
+      },
+      "expect": [
+        { "path": "results[0].isSubtypeOf", "eq": true, "name": "Archicad knows the child below the parent" }
+      ]
+    },
+    {
+      "id": "case 1: below the Model Element, the parent's full name",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${modelElementUnId}",
+        "pattern": "TapirCheckLibSearch Parent"
+      },
+      "expect": [
+        { "path": "libraryParts[*].name", "contains": "TapirCheckLibSearch Parent", "name": "the parent is found below the Model Element" }
+      ]
+    },
+    {
+      "id": "case 2: below the Model Element, a pattern with a wildcard",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${modelElementUnId}",
+        "pattern": "TapirCheckLibSearch*"
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "parent and child below the Model Element" }
+      ]
+    },
+    {
+      "id": "case 3: below the parent, the child's full name",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${parentUnId}",
+        "pattern": "TapirCheckLibSearch Child"
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "the child, by its full name" },
+        { "path": "libraryParts[0].name", "eq": "TapirCheckLibSearch Child" }
+      ]
+    },
+    {
+      "id": "case 4: below the parent, the unique ID GetLibraryPartTypeDetails gives as the child's parent",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${childParentUnId}",
+        "pattern": "TapirCheckLibSearch*"
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "the child, below the parent read from the child" },
+        { "path": "libraryParts[0].name", "eq": "TapirCheckLibSearch Child" }
+      ]
+    },
+    {
+      "id": "case 5: below the parent, every part ('*')",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${parentUnId}",
+        "pattern": "*"
+      },
+      "expect": [
+        { "path": "libraryParts[*].name", "contains": "TapirCheckLibSearch Child", "name": "the child, among every part below the parent" }
+      ]
+    },
+    {
+      "id": "reported case: below the parent, a pattern with a wildcard",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${parentUnId}",
+        "pattern": "TapirCheckLibSearch*"
+      },
+      "save": {
+        "foundIndex": "libraryParts[0].index"
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "only the child (not the parent itself)" },
+        { "path": "libraryParts[0].name", "eq": "TapirCheckLibSearch Child" },
+        { "expr": "${foundIndex} - ${childIndex}", "eq": 0, "name": "the index of the child" }
+      ]
+    },
+    {
+      "id": "the libraries loaded again",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "after the reload: below the parent, a pattern with a wildcard",
+      "command": "SearchLibraryParts",
+      "creates": false,
+      "params": {
+        "ancestorUnId": "${parentUnId}",
+        "pattern": "TapirCheckLibSearch*"
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "only the child, after the libraries were loaded again" },
+        { "path": "libraryParts[0].name", "eq": "TapirCheckLibSearch Child" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckLibSearch" }
+        ]
+      }
+    }
+  ]
+}

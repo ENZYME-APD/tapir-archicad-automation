@@ -1,0 +1,114 @@
+{
+  "title": "Commands that answer an error item in place of one they cannot read keep the item in its place, as their response schema says",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0},
+      "expect": [{"path": "success", "eq": true}]
+    },
+    {
+      "id": "a wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {"x": 700, "y": 700},
+            "endCoordinate": {"x": 705, "y": 700},
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {"w1": "elements[0].elementId.guid"}
+    },
+    {
+      "id": "GDL parameters",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}]},
+      "expect": [
+        {"path": "gdlParametersOfElements", "len": 1, "name": "GDL parameters: one item"},
+        {"path": "gdlParametersOfElements[0].error.code", "exists": true, "name": "GDL parameters: an error"}
+      ]
+    },
+    {
+      "id": "connected elements",
+      "command": "GetConnectedElements",
+      "creates": false,
+      "params": {
+        "elements": [{"elementId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}, {"elementId": {"guid": "${w1}"}}],
+        "connectedElementType": "Window"
+      },
+      "expect": [
+        {"path": "connectedElements", "len": 2, "name": "connected elements: one item per element"},
+        {"path": "connectedElements[0].error.code", "exists": true, "name": "connected elements: an error"},
+        {
+          "path": "connectedElements[1].elements",
+          "exists": true,
+          "name": "connected elements: the wall keeps its place"
+        }
+      ]
+    },
+    {
+      "id": "subelements",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}]},
+      "expect": [{"path": "subelements[0].error.code", "exists": true, "name": "subelements: an error"}]
+    },
+    {
+      "id": "layout settings",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {"layoutDatabaseIds": [{"databaseId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}]},
+      "expect": [{"path": "layoutSettings[0].error.code", "exists": true, "name": "layout settings: an error"}]
+    },
+    {
+      "id": "property groups",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {
+        "propertyGroups": [
+          {"propertyGroup": {"name": "", "description": ""}},
+          {"propertyGroup": {"name": "TapirCheck item errors group", "description": ""}}
+        ]
+      },
+      "save": {"group": "propertyGroupIds[1].propertyGroupId.guid"},
+      "expect": [
+        {"path": "propertyGroupIds", "len": 2, "name": "property groups: one item per group"},
+        {"path": "propertyGroupIds[0].error.code", "exists": true, "name": "property groups: an error"},
+        {
+          "path": "propertyGroupIds[1].propertyGroupId.guid",
+          "exists": true,
+          "name": "property groups: the second is created"
+        }
+      ]
+    },
+    {
+      "id": "building material properties",
+      "command": "GetBuildingMaterialPhysicalProperties",
+      "creates": false,
+      "params": {"attributeIds": [{"attributeId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}]},
+      "expect": [{"path": "properties[0].error.code", "exists": true, "name": "building material: an error"}]
+    },
+    {
+      "id": "database of a navigator item",
+      "command": "GetDatabaseIdFromNavigatorItemId",
+      "creates": false,
+      "params": {"navigatorItemIds": [{"navigatorItemId": {"guid": "00000000-0000-0000-0000-00000000BEEF"}}]},
+      "expect": [{"path": "databases[0].error.code", "exists": true, "name": "navigator item: an error"}]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "delete the group",
+      "command": "DeletePropertyGroups",
+      "creates": false,
+      "params": {"propertyGroupIds": [{"propertyGroupId": {"guid": "${group}"}}]}
+    }
+  ]
+}

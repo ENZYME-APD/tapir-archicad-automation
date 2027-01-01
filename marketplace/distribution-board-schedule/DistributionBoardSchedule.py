@@ -33,7 +33,7 @@ import re
 import tkinter as tk
 from tkinter import filedialog, font as tkfont, ttk
 
-from utilities.archicad import ArchicadError, batched, get_elements, item_errors, run_tapir
+from utilities.archicad import ArchicadError, batched, get_details_of_elements, get_elements, item_errors, run_tapir
 from utilities.export import FILE_TYPES, write_table
 from utilities.ui import ScriptWindow, make_tree, require_archicad
 
@@ -42,7 +42,27 @@ GDL_ELEMENT_TYPES = ["Object", "Lamp"]
 PHASES = ("A", "B", "C")
 NO_VALUE = "(none)"
 EXPORT_HEADERS = ["Board", "Circuit", "Description", "Phases", "Voltage", "Connected load",
-                  "Load phase A", "Load phase B", "Load phase C", "Voltage drop", "Cable length", "Note"]
+                  "Load phase A", "Load phase B", "Load phase C", "Cable length", "Note"]
+
+
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window not in ("FloorPlan", "3DModel"):
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
+def elements_in(scope: str, element_types: list[str]) -> list[dict]:
+    """ The elements in the scope; for the current story those that stand on it. Archicad's own filter gives
+    what the story's floor plan shows, which can leave some of them out and add elements of other stories. """
+    if scope != "story":
+        return get_elements(scope, element_types)
+    current = run_tapir("GetStories").get("actStory")
+    elements = get_elements("project", element_types)
+    details = get_details_of_elements(elements, ["floorIndex"])
+    return [e for e, d in zip(elements, details) if d.get("floorIndex") == current]
 
 
 def fmt(value) -> str:
@@ -106,6 +126,11 @@ def text_of(value) -> str:
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return "" if value is None else str(value).strip()
+
+
+def natural_key(text: str) -> list:
+    """ Sorts circuit 2 before circuit 10. """
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part.lower()) for part in re.split(r"(\d+)", text) if part]
 
 
 def parameter_name(choice: str) -> str:
@@ -206,7 +231,6 @@ class DistributionBoardSchedule:
             ("loadA", "Phase A", 70, "e"),
             ("loadB", "Phase B", 70, "e"),
             ("loadC", "Phase C", 70, "e"),
-            ("drop", "Voltage drop", 85, "e"),
             ("length", "Cable length", 85, "e"),
             ("note", "Note", 200, "w"),
         ], height=12, show_tree=True)
@@ -237,7 +261,7 @@ class DistributionBoardSchedule:
     # Reading
 
     def _gdl_elements(self) -> list[dict]:
-        return get_elements(self.scope.get(), GDL_ELEMENT_TYPES)
+        return elements_in(self.scope.get(), GDL_ELEMENT_TYPES)
 
     def _read_gdl_parameters(self, elements: list[dict]) -> list[dict]:
         parameters = []
@@ -264,6 +288,8 @@ class DistributionBoardSchedule:
             self.window.set_status("No objects or lamps in the chosen scope.", "warning")
 
     def refresh(self) -> None:
+        if self.source.get() == "electrical" or self.scope.get() != "selection":
+            require_floor_plan()
         if self.source.get() == "electrical":
             self._read_electrical()
         else:
@@ -318,11 +344,10 @@ class DistributionBoardSchedule:
                     "voltage": c["voltage"],
                     "load": c["connectedLoad"]["total"],
                     "phaseLoads": [c["connectedLoad"]["phaseA"], c["connectedLoad"]["phaseB"], c["connectedLoad"]["phaseC"]],
-                    "voltageDrop": c["voltageDrop"],
                     "cableLength": c["estimatedCableLength"],
                 } for c in panel_circuits],
             })
-        self.boards.sort(key=lambda b: b["name"].lower())
+        self.boards.sort(key=lambda b: natural_key(b["name"]))
 
         detail = f"{len(self.boards)} electrical panel(s), {sum(len(b['circuits']) for b in self.boards)} circuit(s)"
         if voltage is not None:
@@ -375,7 +400,7 @@ class DistributionBoardSchedule:
         self.boards = []
         for board, circuits in boards.items():
             rows = []
-            for circuit in sorted(circuits.values(), key=lambda c: c["name"].lower()):
+            for circuit in sorted(circuits.values(), key=lambda c: natural_key(c["name"])):
                 phase_known = not circuit["unphased"]
                 rows.append({
                     "name": circuit["name"],
@@ -384,7 +409,6 @@ class DistributionBoardSchedule:
                     "voltage": None,
                     "load": circuit["load"],
                     "phaseLoads": circuit["phaseLoads"] if phase_known else None,
-                    "voltageDrop": None,
                     "cableLength": None,
                     "note": "" if phase_known or not phase_name else "phase missing on some symbols",
                 })
@@ -397,7 +421,7 @@ class DistributionBoardSchedule:
                 "usedPhases": {phase for circuit in circuits.values() for phase in circuit["phases"]},
                 "circuits": rows,
             })
-        self.boards.sort(key=lambda b: b["name"].lower())
+        self.boards.sort(key=lambda b: natural_key(b["name"]))
 
         detail = (f"{used} of {len(elements)} object(s) and lamp(s) have the board, circuit and load parameters, "
                   f"in {len(self.boards)} board(s)")
@@ -461,7 +485,7 @@ class DistributionBoardSchedule:
             self.tree.insert("", "end", iid=board_iid, text=board["name"], open=True,
                              tags=("board", "flagged") if board["flagged"] else ("board",), values=(
                                  board["description"], "", "", fmt(board["total"]),
-                                 fmt(phase_loads[0]), fmt(phase_loads[1]), fmt(phase_loads[2]), "", "",
+                                 fmt(phase_loads[0]), fmt(phase_loads[1]), fmt(phase_loads[2]), "",
                                  board["noteText"]))
             for circuit in board["circuits"]:
                 phase_loads = circuit["phaseLoads"] or ["", "", ""]
@@ -469,7 +493,7 @@ class DistributionBoardSchedule:
                                  tags=("flagged",) if circuit["flagged"] else (), values=(
                                      circuit["description"], circuit["phases"], fmt(circuit["voltage"]),
                                      fmt(circuit["load"]), fmt(phase_loads[0]), fmt(phase_loads[1]),
-                                     fmt(phase_loads[2]), fmt(circuit["voltageDrop"]), fmt(circuit["cableLength"]),
+                                     fmt(phase_loads[2]), fmt(circuit["cableLength"]),
                                      circuit["noteText"]))
 
         count = len(self.boards)
@@ -509,10 +533,10 @@ class DistributionBoardSchedule:
                 rows.append([board["name"], circuit["name"], circuit["description"], circuit["phases"],
                              value(circuit["voltage"]), value(circuit["load"]),
                              *[value(load) for load in phase_loads],
-                             value(circuit["voltageDrop"]), value(circuit["cableLength"]), circuit["noteText"]])
+                             value(circuit["cableLength"]), circuit["noteText"]])
             phase_loads = board["phaseLoads"] or [None, None, None]
             rows.append([board["name"], "Total", board["description"], "", "", value(board["total"]),
-                         *[value(load) for load in phase_loads], "", "", board["noteText"]])
+                         *[value(load) for load in phase_loads], "", board["noteText"]])
         write_table(path, EXPORT_HEADERS, rows, "Distribution boards")
         self.window.set_status(f"Saved {len(self.boards)} board(s) to {os.path.basename(path)}.", "ok")
 

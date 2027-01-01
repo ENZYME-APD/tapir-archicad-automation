@@ -1,6 +1,6 @@
 {
-  "title": "ExecuteCommands runs the drawing commands: views, sections, elevations, layouts, Drawings, associative and level dimensions and labels in one undo step, a dry run of them, and a dimension Archicad removes when the batch's undo step ends",
-  "minTapir": "2.2.1",
+  "title": "ExecuteCommands runs the drawing commands: views, sections, elevations, layouts, associative and level dimensions and labels in one undo step, a dry run of them, and a dimension Archicad removes when the batch's undo step ends",
+  "minTapir": "3.2.1",
   "minArchicad": "27",
   "requiresEmpty": [
     "Wall",
@@ -200,7 +200,7 @@
       ]
     },
     {
-      "id": "a wall, its section, elevation, dimension, level dimension and label, a view, a layout and a Drawing of the view on it, in one batch",
+      "id": "a wall, its section, elevation, dimension, level dimension and label, a view and a layout, in one batch",
       "command": "ExecuteCommands",
       "params": {
         "undoName": "Tapir check drawing set",
@@ -372,33 +372,6 @@
                 }
               ]
             }
-          },
-          {
-            "command": "CreateDrawings",
-            "parameters": {
-              "drawingsData": [
-                {
-                  "navigatorItemId": {
-                    "resultOf": {
-                      "commandIndex": 6,
-                      "path": "navigatorItems[0].navigatorItemId"
-                    }
-                  },
-                  "layoutDatabaseId": {
-                    "resultOf": {
-                      "commandIndex": 7,
-                      "path": "databases[0].databaseId"
-                    }
-                  },
-                  "position": {
-                    "x": 0.1,
-                    "y": 0.08
-                  },
-                  "scale": 1,
-                  "angle": 0
-                }
-              ]
-            }
           }
         ]
       },
@@ -410,8 +383,7 @@
         "levelDimension": "results[4].response.elements[0].elementId.guid",
         "label": "results[5].response.elements[0].elementId.guid",
         "view": "results[6].response.navigatorItems[0].navigatorItemId.guid",
-        "layoutDb": "results[7].response.databases[0].databaseId.guid",
-        "drawing": "results[8].response.elements[0].elementId.guid"
+        "layoutDb": "results[7].response.databases[0].databaseId.guid"
       },
       "expect": [
         {
@@ -421,7 +393,7 @@
         },
         {
           "path": "results",
-          "len": 9,
+          "len": 8,
           "name": "one result per command"
         },
         {
@@ -460,10 +432,6 @@
         {
           "path": "results[7].command",
           "eq": "CreateLayout"
-        },
-        {
-          "path": "results[8].command",
-          "eq": "CreateDrawings"
         }
       ],
       "stopOnFail": true
@@ -498,11 +466,6 @@
             "elementId": {
               "guid": "${label}"
             }
-          },
-          {
-            "elementId": {
-              "guid": "${drawing}"
-            }
           }
         ]
       },
@@ -531,11 +494,6 @@
           "path": "detailsOfElements[4].type",
           "eq": "Label",
           "name": "a label"
-        },
-        {
-          "path": "detailsOfElements[5].type",
-          "eq": "Drawing",
-          "name": "a Drawing"
         }
       ]
     },
@@ -581,11 +539,6 @@
           "name": "the moved subset"
         },
         {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children",
-          "len": 1,
-          "name": "one layout in the subset"
-        },
-        {
           "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name",
           "contains": "Tapir check batch layout"
         }
@@ -609,7 +562,7 @@
       }
     },
     {
-      "id": "a dry run of a view, a layout and a Drawing of the view on it",
+      "id": "a dry run of a view and a layout",
       "command": "ExecuteCommands",
       "creates": false,
       "params": {
@@ -644,38 +597,12 @@
                 }
               ]
             }
-          },
-          {
-            "command": "CreateDrawings",
-            "parameters": {
-              "drawingsData": [
-                {
-                  "navigatorItemId": {
-                    "resultOf": {
-                      "commandIndex": 0,
-                      "path": "navigatorItems[0].navigatorItemId"
-                    }
-                  },
-                  "layoutDatabaseId": {
-                    "resultOf": {
-                      "commandIndex": 1,
-                      "path": "databases[0].databaseId"
-                    }
-                  },
-                  "position": {
-                    "x": 0.1,
-                    "y": 0.08
-                  },
-                  "scale": 1,
-                  "angle": 0
-                }
-              ]
-            }
           }
         ]
       },
       "save": {
-        "ghostDrawing": "results[2].response.elements[0].elementId.guid"
+        "ghostView": "results[0].response.navigatorItems[0].navigatorItemId.guid",
+        "ghostLayout": "results[1].response.databases[0].databaseId.guid"
       },
       "expect": [
         {
@@ -684,9 +611,9 @@
           "name": "the batch would succeed"
         },
         {
-          "path": "results[2].response.elements[0].elementId.guid",
+          "path": "results[1].response.databases[0].databaseId.guid",
           "exists": true,
-          "name": "the Drawing would be created on the new layout"
+          "name": "the layout would be created"
         },
         {
           "path": "rolledBack",
@@ -699,48 +626,49 @@
       ]
     },
     {
-      "id": "the dry run left no Drawing behind",
-      "command": "GetDetailsOfElements",
+      "id": "the dry run left no view behind",
+      "command": "GetViewSettings",
       "creates": false,
       "params": {
-        "elements": [
+        "navigatorItemIds": [
           {
-            "elementId": {
-              "guid": "${ghostDrawing}"
+            "navigatorItemId": {
+              "guid": "${ghostView}"
             }
           }
         ]
       },
       "expect": [
         {
-          "path": "detailsOfElements[0].error.code",
+          "path": "viewSettings[0].error.code",
           "exists": true,
-          "name": "the Drawing of the dry run does not exist"
+          "name": "the view of the dry run does not exist"
         }
       ]
     },
     {
       "id": "the dry run left no layout behind",
-      "command": "GetNavigatorItemTree",
+      "command": "GetLayoutSettings",
       "creates": false,
       "params": {
-        "navigatorMapId": "LayoutBook"
+        "layoutDatabaseIds": [
+          {
+            "databaseId": {
+              "guid": "${ghostLayout}"
+            }
+          }
+        ]
       },
       "expect": [
         {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children",
-          "len": 1,
-          "name": "still one layout in the subset"
-        },
-        {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid",
-          "eq": "${layout}",
-          "name": "the layout of the real batch"
+          "path": "layoutSettings[0].error.code",
+          "exists": true,
+          "name": "the layout of the dry run does not exist"
         }
       ]
     },
     {
-      "id": "a Drawing with an anchorPoint is refused before anything runs",
+      "id": "CreateDrawings is refused before anything runs: it switches to the layout, which cannot be part of an undo step",
       "command": "ExecuteCommands",
       "creates": false,
       "params": {
@@ -782,8 +710,7 @@
                     "y": 0.08
                   },
                   "scale": 1,
-                  "angle": 0,
-                  "anchorPoint": "Center"
+                  "angle": 0
                 }
               ]
             }
@@ -803,7 +730,7 @@
         },
         {
           "path": "failure.message",
-          "contains": "anchorPoint"
+          "contains": "CreateDrawings"
         },
         {
           "path": "rolledBack",
@@ -831,8 +758,8 @@
       },
       "expect": [
         {
-          "path": "databases",
-          "len": 1,
+          "path": "databases[0].databaseId.guid",
+          "exists": true,
           "name": "the section of the batch"
         }
       ]

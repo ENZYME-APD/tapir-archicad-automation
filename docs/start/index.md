@@ -74,9 +74,9 @@ With a project open in Archicad, ask it: "What Archicad projects do I have open?
 
 ## Add more scripts
 
-The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Get scripts* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
+The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Marketplace* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-  1. **Install it.** In *Tapir > Script Manager...*, the *Get scripts* tab lists the scripts of the Scripts page. Pick one and click *Install*.
+  1. **Install it.** In *Tapir > Script Manager...*, the *Marketplace* tab lists the scripts of the Scripts page. Pick one and click *Install*.
 
   2. **Run it from the palette.** The script is in the palette's list, under *Marketplace*.
 

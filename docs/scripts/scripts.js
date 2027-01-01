@@ -3,21 +3,23 @@
    GitHub's API):
        {"version": 1, "scripts": [{slug, name, summary, category, tags, author, license, entry,
                                    versions: [{version, archicadVersions, minTapirVersion, changelog,
-                                               commit, url, sha256, date}, ...]}, ...]}
+                                               commit, url, sha256, date, time}, ...]}, ...]}
    The listing fields are those of marketplace/<slug>/listing.json (see marketplace/README.md), where
    versions are listed newest first. The page does not rely on that order: it sorts the versions by
    their number (x.y.z), and the highest one is the script's current version. A version's date
-   (YYYY-MM-DD) is the day it came out; the schedule shows the current version, that day and the oldest Tapir it needs.
+   (YYYY-MM-DD) is the day it came out and its time (YYYY-MM-DDTHH:MM:SSZ) the moment; the schedule shows the current
+   version, that day and the oldest Tapir it needs.
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
    names in the script's screenshots/ folder) and "downloads" (how often the script was downloaded,
-   from jsDelivr's public statistics, tools/generate_script_downloads.py).
+   from jsDelivr's public statistics, tools/generate_script_downloads.py). "sponsors": true on the
+   author (tools/generate_sponsors.py) links to their GitHub Sponsors page.
 
    A script's ID in the schedule is its category's code (data-code in the page's category list) and
    its place in that category, by name: QA-01, QA-02, ... The schedule is in that order, or, chosen in
-   its Sort menu, by name, by author, by the day the current version came out (newest first; a
-   script without a date comes after the others) or by downloads (most first), which is the order
-   the page opens in when the catalogue has download counts.
+   its Sort menu, by name, by author, by the moment the current version came out (newest first, by
+   its day when the catalogue gives no time; a script without a date comes after the others) or by
+   downloads (most first), which is the order the page opens in when the catalogue has download counts.
 
    A script's README, screenshots and code are read at the commit its newest version names. Anything
    that is missing or does not look right is left out rather than shown wrong; when the catalogue
@@ -39,6 +41,7 @@
     var ENTRY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_-]*\.py$/;
     var COMMIT_PATTERN = /^[0-9a-f]{7,40}$/;
     var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+    var TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
     var SHA256_PATTERN = /^[0-9a-f]{64}$/;
     var VERSION_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
     var GITHUB_LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -138,6 +141,7 @@
             commit: matches (COMMIT_PATTERN, version.commit) ? version.commit : null,
             sha256: typeof version.sha256 === 'string' && SHA256_PATTERN.test (version.sha256.toLowerCase ()) ? version.sha256.toLowerCase () : null,
             date: matches (DATE_PATTERN, version.date) ? version.date : null,
+            time: matches (TIME_PATTERN, version.time) ? version.time : null,
             changes: version.changes
         };
     }
@@ -184,7 +188,8 @@
             tags: Array.isArray (script.tags) ? script.tags.filter (isString) : [],
             author: {
                 name: script.author.name,
-                github: matches (GITHUB_LOGIN_PATTERN, script.author.github) ? script.author.github : null
+                github: matches (GITHUB_LOGIN_PATTERN, script.author.github) ? script.author.github : null,
+                sponsors: script.author.sponsors === true
             },
             license: script.license,
             entry: script.entry,
@@ -335,10 +340,11 @@
                 return a.script.author.name.localeCompare (b.script.author.name, 'en', { sensitivity: 'base' }) ||
                     compareNames (a, b) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
             }),
-            // Newest first by the day the current version came out; scripts without a date last.
+            // Newest first by the moment the current version came out (its day when the catalogue has
+            // no time), so the scripts of one day are newest first too; scripts without a date last.
             updated: rows.slice ().sort (function (a, b) {
-                var da = a.script.newest.date || '';
-                var db = b.script.newest.date || '';
+                var da = a.script.newest.time || a.script.newest.date || '';
+                var db = b.script.newest.time || b.script.newest.date || '';
                 return (da < db ? 1 : da > db ? -1 : 0) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
             }),
             // Most downloaded first; scripts without a count last.
@@ -830,6 +836,10 @@
             authorLink.href = 'https://github.com/' + script.author.github;
             authorLink.textContent = script.author.name;
             author.appendChild (authorLink);
+            if (script.author.sponsors) {
+                byId ('detail-sponsor').href = 'https://github.com/sponsors/' + script.author.github;
+                byId ('detail-sponsor').hidden = false;
+            }
         } else {
             author.textContent = script.author.name;
         }

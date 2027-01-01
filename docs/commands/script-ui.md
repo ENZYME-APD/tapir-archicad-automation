@@ -2,7 +2,7 @@
 
 # Tapir commands: Script UI Commands
 
-The 12 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 14 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Script UI Commands
 
@@ -56,6 +56,26 @@ Returns:
 Grasshopper: `GetScriptUIResultComponent`
 
 Example: [archicad-addon/Examples/ScriptUI/GetScriptUIResult.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/GetScriptUIResult.py): Shows a palette with two buttons and waits for the user's choice with GetScriptUIResult. Polls the window ShowScriptUI returned (its uiId) until a button is clicked or the palette is closed.
+
+### ShowScriptProgress
+
+Shows a script's progress in the Tapir Palette between its commands: a ring with the percentage of done out of total (spinning without a total) over the Run button, the given text in place of the script pop-up, and a red Stop button over the star. It answers stopRequested once the user clicks Stop, so the script can stop at a safe point; end puts the palette's buttons back. Nothing is shown while the palette is closed. A long Tapir command the script runs shows its own progress in the same ring and gives it back.
+
+Group: Script UI Commands. Added in Tapir 3.0.0. Docs: https://archicad-api.com/archicad-addon/#ShowScriptProgress
+
+Parameters:
+
+- `text` (string): What the script is doing, shown in place of the script pop-up, e.g. 'Numbering doors' or 'Check 12 of 35: walls'.
+- `done` (integer): How many of total are done. Accepted for older scripts; the palette shows a spinner, no count.
+- `total` (integer): How many steps there are. Accepted for older scripts; the palette shows a spinner, no count.
+- `end` (boolean): true: the script is done; the palette puts its buttons back. The progress also goes away when a script the palette started ends. Default: false.
+
+Returns:
+
+- `shown` (boolean, required): The Tapir Palette is open and shows the progress. false when it is closed: the script runs on as before.
+- `stopRequested` (boolean, required): The user clicked the red Stop button since the script began showing its progress. The script should stop at its next safe point and then call this command with end.
+
+Example: [archicad-addon/Examples/ScriptUI/ShowScriptProgress.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/ShowScriptProgress.py): Shows the progress of a script's own loop in the Tapir Palette: a ring over the Run button that fills as the walls are read, and a red Stop button that ends the loop early.
 
 ### OpenSettingsDialog
 
@@ -257,6 +277,34 @@ Returns:
 Grasshopper: `PickAttributeFolderComponent`
 
 Example: [archicad-addon/Examples/ScriptUI/PickAttributeFolder.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/PickAttributeFolder.py): Lets the user pick a layer folder with PickAttributeFolder and waits for the user (Archicad 26 and later). A small dialog shows Archicad's attribute folder picker; the response is the chosen folder as its path from the root folder (an empty path is the root folder), or cancelled. The folder can be the targetFolder of MoveAttributesAndFolders.
+
+### ShowQuickPick
+
+Asks the user to choose one of the script's items (or several, with multiSelect) in a dialog of Tapir's: a search field over the list of the items, with their label and an optional detail. Typing filters the list in the add-on (every word typed must be in the label or the detail), Up and Down move the selection, Enter or a double click chooses and Esc cancels. The command waits for the user and returns the id of the item chosen (ids with multiSelect), the text typed when allowCustomText is on and no item is chosen, or cancelled. With the dialog auto close on, it answers at once with the item selected when the dialog opens: the first one value and selectedIds leave in the list.
+
+Group: Script UI Commands. Added in Tapir 3.2.0. Docs: https://archicad-api.com/archicad-addon/#ShowQuickPick
+
+Parameters:
+
+- `items` (array of object, required): The items to choose from, listed in this order.
+  - `id` (string, required): What the answer gives for this item, e.g. the guid of a view or the name of an option. Unique among the items.
+  - `label` (string, required): The text listed for the item.
+  - `detail` (string): A second, grey column after the label, e.g. the kind of item. The filter searches it too.
+- `title` (string): The title of the dialog. Quick Pick by default.
+- `placeholder` (string): The text above the search field, e.g. what to choose. Type to filter: by default.
+- `value` (string): The text the search field starts with, which filters the list at once.
+- `selectedIds` (array of string): The ids of the items selected when the dialog opens. Without multiSelect the first of them the filter lists is selected; without any, the first item listed is.
+- `multiSelect` (boolean): Lets the user choose several items (Ctrl, Command on a Mac, or Shift click); the answer gives their ids. False by default.
+- `allowCustomText` (boolean): Lets the user choose the text typed in the search field when no item is chosen, e.g. when the filter lists none; the answer gives the text. False by default.
+
+Returns:
+
+- `cancelled` (boolean, required): True when the user closed the dialog with Cancel or Esc; then nothing else is returned.
+- `id` (string): Without multiSelect, the id of the item chosen.
+- `ids` (array of string): With multiSelect, the ids of the items chosen, in the order of the items given, also those the filter hid when the user pressed OK.
+- `text` (string): With allowCustomText, the text typed in the search field when the user chose no item.
+
+Example: [archicad-addon/Examples/ScriptUI/ShowQuickPick.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/ScriptUI/ShowQuickPick.py): Asks the user to choose one of a few options with ShowQuickPick and waits for the answer. Tapir shows a search field over the list: typing filters it (by the label and the detail), Up and Down move, Enter chooses and Esc cancels. The response is the id of the item chosen, or cancelled. With 'multiSelect': True it gives the ids of several items, and with 'allowCustomText': True the text typed when no item is chosen.
 
 ## Shared schema definitions
 

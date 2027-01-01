@@ -1,0 +1,202 @@
+{
+  "title": "RecreateWindows with dryRun previews a move to another wall: the label that would be lost, the Element ID, classification and property that would be carried over, the hosts and the dimension database, and changes nothing; the real run then loses what the preview listed (#4391)",
+  "minTapir": "3.1.0",
+  "requiresEmpty": [ "Wall", "Window", "Door", "Label" ],
+  "steps": [
+    {
+      "id": "classification system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": { "name": "TapirCheck recreate preview system", "description": "", "source": "", "version": "1", "date": "2026-01-01" },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": { "system": "classificationSystemIds[0].classificationSystemId.guid" }
+    },
+    {
+      "id": "classification item",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          {
+            "classificationSystemId": { "guid": "${system}" },
+            "classificationItemDetails": { "id": "TRP1", "name": "TapirCheck recreate preview item", "description": "" }
+          }
+        ]
+      },
+      "save": { "item": "classificationItemIds[0].classificationItemId.guid" }
+    },
+    {
+      "id": "property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "params": {
+        "propertyGroups": [ { "propertyGroup": { "name": "TapirCheck recreate preview group", "description": "" } } ]
+      },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" }
+    },
+    {
+      "id": "boolean property, default false, available for the item",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck recreate preview", "description": "", "type": "boolean", "isEditable": true,
+              "defaultValue": { "basicDefaultValue": { "type": "boolean", "status": "normal", "value": false } },
+              "availability": [ { "classificationItemId": { "guid": "${item}" } } ],
+              "group": { "propertyGroupId": { "guid": "${group}" } }
+            }
+          }
+        ]
+      },
+      "save": { "prop": "propertyIds[0].propertyId.guid" }
+    },
+    {
+      "id": "wall A along y 940 and wall B along y 950",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1090.0, "y": 940.0 }, "endCoordinate": { "x": 1100.0, "y": 940.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 },
+          { "begCoordinate": { "x": 1090.0, "y": 950.0 }, "endCoordinate": { "x": 1100.0, "y": 950.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "a": "elements[0].elementId.guid", "b": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "a window in wall A, 2 m along it, with an Element ID",
+      "command": "CreateWindows",
+      "params": { "windowsData": [ { "ownerWallId": { "guid": "${a}" }, "centerOffset": 2.0, "width": 1.0, "height": 1.2, "sillHeight": 0.9, "id": "CHK-PREVIEW-WIN" } ] },
+      "save": { "w": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "window created in wall A" } ],
+      "stopOnFail": true
+    },
+    {
+      "id": "classify the window",
+      "command": "API.SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          { "elementId": { "guid": "${w}" }, "classificationId": { "classificationSystemId": { "guid": "${system}" }, "classificationItemId": { "guid": "${item}" } } }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "window classified" } ]
+    },
+    {
+      "id": "give the window its own property value",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          { "elementId": { "guid": "${w}" }, "propertyId": { "guid": "${prop}" }, "propertyValue": { "value": "true" } }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "property value set" } ]
+    },
+    {
+      "id": "an associative label of the window",
+      "command": "CreateLabels",
+      "params": { "labelsData": [ { "labelClass": "Text", "text": "Tapir recreate preview", "parentElementId": { "guid": "${w}" }, "begCoordinate": { "x": 1092.0, "y": 938.0 } } ] },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "label of the window created" } ]
+    },
+    {
+      "id": "preview the move to wall B",
+      "command": "RecreateWindows",
+      "creates": false,
+      "params": { "dryRun": true, "windows": [ { "elementId": { "guid": "${w}" }, "ownerWallId": { "guid": "${b}" }, "centerOffset": 3.0 } ] },
+      "expect": [
+        { "path": "results", "len": 1, "name": "one result" },
+        { "path": "results[0].elementId", "exists": false, "name": "no new window was created" },
+        { "path": "results[0].oldElementId.guid", "eq": "${w}", "name": "the window is named" },
+        { "path": "results[0].ownerId.guid", "eq": "${a}", "name": "its wall is wall A" },
+        { "path": "results[0].newOwnerId.guid", "eq": "${b}", "name": "the proposed wall is wall B" },
+        { "path": "results[0].carriedOver[*].relation", "contains": "ElementID", "name": "the Element ID would be carried over" },
+        { "path": "results[0].carriedOver[*].relation", "contains": "Classification", "name": "the classification would be carried over" },
+        { "path": "results[0].carriedOver[*].relation", "contains": "Property", "name": "the property value would be carried over" },
+        { "path": "results[0].notCarriedOver[*].relation", "contains": "Label", "name": "a label would be lost" },
+        { "path": "results[0].notCarriedOver[*].elementId.guid", "contains": "${label}", "name": "the label that would be lost is the window's" },
+        { "path": "results[0].dimensionsSearchedIn.guid", "exists": true, "name": "the database searched for dimensions is named" },
+        { "path": "results[0].notChecked[*]", "contains": "DimensionsOfOtherDatabases", "name": "dimensions of other databases are flagged as not checked" },
+        { "path": "results[0].notChecked[*]", "contains": "NewElementAccepted", "name": "whether Archicad accepts the new window is flagged as not checked" }
+      ]
+    },
+    {
+      "id": "the preview changed nothing: the window and its label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w}" } }, { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Window", "name": "the window is still there" },
+        { "path": "detailsOfElements[0].id", "eq": "CHK-PREVIEW-WIN", "name": "it keeps its Element ID" },
+        { "path": "detailsOfElements[0].details.ownerElementId.guid", "eq": "${a}", "name": "it is still in wall A" },
+        { "path": "detailsOfElements[0].details.centerOffset", "approx": 2.0, "name": "still 2 m along wall A" },
+        { "path": "detailsOfElements[1].type", "eq": "Label", "name": "the label is still there" }
+      ]
+    },
+    {
+      "id": "the preview changed nothing: the property value",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w}" } } ],
+        "properties": [ { "propertyId": { "guid": "${prop}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": true, "name": "the window still has its value" }
+      ]
+    },
+    {
+      "id": "a preview with a nonexistent wall is refused as the real run refuses it",
+      "command": "RecreateWindows",
+      "creates": false,
+      "params": { "dryRun": true, "windows": [ { "elementId": { "guid": "${w}" }, "ownerWallId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } ] },
+      "expect": [ { "path": "results[0].error.code", "exists": true, "name": "a nonexistent wall refused" } ]
+    },
+    {
+      "id": "recreate the window in wall B for real",
+      "command": "RecreateWindows",
+      "params": { "windows": [ { "elementId": { "guid": "${w}" }, "ownerWallId": { "guid": "${b}" }, "centerOffset": 3.0 } ] },
+      "save": { "nw": "results[0].elementId.guid" },
+      "expect": [
+        { "path": "results[0].elementId.guid", "exists": true, "name": "new window created" },
+        { "path": "results[0].oldElementId.guid", "eq": "${w}", "name": "the old window is named" },
+        { "path": "results[0].notCarriedOver[*].elementId.guid", "contains": "${label}", "name": "the label the preview listed is lost" }
+      ]
+    },
+    {
+      "id": "the new window has what the preview said it would carry over",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${nw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "CHK-PREVIEW-WIN", "name": "keeps the Element ID" },
+        { "path": "detailsOfElements[0].details.ownerElementId.guid", "eq": "${b}", "name": "it is in wall B" }
+      ]
+    },
+    {
+      "id": "the new window's property value",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${nw}" } } ],
+        "properties": [ { "propertyId": { "guid": "${prop}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "eq": true, "name": "keeps its property value" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${nw}" } } ] } },
+    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${prop}" } } ] } },
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } },
+    { "command": "DeleteClassificationSystems", "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${system}" } } ] } }
+  ]
+}

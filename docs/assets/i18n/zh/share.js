@@ -46,6 +46,8 @@
         '每个分享的脚本都是免费、开源的。除非你选择其他开源许可证，你的脚本将以 <a class="inline" href="https://opensource.org/license/mit">MIT 许可证</a>发布：任何人都可以使用、修改和分享它，只要保留你的名字和许可证。它不附带任何担保。你仍是它的作者，它的页面会注明你。',
     'Only share a script you wrote, or one whose author agreed to share it.':
         '只分享你自己写的脚本，或作者同意分享的脚本。',
+    'The script is posted as you sent it in a public GitHub issue, where anyone can read it, before it is adapted. Remove anything confidential first: client, project and office names, trademarks, internal paths and codes.':
+        '脚本在改写之前，会按你发送时的原样发布在一个任何人都能看到的公开 GitHub issue 中。请先删除所有机密内容：客户、项目和事务所名称、商标、内部路径和编码。',
 
     // What the AI changes
     'What the AI changes': 'AI 会修改什么',
@@ -63,8 +65,8 @@
     'deleting or overwriting files, and writing anywhere but the project\'s folder and <code>Documents/Tapir</code>;':
         '删除或覆盖文件，以及写入项目文件夹和 <code>Documents/Tapir</code> 以外的位置；',
     'passwords, tokens and keys;': '密码、令牌和密钥；',
-    'user names, <code>C:\\Users\\…</code> paths, and project, client and office names, in the code and its comments.':
-        '代码及其注释中的用户名、<code>C:\\Users\\…</code> 路径，以及项目、客户和事务所名称。',
+    'user names, <code>C:\\Users\\…</code> paths, internal codes, and project, client, office and company names, trademarks and logos, in the code and its comments; the pull request says what kind of thing was removed, never the text itself.':
+        '代码及其注释中的用户名、<code>C:\\Users\\…</code> 路径、内部编码，以及项目、客户、事务所和公司名称、商标和标志；拉取请求只说明删除了哪类信息，从不重复原文。',
     'Made to fit other offices': '适配其他事务所',
     'Settings instead of your names': '用设置项代替你的名称',
     'Property names, layers, stories, paths and classification codes you typed in become settings at the top of the script, or fields of its window.':

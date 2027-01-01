@@ -69,9 +69,17 @@
         '階段の天井伏図表示で、番号付けまたは UP/DOWN テキストを表示する',
     'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
         'Archicad の階段設定で設定してください。<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> は Archicad が保持した設定を示すエラーを返し、階段を元の状態に戻します。切断線と平面図表示は書き込まれます。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> はそのような新しい階段を拒否します。',
+    'Read or change the GDL parameters of the symbols of a placed stair (grid, break mark, walking line, numbering, UP/DOWN text, description)':
+        '配置済みの階段のシンボル(グリッド、切断記号、歩行線、番号付け、UP/DOWN テキスト、説明)の GDL パラメータを読み取る、または変更する',
+    'Change them in the stair settings in Archicad. For new stairs, set them in the Stair tool defaults with <a href="../archicad-addon/#SetStairSymbolParametersOfDefaults">SetStairSymbolParametersOfDefaults</a> before <a href="../archicad-addon/#CreateStairs">CreateStairs</a>; <a href="../archicad-addon/#GetStairSymbolParametersOfDefaults">GetStairSymbolParametersOfDefaults</a> reads those defaults.':
+        'Archicad の階段設定で変更してください。新しい階段には、<a href="../archicad-addon/#CreateStairs">CreateStairs</a> の前に <a href="../archicad-addon/#SetStairSymbolParametersOfDefaults">SetStairSymbolParametersOfDefaults</a> で階段ツールのデフォルトに設定します。<a href="../archicad-addon/#GetStairSymbolParametersOfDefaults">GetStairSymbolParametersOfDefaults</a> はそのデフォルトを読み取ります。',
     'Turn off the finishes of a stair (finishVisible false)': '階段の仕上げをオフにする（finishVisible false）',
     'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
         '<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> の treads と risers で各部分の踏面と蹴上を visible false にして非表示にしてください。階段は finishVisible true のままです。finishVisible false を指定した <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> はエラーを返し、階段を元の状態に戻します。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> はそのような新しい階段を拒否します。',
+    'Set the uniform stringers of a stair (uniformLeftRightSideSupports), a connection line pen of its own in a monolithic structure symbol, or the side fill, surface uniform drainings or bottom oversize of a monolithic structure':
+        '階段の左右均一の側桁（uniformLeftRightSideSupports）、一体構造シンボルの接続線独自のペン、または一体構造の側面塗りつぶし・表面・均一な排水・下部の余裕寸法を設定する',
+    'Archicad sets these itself: it turns uniformLeftRightSideSupports off when one stringer of a flight or landing is changed alone (change both with the same values in structures of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>), draws the connection line with the connection detail line pen (give connectionDetailLinePen), and takes the side fill and surface of a monolith from its building material and surfaces. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> and <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answer such a value as an error, and <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> puts the stair back as it was.':
+        'これらは Archicad 自身が設定します。階段や踊り場の側桁を片方だけ変更すると uniformLeftRightSideSupports をオフにし（<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> の structures で両方を同じ値で変更してください）、接続線は接続詳細線のペンで描き（connectionDetailLinePen を指定してください）、一体構造の側面塗りつぶしと表面は躯体材料と表面から取ります。<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> と <a href="../archicad-addon/#SetElementFields">SetElementFields</a> はそのような値にエラーを返し、<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> は階段を元の状態に戻します。',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         '手すりがどのスラブまたは階段のエッジに関連付けられているかを読み取る、または手すりをエッジに関連付ける',
     'Read the slab\'s outline with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and create a static railing along the edge with <a href="../archicad-addon/#CreateRailings">CreateRailings</a>. When the slab changes, delete the railing and create it again.':
@@ -117,14 +125,14 @@
         'パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
         'Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。',
+    'Make a curtain wall panel class whose panels are generic panels, without a library part':
+        'ライブラリ部品を使わない汎用パネルのカーテンウォールパネルクラスを作る',
+    'Keep the library part the panel classes of a new curtain wall have: it is Archicad\'s plain panel. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> sets its thickness, or gives the class another library part; for a Generic class it answers an error and puts the curtain wall back as it was.':
+        '新しいカーテンウォールのパネルクラスが持つライブラリ部品をそのまま使います。これが Archicad の単純なパネルです。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> で厚さを設定したり、クラスに別のライブラリ部品を割り当てたりできます。Generic のクラスにはエラーを返し、カーテンウォールを元に戻します。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge':
         '円弧、円、曲面壁、またはスラブの曲線エッジに半径寸法を作成する',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         'Archicad で半径寸法を配置し、<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取ってください。Archicad がどのように保存したかが返されます。作成コマンドに必要なのは、この読み取った値です。',
-    'Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile':
-        'プロファイルを使う壁、梁、柱のプロファイル修正値、またはストレッチされた幅と高さを設定する',
-    'Read them with <a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a>. To change them, change the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad.':
-        '<a href="../archicad-addon/#GetProfileValuesOfElements">GetProfileValuesOfElements</a> で読み取れます。変更するには、<a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> でプロファイルを変更する（これらの要素用のコピー、またはプロファイル自体）か、Archicad で要素の設定から設定してください。',
     'Move a window or door into another wall': '窓またはドアを別の壁に移動する',
     'Delete it and create it in the other wall with <a href="../archicad-addon/#CreateWindows">CreateWindows</a> or <a href="../archicad-addon/#CreateDoors">CreateDoors</a>; a favorite (<code>favoriteName</code>) gives it the same settings.':
         '削除してから、<a href="../archicad-addon/#CreateWindows">CreateWindows</a> または <a href="../archicad-addon/#CreateDoors">CreateDoors</a> で別の壁に作成し直してください。お気に入り（<code>favoriteName</code>）で同じ設定にできます。',
@@ -137,13 +145,21 @@
     'Turn an automatic zone into a manual one': '自動ゾーンを手動ゾーンに変える',
     'Delete the zone and create it again as a manual zone, from its polygon, with <a href="../archicad-addon/#CreateZones">CreateZones</a>.':
         'ゾーンを削除し、<a href="../archicad-addon/#CreateZones">CreateZones</a> でそのポリゴンから手動ゾーンとして作成し直してください。',
+    'Test whether an automatic zone would find a closed boundary at a point, without placing one':
+        'ゾーンを配置せずに、ある点で自動ゾーンが閉じた境界を見つけられるかを調べる',
+    'Place the zone with <a href="../archicad-addon/#CreateZones">CreateZones</a> (<code>geometry.referencePosition</code>), see whether Archicad accepts it, and delete it again. A script can estimate gaps beforehand from the walls and columns of <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and their <code>zoneRel</code>, but that is its own guess, not Archicad\'s answer.':
+        '<a href="../archicad-addon/#CreateZones">CreateZones</a>（<code>geometry.referencePosition</code>）でゾーンを配置し、Archicad が受け付けるかを確認してから削除します。スクリプトは <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> の壁と柱、およびその <code>zoneRel</code> から隙間を事前に推定できますが、それはスクリプト自身の推測であり、Archicad の答えではありません。',
     'Change the height of a slanted curtain wall': '傾斜したカーテンウォールの高さを変更する',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         '<a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> で、<code>angle</code> と新しい <code>height</code> を指定して作成し直してください。',
     'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory':
         'カーテンウォールのコーナーフレームの表面を変更する、または既定のジャンクションとアクセサリを反転する',
+    'The surface is kept when the corner frames’ library part has one of its own: give them such a frame part first (<code>cornerFrameClass.libraryPart</code> of <a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>), then <code>cornerFrame.surfaceId</code>. Flip the junction and accessory in the curtain wall’s settings in Archicad.':
+        'コーナーフレームのライブラリ部品が独自の表面を持つ場合、表面は保持されます。まずそのようなフレーム部品を指定し（<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a> の <code>cornerFrameClass.libraryPart</code>）、次に <code>cornerFrame.surfaceId</code> を指定してください。ジャンクションとアクセサリの反転は Archicad のカーテンウォール設定で行ってください。',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed':
+        'カーテンウォールの境界フレームの位置やジャンクションの配置方法を変更する',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
-        'Archicad のカーテンウォール設定で変更してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
+        'Archicad のカーテンウォールの設定で変更してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
     'Move the lines or the arc of an angle dimension': '角度寸法の線または円弧を移動する',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '削除してから、<a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> で作成し直してください。',
@@ -152,6 +168,9 @@
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
         '静的寸法にするには、<a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> で寸法点に座標を指定し、関連付け寸法にするには要素を指定してください。複層要素のオプションは、Archicad で選択した寸法の寸法設定で変更してください。',
     'Give the texts of a level or radial dimension a leader line': 'レベル寸法または半径寸法のテキストに引出線を付ける',
+    'Read the text height, text pen and font of a Dimension favorite': '寸法のお気に入りの文字の高さ、ペン、フォントを読み取る',
+    'Place a dimension with the favorite in Archicad and read its text settings with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>. <a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> returns the favorite\'s line pen, marker and text placement.':
+        'Archicad でお気に入りを使って寸法を配置し、その文字設定を <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取ってください。<a href="../archicad-addon/#GetFavoriteSettings">GetFavoriteSettings</a> はお気に入りの線のペン、マーカー、文字の配置を返します。',
     'Set the position or the offset of a stair\'s walking line': '階段の歩行線の位置またはオフセットを設定する',
     'Read or set how a grid element is shown in sections, elevations and interior elevations: its vertical extent and its markers at the top and bottom':
         '断面図、立面図、展開図でのグリッド要素の表示を読み取る、または設定する：鉛直方向の範囲と上端・下端のマーカー',
@@ -181,6 +200,80 @@
     'Arrowheads on a circle': '円に矢印を付ける',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         '矢印付きの円弧を <a href="../archicad-addon/#CreateArcs">CreateArcs</a> で、またはポリラインで描いてください。円には端がありません。<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> は、Archicad が保持しなかった <code>startArrow</code>, <code>endArrow</code> または <code>linkedArrowAttributes</code> を指定した円にエラーを返し、円を元に戻します。',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        '配置済みの手すりのパターン、支柱、手すり子を単独で変更する: ライブラリパーツ、フレーム、配分、位置',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Archicad が生成元とするモデルを <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> で変更します: セグメントのパターンと手すり子は <code>segments[].pattern</code> (または <code>defaultSegment.pattern</code>)、ノードの支柱は <code>nodes[].post</code>。',
+    'Distort the cover fill of a roof or shell, or set the inner radius of a radial one':
+        '屋根またはシェルの表面塗りつぶしを変形する、または放射状の内側半径を設定する',
+    'Set the orientation type and the other cover fill settings with floorFill in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>, which answer an error naming <code>matrix00</code>–<code>matrix11</code> or <code>innerRadius</code> when Archicad did not keep them, with the rest of the item written, and distort the fill in Archicad.':
+        '<a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> または <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の floorFill で方向タイプとその他の表面塗りつぶし設定を指定してください。Archicad が保持しなかった場合は <code>matrix00</code>&ndash;<code>matrix11</code> または <code>innerRadius</code> を名指しするエラーを返し、指定された他の設定は書き込みます。変形は Archicad で行ってください。',
+    'Set the text layer, the default text, the leader line points or the 3D placement of a dimension, or its measured value':
+        '寸法のテキストのレイヤー、既定テキスト、引出線の点、3D配置、または測定値を設定する',
+    'The text of a dimension is on the dimension\'s layer: move the dimension to another layer with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> (layerIndex). Write a witness point\'s own text with the dimension commands, and a leader line where Archicad has one (linear and angle dimensions). <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the dimension reads back as it was.':
+        '寸法のテキストは寸法のレイヤーにあります。寸法を別のレイヤーに移動してください（SetDetailsOfElementsのlayerIndex）。測定点の独自テキストは寸法コマンドで、引出線はArchicadが持つ場所（直線寸法と角度寸法）で書き込みます。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、寸法は元のままです。',
+    'Hide the arrowhead of the leader line of a dimension text or a label in Archicad 29':
+        'Archicad 29 で寸法テキストまたはラベルの引出線の矢印を非表示にする',
+    'Switch the arrowhead off in the settings dialog in Archicad, or make it small with <code>arrowSize</code> of <a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> or <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. Both fail an item that gives <code>arrowVisible</code> <code>false</code> and Archicad does not keep it, naming it.':
+        'Archicad の設定ダイアログで矢印をオフにするか、<a href="../archicad-addon/#ModifyAngleDimensions">ModifyAngleDimensions</a> または <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> の <code>arrowSize</code> で小さくしてください。Archicad が <code>arrowVisible</code> の <code>false</code> を保持しない場合、どちらもその名前を示して項目を失敗させます。',
+    'Set the GDL parameters of a railing\'s posts, for example after changing their library part':
+        '手すりの支柱の GDL パラメータを設定する（ライブラリパーツを変更した後など）',
+    'Set the posts up in Archicad in one railing or a Railing favorite, and create the railings from it with <a href="../archicad-addon/#CreateRailings">CreateRailings</a> (<code>favoriteName</code> or <code>templateElementId</code>). <a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> reads the parameters of the placed posts.':
+        'Archicad で 1 つの手すり、または手すりのお気に入りに支柱を設定し、そこから <a href="../archicad-addon/#CreateRailings">CreateRailings</a>（<code>favoriteName</code> または <code>templateElementId</code>）で手すりを作成します。<a href="../archicad-addon/#GetGDLParametersOfElements">GetGDLParametersOfElements</a> は配置済みの支柱のパラメータを読み取ります。',
+    'Give one edge of a shell its own surface': 'シェルの1つのエッジに独自の表面を付ける',
+    'Set the side surface of the whole shell with sideMaterial in <a href="../archicad-addon/#ModifyShells">ModifyShells</a>. <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers an error for edgeMaterials that Archicad did not keep, with the rest of the item written.':
+        'シェル全体の側面の表面は <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の sideMaterial で指定してください。Archicad が保持しなかった edgeMaterials には <a href="../archicad-addon/#ModifyShells">ModifyShells</a> がエラーを返し、指定された他の設定は書き込みます。',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        '手すりのノードを静的と関連付けの間で切り替える (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'なし: <a href="../archicad-addon/#CreateRailings">CreateRailings</a> で作成した手すりは静的です。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は各ノードの <code>isStatic</code> を読み取ります。',
+    'Set linkToSettings.newCreationMode of an existing roof or shell':
+        '既存の屋根またはシェルの linkToSettings.newCreationMode を設定する',
+    'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':
+        'ホームストーリーへのリンクは <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> または <a href="../archicad-addon/#ModifyShells">ModifyShells</a> の linkToSettings.homeStoryDifference で指定してください。newCreationMode は作成中の要素のホームストーリーの読み方を Archicad に伝えるだけです。Archicad が保持しなかった newCreationMode には両方ともエラーを返し、指定された他の設定は書き込みます。',
+    'Set a camera\'s Bezier direction in its path, or make it the active camera of the path':
+        'パス内のカメラのベジェ方向を設定する、またはそれをパスのアクティブなカメラにする',
+    'Archicad computes the Bezier direction from the cameras of the path: place the cameras with <a href="../archicad-addon/#CreateCameras">CreateCameras</a>, and <a href="../archicad-addon/#GetCameras">GetCameras</a> reads it. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of these fields, and the camera reads back as it was.':
+        'Archicadはベジェ方向をパスのカメラから計算します。<a href="../archicad-addon/#CreateCameras">CreateCameras</a>でカメラを配置し、<a href="../archicad-addon/#GetCameras">GetCameras</a>で読み取ります。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はこれらの各フィールドを名指すエラーを返し、カメラは元のままです。',
+    'Change the creation mode of the home story link (linkToSettings.newCreationMode) of a placed beam, column, mesh or zone':
+        '配置済みの梁、柱、メッシュ、ゾーンのホームストーリーリンクの作成モード（linkToSettings.newCreationMode）を変更する',
+    'It is an instruction for creating an element. Set the home story with <code>linkToSettings.homeStoryDifference</code> in <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, <a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>, <a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a> or <a href="../archicad-addon/#ModifyZones">ModifyZones</a>, which Archicad keeps. These commands fail an item that gives <code>newCreationMode</code>, naming it, and put the element back.':
+        'これは要素作成時の指示です。ホームストーリーは <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>、<a href="../archicad-addon/#ModifyColumns">ModifyColumns</a>、<a href="../archicad-addon/#ModifyMeshes">ModifyMeshes</a>、<a href="../archicad-addon/#ModifyZones">ModifyZones</a> の <code>linkToSettings.homeStoryDifference</code> で設定してください（Archicad はこれを保持します）。これらのコマンドは <code>newCreationMode</code> を指定した項目をその名前を示して失敗させ、要素を元に戻します。',
+    'Always show the reference axis of a beam on the floor plan, whatever the Model View Options say':
+        'Model View Options に関係なく、平面図に梁の基準軸を常に表示する',
+    'Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.':
+        '軸は Model View Options で表示し、個々の梁では <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> の <code>showReferenceAxis</code> の <code>HideAlways</code> で非表示にしてください。<code>ShowAlways</code> は設定名を示して失敗します。',
+    'Set the junction order (sequence) of a beam': '梁の接合順序（sequence）を設定する',
+    'Archicad numbers it itself. <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> fails an item that gives <code>junctionSequence</code>, naming it, and puts the beam back; set the junction priority of the beams\' building materials instead.':
+        'Archicad が自動で番号を付けます。<a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> は <code>junctionSequence</code> を指定した項目をその名前を示して失敗させ、梁を元に戻します。代わりにビルディングマテリアルの交差優先度を設定してください。',
+    'Set the connection priority (wallConnPriority) of a wall': '壁の接続優先度（wallConnPriority）を設定する',
+    'Set the intersection priority of the wall\'s building material or composite, or <code>useCompositePriority</code> in <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> fails an item that gives <code>connectionPriority</code>, naming it, and puts the wall back.':
+        '壁のビルディングマテリアルや複合構造の交差優先度、または <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> の <code>useCompositePriority</code> を設定してください。<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> は <code>connectionPriority</code> を指定した項目をその名前を示して失敗させ、壁を元に戻します。',
+    'Let a skylight inherit the gables of its roof (wallCutUsing)': '天窓に屋根の切妻を継承させる（wallCutUsing）',
+    'Not possible through the API: <a href="../archicad-addon/#ModifySkylights">ModifySkylights</a> fails an item that changes <code>wallCutUsing</code>, naming it, and puts the skylight back. Windows and doors take it in <a href="../archicad-addon/#ModifyWindows">ModifyWindows</a> and <a href="../archicad-addon/#ModifyDoors">ModifyDoors</a>.':
+        'API では不可能です：<a href="../archicad-addon/#ModifySkylights">ModifySkylights</a> は <code>wallCutUsing</code> を変更する項目をその名前を示して失敗させ、天窓を元に戻します。窓とドアは <a href="../archicad-addon/#ModifyWindows">ModifyWindows</a> と <a href="../archicad-addon/#ModifyDoors">ModifyDoors</a> で受け付けます。',
+    'Add a marker to a skylight that is already placed without one': 'マーカーなしで配置済みの天窓にマーカーを追加する',
+    'Create the skylight with its marker: <code>markerLibraryPartName</code> or <code>favoriteName</code> of <a href="../archicad-addon/#CreateSkylights">CreateSkylights</a>. A marker that is there can be changed with <a href="../archicad-addon/#SetMarkerLibraryPartOfElements">SetMarkerLibraryPartOfElements</a> and <a href="../archicad-addon/#SetMarkerParametersOfElements">SetMarkerParametersOfElements</a>.':
+        '天窓を最初からマーカー付きで作成します：<a href="../archicad-addon/#CreateSkylights">CreateSkylights</a> の <code>markerLibraryPartName</code> または <code>favoriteName</code>。既存のマーカーは <a href="../archicad-addon/#SetMarkerLibraryPartOfElements">SetMarkerLibraryPartOfElements</a> と <a href="../archicad-addon/#SetMarkerParametersOfElements">SetMarkerParametersOfElements</a> で変更できます。',
+    'Set the distortion (matrix) or the inner radius of the cover fill orientation of a slab':
+        'スラブのカバー塗りつぶしの方向の変形（マトリクス）や内半径を設定する',
+    'Set the orientation type with <code>floorFill.orientation.type</code> in <a href="../archicad-addon/#ModifySlabs">ModifySlabs</a>, and the distortion in Archicad. <a href="../archicad-addon/#ModifySlabs">ModifySlabs</a> fails an item that gives a matrix, an origin or an inner radius Archicad does not keep, naming them, and puts the slab back.':
+        '方向のタイプは <a href="../archicad-addon/#ModifySlabs">ModifySlabs</a> の <code>floorFill.orientation.type</code> で、変形は Archicad で設定してください。<a href="../archicad-addon/#ModifySlabs">ModifySlabs</a> は Archicad が保持しないマトリクス、原点、内半径を指定した項目をそれらの名前を示して失敗させ、スラブを元に戻します。',
+    'Give the fill of a hatch or the cover fill of a morph a circular distortion (inner radius)':
+        '塗りつぶしやモーフのカバー塗りつぶしに円形の変形（内半径）を与える',
+    'Set the circular distortion in Archicad. <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> and <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> write the rest of the orientation (type, origin, matrix) and fail an item that gives <code>innerRadius</code>, naming it, and put the element back.':
+        '円形の変形は Archicad で設定してください。<a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> と <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> は方向の他の部分（タイプ、原点、マトリクス）を書き込み、<code>innerRadius</code> を指定した項目をその名前を示して失敗させ、要素を元に戻します。',
+    'Set the leader line points, the text or the layer of the area text of a hatch':
+        '塗りつぶしの面積テキストの引出線の点、テキスト、レイヤーを設定する',
+    'Archicad writes the area itself and keeps the area text on the hatch\'s layer. Show it, its pen, size and leader line with <code>showArea</code>, <code>areaTextPen</code>, <code>areaTextSize</code> and <code>areaTextLeaderLine</code> in <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a>, and move the text in Archicad. <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> fails an item that gives <code>areaTextLeaderPoints</code>, <code>areaTextContent</code> or <code>areaTextLayerId</code>, naming them, and puts the hatch back.':
+        'Archicad は面積を自動で書き込み、面積テキストを塗りつぶしのレイヤーに置きます。表示、ペン、サイズ、引出線は <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> の <code>showArea</code>、<code>areaTextPen</code>、<code>areaTextSize</code>、<code>areaTextLeaderLine</code> で設定し、テキストの移動は Archicad で行ってください。<a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> は <code>areaTextLeaderPoints</code>、<code>areaTextContent</code>、<code>areaTextLayerId</code> を指定した項目をそれらの名前を示して失敗させ、塗りつぶしを元に戻します。',
+    'Hide the cover fill or the contour of a morph on its home story': 'モーフのカバー塗りつぶしや輪郭をホームストーリーで非表示にする',
+    'Show the morph on other stories with the rest of <code>showFill</code> and <code>showContour</code> in <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a>. <a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> fails an item that gives <code>showOnHome</code> false, naming it, and puts the morph back.':
+        '<a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> の <code>showFill</code> と <code>showContour</code> の他の項目でモーフを他のストーリーに表示してください。<a href="../archicad-addon/#ModifyMorphs">ModifyMorphs</a> は <code>showOnHome</code> を false にした項目をその名前を示して失敗させ、モーフを元に戻します。',
+    'Move or reshape a curtain wall’s frames, panels or segments one by one, rename their classes, change their flags, or make a segment an arc':
+        'カーテンウォールのフレーム、パネル、セグメントを個別に移動・変形する、クラス名を変更する、フラグを変更する、またはセグメントを円弧にする',
+    'Change the curtain wall’s reference line, patterns and classes (<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>, <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>), or edit them in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'カーテンウォールの基準線、パターン、クラスを変更する（<a href="../archicad-addon/#ModifyCurtainWalls">ModifyCurtainWalls</a>、<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a>）か、Archicad で編集してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
 
     // Design options
     'Design options': 'デザインオプション',
@@ -201,6 +294,12 @@
 
     // Navigator and views
     'Navigator and views': 'ナビゲータとビュー',
+    'Rely on the 3D window keeping exactly the size that was set': '3D ウィンドウが設定したサイズを正確に保つことを前提にする',
+    'Read the size again with <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> in a call of its own after <a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a>, and use the size you read. It can be one pixel off, most often after the first resize.':
+        '<a href="../archicad-addon/#Set3DWindowSettings">Set3DWindowSettings</a> の後、別の呼び出しで <a href="../archicad-addon/#Get3DWindowSettings">Get3DWindowSettings</a> を使ってサイズを読み直し、読み取ったサイズを使用します。特に最初のサイズ変更の後は、1 ピクセルずれることがあります。',
+    'Tell whether an element is cut by the 3D window\'s cutaway or a section plane': '要素が3Dウィンドウの3D切断や断面平面で切られているかを知る',
+    '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> tells whether an element has bodies in the 3D model at all; a cut element that keeps a body is listed as present.':
+        '<a href="../archicad-addon/#Get3DModelBodiesOfElements">Get3DModelBodiesOfElements</a> は要素が3Dモデルにボディを持つかどうかを返します。切断されてもボディが残る要素は「存在する」と示されます。',
     'Add an item to a publisher set': 'パブリッシャーセット（publisher set）に項目を追加する',
     'Add the items in Archicad\'s Organizer, then publish the set with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         'Archicad の Organizer で項目を追加し、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> でそのセットをパブリッシュします。',
@@ -211,6 +310,14 @@
         '保存済みの Model View Options の組み合わせを変更、名前変更、または作成する',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         '組み合わせは <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。現在のウィンドウのオプションは <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> で変更できます。',
+    'Identify a Model View Options combination by an id that stays the same when it is renamed':
+        '名前を変更しても変わらない ID で Model View Options の組み合わせを識別する',
+    'Use its name: <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> and <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> take it and give the index <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> takes. They leave <code>modelViewOptionId</code> out, as there is none.':
+        '名前を使ってください。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> と <a href="../archicad-addon/#FindModelViewOption">FindModelViewOption</a> は名前を受け取り、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> が使うインデックスを返します。ID は存在しないため、<code>modelViewOptionId</code> は返しません。',
+    'Change which railing components the floor plan shows (Model View Options &gt; Railing Options)':
+        '平面図に表示する手摺りの構成要素を変更する（Model View Options &gt; Railing Options）',
+    'Save a combination with the wanted components in Archicad and switch the window to it with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> (modelViewOptionIndex). <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> reads them.':
+        'Archicad で必要な構成要素の組み合わせを保存し、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>（modelViewOptionIndex）でウィンドウをその組み合わせに切り替えます。<a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> で読み取れます。',
     'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
         '寸法標準を作成、変更、またはインポートする (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
@@ -227,13 +334,20 @@
         'ビューに保存された平面図の切断面、または構造解析モデルの設定を読み取る、または設定する',
     'Set them in the view\'s View Settings in Archicad. The project\'s floor plan cut plane can be set with <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a>.':
         'Archicad でそのビューの View Settings から設定してください。プロジェクトの平面図の切断面は <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> で設定できます。',
+    'Change a view’s own (custom) Model View Options, or switch a view from a combination to custom ones':
+        'ビュー固有の（カスタム）Model View Options を変更する、またはビューを組み合わせからカスタムに切り替える',
+    'Give the view a stored combination with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>. For a new view with custom options, set them in the window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> and create the view with <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a>: it stores the options of the window.':
+        '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> でビューに保存済みの組み合わせを設定します。カスタムオプションを持つ新しいビューは、<a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> でウィンドウにオプションを設定し、<a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> でビューを作成します。ビューにはウィンドウのオプションが保存されます。',
     'Tell a clone folder of the View Map from a normal folder': 'View Map のクローンフォルダを通常のフォルダと見分ける',
     'Read the View Map with <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a>: a clone folder is an item of type <code>UndefinedItem</code> that has a <code>sourceNavigatorItemId</code>, the Project Map folder it clones. Normal folders are <code>FolderItem</code>. Archicad has no flag for it, so this rule comes from what Archicad reports, not from the API.':
         '<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> で View Map を読み取ってください。クローンフォルダは、タイプが <code>UndefinedItem</code> で <code>sourceNavigatorItemId</code>（クローン元の Project Map フォルダ）を持つ項目です。通常のフォルダは <code>FolderItem</code> です。Archicad にはこれを示すフラグがないため、このルールは API ではなく Archicad が返す内容に基づいています。',
     'Change the settings of an existing Layout Book subset (prefix, numbering style, start at, ...)':
         '既存の Layout Book のサブセットの設定（接頭辞、番号スタイル、開始番号、...）を変更する',
-    'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. The old, empty subset is deleted in Archicad.':
-        '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> でレイアウトをそこに移動してください。古い空のサブセットは Archicad で削除します。',
+    'Read the subset with <a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a>, create a subset with the new settings with <a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> and move the layouts into it with <a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a>. Then delete the old, empty subset with <a href="../archicad-addon/#DeleteNavigatorItems">DeleteNavigatorItems</a> (from Archicad 29 on; in older versions delete it in Archicad).':
+        '<a href="../archicad-addon/#GetLayoutSubsetSettings">GetLayoutSubsetSettings</a> でサブセットを読み取り、<a href="../archicad-addon/#CreateLayoutSubset">CreateLayoutSubset</a> で新しい設定のサブセットを作成して、<a href="../archicad-addon/#MoveNavigatorItem">MoveNavigatorItem</a> でレイアウトをそこに移動してください。その後、古い空のサブセットを <a href="../archicad-addon/#DeleteNavigatorItems">DeleteNavigatorItems</a> で削除してください（Archicad 29 以降。それより前のバージョンでは Archicad で削除します）。',
+    'Rename a master layout': 'マスターレイアウトの名前を変更する',
+    'Rename it by hand in the Navigator’s Layout Book. <a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> fails and names the name it kept; it does change the master’s size and margins, and the names of layouts. <a href="../archicad-addon/#CreateLayout">CreateLayout</a> gives a new master layout its name (<code>masterLayoutName</code>).':
+        'ナビゲータの Layout Book で手動で変更してください。<a href="../archicad-addon/#SetLayoutSettings">SetLayoutSettings</a> は失敗し、残った名前を伝えます。マスターのサイズと余白、レイアウトの名前は変更できます。新しいマスターレイアウトの名前は <a href="../archicad-addon/#CreateLayout">CreateLayout</a> で付けられます（<code>masterLayoutName</code>）。',
     'Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)':
         'Project Map にフォルダを作る、または断面図・立面図・ワークシート・詳細図をフォルダに移動する（Archicad 30）',
     'Make the folders and move the viewpoints in Archicad’s Navigator. <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href="../archicad-addon/#RenameNavigatorItem">RenameNavigatorItem</a> renames them and <a href="../archicad-addon/#CloneProjectMapItemToViewMap">CloneProjectMapItemToViewMap</a> clones them to the View Map.':
@@ -241,6 +355,14 @@
     'Make a 3D style the current one': '3D スタイルを現在のスタイルにする',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）でビューにその 3D スタイルを設定し、<a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>、Archicad 27 以降）でそのビューを開いてください。',
+    'Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation':
+        '断面図、立面図、展開図のマークした遠景領域の影の塗りつぶし、そのペン、切断されていない面の塗りつぶしの種類を設定する',
+    'Set them in the Section, Elevation or Interior Elevation Settings in Archicad. <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was.':
+        'Archicadの断面図、立面図、展開図の設定で設定してください。<a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a>と<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a>はこれらを書き込み、読み戻して拒否し、要素を元に戻します。',
+    'Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode':
+        '断面図、立面図、展開図のセグメントをオフにする、または図面モードにする',
+    '<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#GetSectionsAndElevationsDetails">GetSectionsAndElevationsDetails</a> read them (isActive, isInDrawingMode); <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> and <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> write them, read them back and refuse them, putting the element back as it was. intendedPlanConnectivity sets a Section or Elevation to a static drawing.':
+        '<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>と<a href="../archicad-addon/#GetSectionsAndElevationsDetails">GetSectionsAndElevationsDetails</a>がこれらを読み取ります（isActive、isInDrawingMode）。<a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a>と<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a>はこれらを書き込み、読み戻して拒否し、要素を元に戻します。intendedPlanConnectivityで断面図や立面図を静的図面にできます。',
 
     // Project and files
     'Project and files': 'プロジェクトとファイル',
@@ -257,8 +379,8 @@
     'Back the project up as an archive with <a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a>, which keeps the shared project open; with <code>includeLibraryParts</code> false the archive leaves out the full library and stays small, and on Archicad 27 it still held every library part placed in the project (151 MB instead of 1049 MB, in about 45 s). Do not use <a href="../archicad-addon/#SaveProject">SaveProject</a> with <code>projectPath</code> in a Teamwork project: the window switches to the new .pln while Archicad still behaves and reports as Teamwork, and the shared project has to be opened again from BIMcloud by hand. Open shared projects in Archicad, with Open/Join Teamwork Project.':
         '<a href="../archicad-addon/#SaveProjectAsArchive">SaveProjectAsArchive</a> でプロジェクトをアーカイブとしてバックアップしてください。共有プロジェクトは開いたままです。<code>includeLibraryParts</code> を false にするとアーカイブに完全なライブラリが含まれず小さくなりますが、Archicad 27 ではプロジェクトに配置されたライブラリ部品はすべて含まれていました（1049 MB ではなく 151 MB、約 45 秒）。Teamwork プロジェクトでは <code>projectPath</code> 付きの <a href="../archicad-addon/#SaveProject">SaveProject</a> を使わないでください。ウィンドウは新しい .pln に切り替わりますが、Archicad は Teamwork として動作・報告し続け、共有プロジェクトを BIMcloud から手動で開き直す必要があります。共有プロジェクトは Archicad の Open/Join Teamwork Project で開いてください。',
     'Open an archive (.pla) from a script without a dialog': 'スクリプトからダイアログなしでアーカイブ（.pla）を開く',
-    'Open the archive with <a href="../archicad-addon/#OpenProject">OpenProject</a> while someone is at Archicad to answer its dialog for the archive\'s library parts (read them from the archive, extract them into a folder, or pick a library).':
-        '誰かが Archicad の前にいて、アーカイブのライブラリ部品についてのダイアログ（アーカイブから読み込む、フォルダに展開する、ライブラリを選ぶ）に答えられるときに、<a href="../archicad-addon/#OpenProject">OpenProject</a> でアーカイブを開いてください。',
+    '<a href="../archicad-addon/#OpenProject">OpenProject</a> opened archives without a dialog, with the library parts inside the archive, in Archicad 30 on Windows. Other versions and macOS are not tested with these settings: have someone at Archicad there who can answer its dialog for the archive’s library parts, if it appears.':
+        'Windows の Archicad 30 では、<a href="../archicad-addon/#OpenProject">OpenProject</a> はアーカイブ内のライブラリ部品を使い、ダイアログなしでアーカイブを開きました。他のバージョンと macOS はこの設定では未検証です。アーカイブのライブラリ部品についてのダイアログが表示された場合に答えられる人が Archicad の前にいるようにしてください。',
     'Delete one offset modifier of a profile': 'プロファイルのオフセット修正値を 1 つだけ削除する',
     'Rebuild the profile with <a href="../archicad-addon/#CreateProfiles">CreateProfiles</a>\' <code>replaceSkins</code> and <code>newSkins</code>, which drops every modifier, then add the ones to keep again with <code>newProfileModifiers</code> (Archicad 27 and later).':
         '<a href="../archicad-addon/#CreateProfiles">CreateProfiles</a> の <code>replaceSkins</code> と <code>newSkins</code> でプロファイルを作り直し（すべての修正値が削除されます）、残したいものを <code>newProfileModifiers</code> で追加し直してください（Archicad 27 以降）。',
@@ -282,6 +404,18 @@
         'ズーム、オービット、選択には反応せずに、モデルが編集されたことを低コストで知る',
     'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
         '<a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> のスタンプを使って <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> を定期的に呼び出すか、<a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a>（<code>elementsToObserve</code>）で必要な要素だけの変更を受け取ります。その <code>notifyOnNewElement</code> は、どんな規模のモデルでも新しい要素を知らせます。',
+    'Read or write the text of the Project Notes palette (File &gt; Info &gt; Project Notes)':
+        'プロジェクトノートパレットのテキストを読み書きする（File &gt; Info &gt; Project Notes）',
+    'Keep the text in File &gt; Info &gt; Project Info, where people can read and edit it too: in its Notes field with <a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a> and <a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a> (at most 1023 bytes), or in a custom field of its own made with <a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>, written with <a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a> and read with <a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>.':
+        'テキストは、人も読んで編集できるFile &gt; Info &gt; Project Infoに保存してください。<a href="../archicad-addon/#SetProjectNotes">SetProjectNotes</a>と<a href="../archicad-addon/#GetProjectNotes">GetProjectNotes</a>でそのNotesフィールドに（最大1023バイト）、または<a href="../archicad-addon/#CreateProjectInfoFields">CreateProjectInfoFields</a>で作成した専用のカスタムフィールドに保存し、<a href="../archicad-addon/#SetProjectInfoField">SetProjectInfoField</a>で書き込み、<a href="../archicad-addon/#GetProjectInfoFields">GetProjectInfoFields</a>で読み取ります。',
+    'Close the last open project in Archicad 26, as File &gt; Close does in later versions':
+        '後のバージョンの File &gt; Close のように、Archicad 26 で最後に開いているプロジェクトを閉じる',
+    'Replace the project with <a href="../archicad-addon/#OpenProject">OpenProject</a> or <a href="../archicad-addon/#NewProject">NewProject</a>, or quit with <a href="../archicad-addon/#QuitArchicad">QuitArchicad</a>. <a href="../archicad-addon/#CloseProject">CloseProject</a> fails there and says the project is still open.':
+        '<a href="../archicad-addon/#OpenProject">OpenProject</a> または <a href="../archicad-addon/#NewProject">NewProject</a> でプロジェクトを置き換えるか、<a href="../archicad-addon/#QuitArchicad">QuitArchicad</a> で終了します。そこでは <a href="../archicad-addon/#CloseProject">CloseProject</a> は失敗し、プロジェクトがまだ開いていると伝えます。',
+    'Export the 3D view to an FBX file (one mesh per element, embedded textures) without the Save 3D dialog':
+        '「3D を保存」ダイアログなしで 3D ビューを FBX ファイルに書き出す（要素ごとに 1 つのメッシュ、テクスチャを埋め込み）',
+    'Save the FBX by hand with File &gt; Save As in the 3D window and its FBX options. A script can read each element’s mesh with <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> and write a file itself, with the surface of each face but no textures.':
+        '3D ウィンドウで［ファイル］&gt;［名前を付けて保存］と FBX オプションを使い、FBX を手作業で保存してください。スクリプトは <a href="../archicad-addon/#Get3DGeometryOfElements">Get3DGeometryOfElements</a> で各要素のメッシュを読み、自分でファイルを書けます。各面の表面材質は含まれますが、テクスチャは含まれません。',
 
     // Documents and publishing
     'Documents and publishing': '図面とパブリッシュ',
@@ -295,6 +429,10 @@
         '呼び出しごとにパブリッシャーセットの出力形式（PDF、DWG、DXF …）を選ぶ',
     'Make one publisher set per format in Archicad’s Organizer once, then publish the one you need with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>; its answer lists the files written (<code>writtenFiles</code>).':
         'Archicad の Organizer で形式ごとにパブリッシャーセットを一度作っておき、必要なものを <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> でパブリッシュしてください。その応答に、書き出されたファイルの一覧（<code>writtenFiles</code>）が含まれます。',
+    'Know which files a Publisher Set will write, or overwrite, before publishing it':
+        '発行する前に、発行セットが書き出す（または上書きする）ファイルを知る',
+    '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> gives the set\'s folder and <a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> its items in their order, so a script can find missing and duplicate items and look for files whose name contains an item\'s name or ID. To be sure nothing is overwritten, publish into an empty folder. <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> lists the files it wrote.':
+        '<a href="../archicad-addon/#GetPublisherSets">GetPublisherSets</a> はセットのフォルダを、<a href="../archicad-addon/#GetNavigatorItemTree">GetNavigatorItemTree</a> はその項目を順番に返します。スクリプトは、欠けている項目や重複した項目を見つけ、項目の名前または ID を含む名前のファイルを探せます。確実に上書きを避けるには、空のフォルダに発行してください。<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> は書き出したファイルの一覧を返します。',
     'Create a revision Change without placing a Change Marker, or change the ID or description of an existing Change':
         'Change Marker を配置せずにリビジョンの Change を作成する、または既存の Change の ID や説明を変更する',
     'Create the Change together with its first marker with <a href="../archicad-addon/#CreateChangeMarkers">CreateChangeMarkers</a> (createChange). To change an existing Change, use Archicad’s Change Manager.':
@@ -305,18 +443,30 @@
     'Add elements to a revision Change, or remove them from it': 'リビジョンの Change に要素を追加する、または Change から取り除く',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Archicad の Change Manager で追加してください。要素がどの Change に属しているかは <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> で読み取れます。',
+    'Create a revision Issue (transmittal set), issue or reopen it, or add layouts to it':
+        'リビジョンの Issue（transmittal set）を作成する、発行または再オープンする、またはレイアウトを追加する',
+    'Create, issue and reopen Issues in Archicad’s Issue Manager. <a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> changes the ID, description and custom fields of an open Issue, and <a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> with “Add to Current Transmittal Set” adds the layout of the current window to the open Issue.':
+        'Issue の作成、発行、再オープンは Archicad の Issue Manager で行ってください。<a href="../archicad-addon/#ModifyRevisionIssues">ModifyRevisionIssues</a> は開いている Issue の ID、説明、カスタムフィールドを変更し、<a href="../archicad-addon/#ExecuteAppCommand">ExecuteAppCommand</a> に「Add to Current Transmittal Set」を指定すると、現在のウィンドウのレイアウトが開いている Issue に追加されます。',
     'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
         '詳細図マーカーやワークシートマーカーの境界ペンを設定する、または要素IDを付ける',
     'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
         'ペンは Archicad の詳細図設定またはワークシート設定で設定してください。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> はマーカー記号のペン（<code>markerPenIndex</code>）と参照ID（<code>id</code>）を設定します。',
-    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
-        '細い点線や破線が見えるように、選んだ解像度や線の太さでウィンドウの画像を保存する',
-    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
-        '先に <a href="../archicad-addon/#SetZoom">SetZoom</a> または <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> でズームインするか、Archicad のウィンドウを大きくしてから <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> で保存します。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。',
+    'Save a picture of a window with a chosen line weight, so thin dotted and dashed lines stay visible':
+        '細い点線や破線が見えるように、選んだ線の太さでウィンドウの画像を保存する',
+    'Choose the size of the picture with <code>width</code>, <code>height</code> or <code>resolution</code> of <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> (a 2D window gives at most 4000 pixels on the longer side); for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        '<a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> の <code>width</code>、<code>height</code>、<code>resolution</code> で画像の大きさを選びます（2D ウィンドウの長辺は最大 4000 ピクセル）。印刷品質が必要なら、<a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> で画像または PDF をパブリッシュします。',
     'Read the Drawing Manager status of a drawing placed on a master layout':
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        '図面のソースが前回の更新以降に変わったかを Archicad に確認させる（Drawing Manager のステータス確認）',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        'ソースビューを変更したら、その図面に対して <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> を呼び出してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> が読む <code>status</code> は Archicad が最後に判定したもので、更新後は Drawing Manager でステータス確認が押されるまで UpToDate のままです。',
+    'Set the bounds, page offset, sort index or multi-page flag of a placed Drawing':
+        '配置された図面の境界、ページオフセット、並べ替えインデックス、または複数ページフラグを設定する',
+    'Archicad computes them from the Drawing\'s source and placement: set the position, angle, ratio and clip polygon with <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>. <a href="../archicad-addon/#SetElementFields">SetElementFields</a> answers an error naming each of them, and the Drawing reads back as it was.':
+        'Archicadはこれらを図面のソースと配置から計算します。位置、角度、比率、切り抜きポリゴンは<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a>で設定してください。<a href="../archicad-addon/#SetElementFields">SetElementFields</a>はそれぞれを名指すエラーを返し、図面は元のままです。',
 
     // Library parts and GDL
     'Library parts and GDL': 'ライブラリパーツとGDL',
@@ -344,4 +494,8 @@
         'Archicad の実行中に、アドオンやスクリプトから新しいアドオン（.apx または .bundle）を読み込む',
     'Add it in Archicad\'s Add-On Manager (Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add). An add-on that is already loaded is replaced only after Archicad quits, as the Tapir Installer does when it updates Tapir.':
         'Archicad の Add-On Manager で追加してください（Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add）。すでに読み込まれているアドオンは、Archicad を終了した後でなければ置き換えられません。Tapir Installer も Tapir を更新するときにそうしています。',
+    'Let a script list the texts and buttons of the dialog Archicad is waiting in':
+        'Archicad が待機しているダイアログのテキストとボタンをスクリプトで一覧にする',
+    'While such a dialog is open, commands are refused with error 4001, whose message names the dialog (<code>there is an open modal dialog: Work Environment</code>): show that to the user. With <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> turned on beforehand, Archicad closes its dialogs with their default button instead of waiting.':
+        'そのようなダイアログが開いている間、コマンドはエラー 4001 で拒否され、そのメッセージにダイアログの名前が含まれます（<code>there is an open modal dialog: Work Environment</code>）。これをユーザーに表示してください。事前に <a href="../archicad-addon/#SetDialogAutoClose">SetDialogAutoClose</a> をオンにしておくと、Archicad は待機せずに既定のボタンでダイアログを閉じます。',
 });

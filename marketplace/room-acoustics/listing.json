@@ -1,0 +1,24 @@
+{
+    "slug": "room-acoustics",
+    "name": "Room Acoustics (RT60, C50, D50)",
+    "summary": "Reverberation time by Sabine, Eyring and a pyroomacoustics simulation, and C50 and D50, per room from the surfaces around each zone.",
+    "category": "zones-areas",
+    "tags": ["acoustics", "reverberation", "rt60", "sabine", "eyring", "pyroomacoustics", "zones", "excel"],
+    "author": { "name": "Parikshit Wadhwa", "github": "parikshit99" },
+    "license": "MIT",
+    "entry": "RoomAcoustics.py",
+    "versions": [
+        {
+            "version": "1.0.1",
+            "archicadVersions": [28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "More surfaces get the right material and area, so many reverberation times change; calculate your rooms again. A door that stands on the floor, or a window at the end of the wall, was taken off the wall twice, and the difference counted as an open side that swallows all sound. Columns counted as open sides too; they are now surfaces with their own material. Where two zones touch with nothing between them, one of the two rooms saw a glass wall there; now both have an open side. Curtain walls counted as fabric curtains, and their glass as open; now they count as the glass and metal of their panels. In the material table, Ceiling - Tile of the Archicad template counted as ceramic tiles, corrugated sheet as carpet and fiberglass as glass, and lino and floorboards were not found. If you saved your own table, press Reset to defaults or add these words. The air absorption had the values for 10 °C and 70 % humidity instead of 20 °C and 50 %. The simulation of a room without a ceiling now lets the sound out there. Round rooms, which were left out without a word, are calculated, and the floor area of rooms with curved walls is right."
+        },
+        {
+            "version": "1.0.0",
+            "archicadVersions": [28, 29, 30],
+            "minTapirVersion": "1.8.0",
+            "changelog": "First version."
+        }
+    ]
+}

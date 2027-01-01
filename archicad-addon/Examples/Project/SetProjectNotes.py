@@ -1,4 +1,4 @@
-"""Sets the client and the project status of the Project Notes with SetProjectNotes, reads them back, then restores them.
+"""Sets the client and the project status of the Project Info (File > Info > Project Info) with SetProjectNotes, reads them back, then restores them.
 
 Only the given fields change.
 """
