@@ -17613,6 +17613,17 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                     continue;
                 }
             }
+            GS::Array<GS::ObjectState> gdlParameters;
+            data.Get ("parameters", gdlParameters);
+            const GS::Optional<GS::UniString> parameterError = ApplyGivenParameters (memo.params, gdlParameters);
+            if (parameterError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, parameterError.Get ()));
+                continue;
+            }
+            if (HasSizeParameter (gdlParameters)) {
+                GetNumericParameter (memo.params, "A", element.window.openingBase.width);
+                GetNumericParameter (memo.params, "B", element.window.openingBase.height);
+            }
 
             err = withMarker
                 ? ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker)
@@ -17680,6 +17691,15 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                     elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, notApplied + " So it was not created."));
                     continue;
                 }
+            }
+
+            const GS::UniString parametersNotKept = GetGivenParametersNotKept (element.header.guid, gdlParameters);
+            if (!parametersNotKept.IsEmpty ()) {
+                const bool deleted = ACAPI_Element_Delete ({ element.header.guid }) == NoError;
+                elements.Push (CreateErrorResponse (APIERR_GENERAL, GS::UniString ("Archicad did not keep every setting of the new ") + noun + ": parameters " + parametersNotKept +
+                    ". The library part's script may set them. " + (deleted ? GS::UniString ("So it was not created.") :
+                    "Archicad refused to delete it again, so it is still in the project with elementId " + APIGuidToString (element.header.guid) + ".")));
+                continue;
             }
 
             // Per-item "id", as in CreateElementsCommandBase::Execute: an id that cannot be
@@ -39982,21 +40002,16 @@ static GS::ObjectState CreateWallEnd (const GS::ObjectState& item)
 
     GS::Array<GS::ObjectState> gdlParameters;
     item.Get ("parameters", gdlParameters);
-    GS::Array<GS::UniString> warnings;
     for (const GS::ObjectState& gdlParameter : gdlParameters) {
         GS::UniString name;
         gdlParameter.Get ("name", name);
         if (CHEqualCStringsInsensitive (name.ToCStr (), "ZZYZX") || CHEqualCStringsInsensitive (name.ToCStr (), "B")) {
             return CreateErrorResponse (APIERR_BADPARS, "'parameters' cannot set B or ZZYZX: the height of a wall end is always that of its wall.");
         }
-        ApplyParameter (memo.params, gdlParameter, warnings);
     }
-    if (!warnings.IsEmpty ()) {
-        GS::UniString message ("Failed to set the GDL parameters: ");
-        for (UIndex ii = 0; ii < warnings.GetSize (); ++ii) {
-            message += (ii > 0 ? "; " : "") + warnings[ii];
-        }
-        return CreateErrorResponse (APIERR_BADPARS, message + ".");
+    const GS::Optional<GS::UniString> parameterError = ApplyGivenParameters (memo.params, gdlParameters);
+    if (parameterError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, parameterError.Get ());
     }
     if (!gdlParameters.IsEmpty ()) {
         GetNumericParameter (memo.params, "A", element.window.openingBase.width);

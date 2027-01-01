@@ -31328,7 +31328,14 @@
             },
             "libraryPartName": {
                 "type": "string",
-                "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
+                "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters, changed by parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "Optional GDL parameters of a Symbol label to set by name, as CreateObjects takes them (read the names with GetGDLParametersOfElements). They are part of the creation, so SetGDLParametersOfElements, which runs the part's parameter script for each value, is not needed after it. An unknown name, an array parameter, a value of the wrong type or a value Archicad does not keep fails the item, and no label is created for it. Refused for a Text label.",
+                "items": {
+                    "$ref": "#/ElementGDLParameterData"
+                }
             },
             "text": {
                 "type": "string",
@@ -44473,7 +44480,7 @@
                 "type": "string"
             },
             "value": {
-                "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
+                "description": "A number or a boolean for a numeric parameter (an angle in radians; On or Off too for a light switch), a string for a String or Title parameter."
             }
         },
         "additionalProperties": false,
@@ -56592,6 +56599,13 @@
             "libraryPartName": {
                 "type": "string",
                 "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part for CreateWindows and a door library part for CreateDoors. Set on the created window or door only, with its A and B from `width` and `height` (or the tool default's width and height); the Window or Door tool defaults are not changed."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "Optional GDL parameters to set by name, as CreateObjects takes them (read the names with GetGDLParametersOfElements). They are part of the creation, so SetGDLParametersOfElements, which runs the part's parameter script for each value, is not needed after it. A and B are the width and the height, and win over `width` and `height`. An unknown name, an array parameter, a value of the wrong type or a value Archicad does not keep fails the item, and nothing is created for it.",
+                "items": {
+                    "$ref": "#/ElementGDLParameterData"
+                }
             },
             "favoriteName": {
                 "type": "string",

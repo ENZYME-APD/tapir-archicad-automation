@@ -1,0 +1,891 @@
+{
+  "title": "CreateWindows, CreateDoors and CreateLabels set the given GDL parameters as part of the creation",
+  "minTapir": "3.2.1",
+  "requiresEmpty": [
+    "Wall",
+    "Window",
+    "Door",
+    "Label"
+  ],
+  "steps": [
+    {
+      "id": "a wall for the openings",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 1100.0,
+              "y": 960.0
+            },
+            "endCoordinate": {
+              "x": 1120.0,
+              "y": 960.0
+            },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "a": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "wall created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "a window of the tool defaults, to find the window subtype",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 2.0,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "windowDefault": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "default window created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the library part of that window",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${windowDefault}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "windowPart": "detailsOfElements[0].details.libPart.name"
+      }
+    },
+    {
+      "id": "its subtype, as parent of the own window part",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "${windowPart}"
+          }
+        ]
+      },
+      "save": {
+        "windowSubtype": "libraryParts[0].parentUnId"
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].typeId",
+          "eq": "Window",
+          "name": "the default part is a window"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "a door of the tool defaults, to find the door subtype",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 12.0,
+            "width": 1.0,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "doorDefault": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "default door created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the library part of that door",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${doorDefault}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "doorPart": "detailsOfElements[0].details.libPart.name"
+      }
+    },
+    {
+      "id": "its subtype, as parent of the own door part",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "${doorPart}"
+          }
+        ]
+      },
+      "save": {
+        "doorSubtype": "libraryParts[0].parentUnId"
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].typeId",
+          "eq": "Door",
+          "name": "the default part is a door"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "own window, door and label parts with parameters of every kind",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Create Parameters Window",
+            "parentId": "${windowSubtype}",
+            "type": "Window",
+            "path": "TapirCheckCreateParameters/Tapir Check Create Parameters Window.gsm",
+            "a": 1.0,
+            "b": 1.2,
+            "script2D": "LINE2 -A / 2, 0, A / 2, 0",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "type": "String",
+                "value": "default",
+                "description": "Tapir Note"
+              },
+              {
+                "name": "tapirDepth",
+                "type": "Length",
+                "value": 0.1,
+                "description": "Tapir Depth"
+              },
+              {
+                "name": "tapirFlag",
+                "type": "Boolean",
+                "value": false,
+                "description": "Tapir Flag"
+              },
+              {
+                "name": "tapirAngle",
+                "type": "Angle",
+                "value": 0.0,
+                "description": "Tapir Angle"
+              },
+              {
+                "name": "tapirCount",
+                "type": "Integer",
+                "value": 1,
+                "description": "Tapir Count"
+              }
+            ],
+            "script3D": "ADDX -A / 2\nBLOCK A, B, 0.05\nDEL 1"
+          },
+          {
+            "name": "Tapir Check Create Parameters Door",
+            "parentId": "${doorSubtype}",
+            "type": "Door",
+            "path": "TapirCheckCreateParameters/Tapir Check Create Parameters Door.gsm",
+            "a": 1.0,
+            "b": 1.2,
+            "script2D": "LINE2 -A / 2, 0, A / 2, 0",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "type": "String",
+                "value": "default",
+                "description": "Tapir Note"
+              },
+              {
+                "name": "tapirDepth",
+                "type": "Length",
+                "value": 0.1,
+                "description": "Tapir Depth"
+              },
+              {
+                "name": "tapirFlag",
+                "type": "Boolean",
+                "value": false,
+                "description": "Tapir Flag"
+              },
+              {
+                "name": "tapirAngle",
+                "type": "Angle",
+                "value": 0.0,
+                "description": "Tapir Angle"
+              },
+              {
+                "name": "tapirCount",
+                "type": "Integer",
+                "value": 1,
+                "description": "Tapir Count"
+              }
+            ],
+            "script3D": "ADDX -A / 2\nBLOCK A, B, 0.05\nDEL 1"
+          },
+          {
+            "name": "Tapir Check Create Parameters Label",
+            "parentId": "BDB8C3EE-4019-46C8-91D0-7A8DE0A5EC6D",
+            "type": "Label",
+            "path": "TapirCheckCreateParameters/Tapir Check Create Parameters Label.gsm",
+            "a": 1.0,
+            "b": 1.2,
+            "script2D": "RECT2 0, 0, A, B",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "type": "String",
+                "value": "default",
+                "description": "Tapir Note"
+              },
+              {
+                "name": "tapirDepth",
+                "type": "Length",
+                "value": 0.1,
+                "description": "Tapir Depth"
+              },
+              {
+                "name": "tapirFlag",
+                "type": "Boolean",
+                "value": false,
+                "description": "Tapir Flag"
+              },
+              {
+                "name": "tapirAngle",
+                "type": "Angle",
+                "value": 0.0,
+                "description": "Tapir Angle"
+              },
+              {
+                "name": "tapirCount",
+                "type": "Integer",
+                "value": 1,
+                "description": "Tapir Count"
+              }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].path",
+          "exists": true,
+          "name": "part 0 created"
+        },
+        {
+          "path": "libraryParts[1].path",
+          "exists": true,
+          "name": "part 1 created"
+        },
+        {
+          "path": "libraryParts[2].path",
+          "exists": true,
+          "name": "part 2 created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "reload the libraries, so the new parts can be placed",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "libraries reloaded"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "a window with parameters, A and B among them, then three that are refused",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 5.0,
+            "width": 1.0,
+            "height": 1.2,
+            "libraryPartName": "Tapir Check Create Parameters Window",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "value": "given at creation"
+              },
+              {
+                "name": "tapirDepth",
+                "value": 0.35
+              },
+              {
+                "name": "tapirFlag",
+                "value": true
+              },
+              {
+                "name": "tapirAngle",
+                "value": 0.5
+              },
+              {
+                "name": "tapirCount",
+                "value": 7
+              },
+              {
+                "name": "A",
+                "value": 1.4
+              },
+              {
+                "name": "B",
+                "value": 1.6
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 7.5,
+            "width": 1.0,
+            "height": 1.2,
+            "libraryPartName": "Tapir Check Create Parameters Window",
+            "parameters": [
+              {
+                "name": "tapirNoSuchParameter",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 7.5,
+            "width": 1.0,
+            "height": 1.2,
+            "libraryPartName": "Tapir Check Create Parameters Window",
+            "parameters": [
+              {
+                "name": "tapirDepth",
+                "value": "not a number"
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "window": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "window created with parameters"
+        },
+        {
+          "path": "elements[1].error.message",
+          "contains": "tapirNoSuchParameter",
+          "name": "an unknown parameter is refused by name"
+        },
+        {
+          "path": "elements[1].elementId",
+          "exists": false,
+          "name": "and nothing is created"
+        },
+        {
+          "path": "elements[2].error.message",
+          "contains": "tapirDepth",
+          "name": "a value of the wrong type is refused"
+        },
+        {
+          "path": "elements[2].elementId",
+          "exists": false,
+          "name": "and nothing is created for it"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the GDL parameters of the new window",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${window}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "tapirNote",
+          "tapirDepth",
+          "tapirFlag",
+          "tapirAngle",
+          "tapirCount"
+        ],
+        "includePossibleValues": false
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[*].name",
+          "eq": [
+            "tapirNote",
+            "tapirDepth",
+            "tapirFlag",
+            "tapirAngle",
+            "tapirCount"
+          ],
+          "name": "the five parameters asked for"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": "given at creation",
+          "name": "window: tapirNote is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[1].value",
+          "approx": 0.35,
+          "tol": 1e-06,
+          "name": "window: tapirDepth is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[2].value",
+          "eq": true,
+          "name": "window: tapirFlag is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[3].value",
+          "approx": 0.5,
+          "tol": 1e-06,
+          "name": "window: tapirAngle is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[4].value",
+          "eq": 7,
+          "name": "window: tapirCount is the value given at creation"
+        }
+      ]
+    },
+    {
+      "id": "the size of the new window",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${window}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.width",
+          "approx": 1.4,
+          "tol": 1e-06,
+          "name": "window: A is its width"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 1.6,
+          "tol": 1e-06,
+          "name": "window: B is its height"
+        }
+      ]
+    },
+    {
+      "id": "a door with parameters, A and B among them, then three that are refused",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 15.0,
+            "width": 1.0,
+            "height": 1.2,
+            "libraryPartName": "Tapir Check Create Parameters Door",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "value": "given at creation"
+              },
+              {
+                "name": "tapirDepth",
+                "value": 0.35
+              },
+              {
+                "name": "tapirFlag",
+                "value": true
+              },
+              {
+                "name": "tapirAngle",
+                "value": 0.5
+              },
+              {
+                "name": "tapirCount",
+                "value": 7
+              },
+              {
+                "name": "A",
+                "value": 1.4
+              },
+              {
+                "name": "B",
+                "value": 1.6
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 17.5,
+            "width": 1.0,
+            "height": 1.2,
+            "libraryPartName": "Tapir Check Create Parameters Door",
+            "parameters": [
+              {
+                "name": "tapirNoSuchParameter",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "ownerWallId": {
+              "guid": "${a}"
+            },
+            "centerOffset": 17.5,
+            "width": 1.0,
+            "height": 1.2,
+            "libraryPartName": "Tapir Check Create Parameters Door",
+            "parameters": [
+              {
+                "name": "tapirDepth",
+                "value": "not a number"
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "door": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "door created with parameters"
+        },
+        {
+          "path": "elements[1].error.message",
+          "contains": "tapirNoSuchParameter",
+          "name": "an unknown parameter is refused by name"
+        },
+        {
+          "path": "elements[1].elementId",
+          "exists": false,
+          "name": "and nothing is created"
+        },
+        {
+          "path": "elements[2].error.message",
+          "contains": "tapirDepth",
+          "name": "a value of the wrong type is refused"
+        },
+        {
+          "path": "elements[2].elementId",
+          "exists": false,
+          "name": "and nothing is created for it"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the GDL parameters of the new door",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${door}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "tapirNote",
+          "tapirDepth",
+          "tapirFlag",
+          "tapirAngle",
+          "tapirCount"
+        ],
+        "includePossibleValues": false
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[*].name",
+          "eq": [
+            "tapirNote",
+            "tapirDepth",
+            "tapirFlag",
+            "tapirAngle",
+            "tapirCount"
+          ],
+          "name": "the five parameters asked for"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": "given at creation",
+          "name": "door: tapirNote is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[1].value",
+          "approx": 0.35,
+          "tol": 1e-06,
+          "name": "door: tapirDepth is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[2].value",
+          "eq": true,
+          "name": "door: tapirFlag is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[3].value",
+          "approx": 0.5,
+          "tol": 1e-06,
+          "name": "door: tapirAngle is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[4].value",
+          "eq": 7,
+          "name": "door: tapirCount is the value given at creation"
+        }
+      ]
+    },
+    {
+      "id": "the size of the new door",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${door}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.width",
+          "approx": 1.4,
+          "tol": 1e-06,
+          "name": "door: A is its width"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 1.6,
+          "tol": 1e-06,
+          "name": "door: B is its height"
+        }
+      ]
+    },
+    {
+      "id": "a Symbol label with parameters, and a Text label, which has none",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "libraryPartName": "Tapir Check Create Parameters Label",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "value": "given at creation"
+              },
+              {
+                "name": "tapirDepth",
+                "value": 0.35
+              },
+              {
+                "name": "tapirFlag",
+                "value": true
+              },
+              {
+                "name": "tapirAngle",
+                "value": 0.5
+              },
+              {
+                "name": "tapirCount",
+                "value": 7
+              }
+            ],
+            "begCoordinate": {
+              "x": 1130.0,
+              "y": 960.0
+            },
+            "midCoordinate": {
+              "x": 1131.0,
+              "y": 961.0
+            },
+            "endCoordinate": {
+              "x": 1132.0,
+              "y": 961.0
+            }
+          },
+          {
+            "labelClass": "Text",
+            "text": "Tapir",
+            "parameters": [
+              {
+                "name": "tapirNote",
+                "value": "given at creation"
+              }
+            ],
+            "begCoordinate": {
+              "x": 1130.0,
+              "y": 960.0
+            },
+            "midCoordinate": {
+              "x": 1131.0,
+              "y": 961.0
+            },
+            "endCoordinate": {
+              "x": 1132.0,
+              "y": 961.0
+            }
+          }
+        ]
+      },
+      "save": {
+        "label": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "label created with parameters"
+        },
+        {
+          "path": "elements[1].error.message",
+          "contains": "Symbol label",
+          "name": "parameters of a Text label are refused"
+        },
+        {
+          "path": "elements[1].elementId",
+          "exists": false,
+          "name": "and no label is created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the GDL parameters of the new label",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${label}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "tapirNote",
+          "tapirDepth",
+          "tapirFlag",
+          "tapirAngle",
+          "tapirCount"
+        ],
+        "includePossibleValues": false
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements[0].parameters[*].name",
+          "eq": [
+            "tapirNote",
+            "tapirDepth",
+            "tapirFlag",
+            "tapirAngle",
+            "tapirCount"
+          ],
+          "name": "the five parameters asked for"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "eq": "given at creation",
+          "name": "label: tapirNote is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[1].value",
+          "approx": 0.35,
+          "tol": 1e-06,
+          "name": "label: tapirDepth is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[2].value",
+          "eq": true,
+          "name": "label: tapirFlag is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[3].value",
+          "approx": 0.5,
+          "tol": 1e-06,
+          "name": "label: tapirAngle is the value given at creation"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[4].value",
+          "eq": 7,
+          "name": "label: tapirCount is the value given at creation"
+        }
+      ]
+    }
+  ]
+}
