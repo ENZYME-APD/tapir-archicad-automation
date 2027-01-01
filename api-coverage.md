@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 70 | 70 |  |  |  |  | 7 | 62 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1446 | 1445 |  |  |  | 1 | 10 | 371 |
 
-Archicad 25–30 DevKits; updated 2026-12-31 20:11 UTC.
+Archicad 25–30 DevKits; updated 2027-01-01 07:37 UTC.
 
 | | Status |
 |---|---|
@@ -127,7 +127,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_CalcSideOffsetToCoreOffset` – Converts the reveal depth offset from wall side to core skin for wall openings. <sub>(was `APIAny_CalcSideOffsetToCoreOffsetID`)</sub>
 - ✅ `ACAPI_Element_CatchChangeDefaults` – Register or unregister your add-on to be notified if the default settings of a given element type is modified. <sub>(was `ACAPI_Notify_CatchChangeDefaults`)</sub>
 - ✅ `ACAPI_Element_CatchNewElement` – Register or unregister your add-on to be notified if the given type of element is created. <sub>(was `ACAPI_Notify_CatchNewElement`)</sub>
-- ✅ `ACAPI_Element_Change` — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
+- ✅ `ACAPI_Element_Change` — [#4677](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4677 "ModifyRailings: answer Archicad 26's refusal of a railing node write instead of a failed put-back"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#4250](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4250 "Template Alignment 1.2.0 (after #4219): windows/doors still fail with APIERR_NOTINIT, Archicad crashes in the fill reindex"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
 - ✅ `ACAPI_Element_ChangeContent` – Change the content of a text or a textual label element. <sub>(was `APIAny_ChangeContentID`)</sub>
 - ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element. — [#4642](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4642 "CreateRailings with templateElementId and RecreateRailings lose the railing's pattern: stock glass, wired and timber railings change or fail")
 - ✅ `ACAPI_Element_ChangeDefaultsExt` – Changes the default parameters of the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair default element and its marker(s). This function also allows you to change the default settings of the Curtain Wall and its subelem.
@@ -173,7 +173,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetExtent3D` – Returns the model extent of the current database. <sub>(was `APIDb_GetExtent3DID`)</sub>
 - ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
-- ✅ `ACAPI_Element_GetMemo` — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
+- ✅ `ACAPI_Element_GetMemo` — [#4677](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4677 "ModifyRailings: answer Archicad 26's refusal of a railing node write instead of a failed put-back"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
 - ✅ `ACAPI_Element_GetMoreQuantities` – Returns information on the quantities parameters of multiple elements of the same type.
 - ✅ `ACAPI_Element_GetOpeningTransformation` – Returns the position and the normal vector of the given opening. <sub>(was `APIAny_GetOpeningTransformationID`)</sub>
@@ -513,7 +513,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_DisposeAttrDefsHdlsExt` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeBeamRelationHdls` – Frees the memory occupied by all allocated beam relation handles.
 - ✅ `ACAPI_DisposeBeamSegmentRelationHdls` – Frees the memory occupied by all the allocated beam segment relation handles.
-- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
+- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#4677](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4677 "ModifyRailings: answer Archicad 26's refusal of a railing node write instead of a failed put-back"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon")
 - ✅ `ACAPI_DisposeParagraphsHdl` – Frees the memory occupied by a handle to an array of @ref API_ParagraphType.
 - ✅ `ACAPI_DisposeRoomRelationHdls` – Frees the memory occupied by all allocated room relation handles.
 - ✅ `ACAPI_DisposeWallRelationHdls` – Frees the memory occupied by all allocated wall relation handles.
@@ -522,7 +522,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI_GetExtensionInstance` – Returns the HINSTANCE of the add-on's DLL. *(add-on infrastructure: it serves the add-on's own code (its file location, resources, token, undo scope, staying loaded), not the project, so it has no result a script could ask for; Tapir calls the ones it needs inside its own commands)*
 - ✅ `ACAPI_GetMainWindow` – Returns the application's main window where the add-on works.
 - ✅ `ACAPI_GetOwnLocation` – Returns the location of the add-on in the file system.
-- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4559](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4559 "Office policy: set the scripts and menu names of shortcut slots"), [#4493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4493 "Tapir's menu commands in the add-on's language (#4400, after #4492)"), [#4485](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4485 "Add a Beta update channel to the settings and the installer")
+- ✅ `ACAPI_GetOwnResModule` – Returns the add-on's resource module identifier for loading resources. — [#4559](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4559 "Office policy: set the scripts and menu names of shortcut slots"), [#4493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4493 "Tapir's menu commands in the add-on's language (#4400, after #4492)")
 - ✅ `ACAPI_GetPreferences` – Returns the stored preferences of the add-on.
 - ✅ `ACAPI_GetReleaseNumber` — [#4493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4493 "Tapir's menu commands in the add-on's language (#4400, after #4492)")
 - ✅ `ACAPI_GetToken` <sub>AC26–30</sub> – Returns the token associated with the AddOn.
@@ -1150,7 +1150,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_MenuItem_InstallMenuHandler` <sub>AC27–30</sub> – Installs a callback procedure for handling the add-on's menu commands.
 - ✅ `ACAPI_MenuItem_RegisterMenu` <sub>AC27–30</sub> – Registers the menu items of the add-on.
 - ✅ `ACAPI_MenuItem_SetMenuItemFlags` – Sets the flag values of the specified menu item. <sub>(was `APIIo_SetMenuItemFlagsID`)</sub> — [#4557](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4557 "Office policy: turn off Edit, Make my own copy, New script, Add scripts and Share one by one")
-- ✅ `ACAPI_MenuItem_SetMenuItemText` – Sets the text of the specified menu item. <sub>(was `APIIo_SetMenuItemTextID`)</sub> — [#4493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4493 "Tapir's menu commands in the add-on's language (#4400, after #4492)"), [#4485](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4485 "Add a Beta update channel to the settings and the installer")
+- ✅ `ACAPI_MenuItem_SetMenuItemText` – Sets the text of the specified menu item. <sub>(was `APIIo_SetMenuItemTextID`)</sub> — [#4493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4493 "Tapir's menu commands in the add-on's language (#4400, after #4492)")
 
 ## Category
 

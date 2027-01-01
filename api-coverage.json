@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-31 20:11 UTC",
+ "generatedAt": "2027-01-01 07:37 UTC",
  "versions": [
   25,
   26,
@@ -5750,6 +5750,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 4677,
+     "title": "ModifyRailings: answer Archicad 26's refusal of a railing node write instead of a failed put-back"
+    },
+    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     }
@@ -6690,6 +6694,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4677,
+     "title": "ModifyRailings: answer Archicad 26's refusal of a railing node write instead of a failed put-back"
+    },
     {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
@@ -7781,6 +7789,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 4677,
+     "title": "ModifyRailings: answer Archicad 26's refusal of a railing node write instead of a failed put-back"
+    },
     {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
@@ -9676,10 +9688,6 @@
     {
      "number": 4493,
      "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
-    },
-    {
-     "number": 4485,
-     "title": "Add a Beta update channel to the settings and the installer"
     }
    ],
    "issues": []
@@ -13189,10 +13197,6 @@
     {
      "number": 4493,
      "title": "Tapir's menu commands in the add-on's language (#4400, after #4492)"
-    },
-    {
-     "number": 4485,
-     "title": "Add a Beta update channel to the settings and the installer"
     }
    ],
    "issues": []
