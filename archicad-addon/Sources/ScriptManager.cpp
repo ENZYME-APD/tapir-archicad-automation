@@ -251,6 +251,9 @@ enum LocalMenuCommand : ULong {
     OpenScriptsFolderCommand,
     ShareScriptCommand,    // Share a script..., in the Add scripts menu
     ResetColumnsCommand,   // the list's right-click menu on either tab (#4399)
+    UpdateSelectedCommand,   // the menu of several selected scripts (#4431)
+    FavouriteCommand,
+    UnfavouriteCommand,
     ToggleColumnFirstCommand   // + the column's index shows or hides it
 };
 
@@ -4792,16 +4795,16 @@ bool ScriptManager::Uninstall (const Script& script)
         return false;
     }
 
-    undo = UndoAction ();
-    undo.name = script.name;
-    undo.movedTo = movedTo;
-    undo.movedFrom = scriptFolder;
-    undo.hasInstalled = true;
-    undo.installed = installed;
+    UndoAction action;
+    action.name = script.name;
+    action.movedTo = movedTo;
+    action.movedFrom = scriptFolder;
+    action.hasInstalled = true;
+    action.installed = installed;
     const IO::Location slotTarget = installed.builtIn ? MarketplaceInstalls::GetBuiltInScript (installed.entry) : IO::Location ();
-    undo.slots = ReplaceShortcutSlots (scriptFolder, true, slotTarget);
+    action.slots = ReplaceShortcutSlots (scriptFolder, true, slotTarget);
     ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVED_REPORT), false, script.name.ToPrintf (), LocationText (movedTo).ToPrintf ());
-    ShowUndo (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UNINSTALLED), script.name.ToPrintf ()));
+    AddUndo (action, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UNINSTALLED), script.name.ToPrintf ()));
     return true;
 }
 
@@ -5497,16 +5500,7 @@ void ScriptManager::RefreshLocalDetails ()
     copyButton.SetStatus (IsOwnFile (*script) ? CanEditInPlace (*script) : CanMakeOwnCopy ());
     // Uninstall (Use Tapir's version for a kept built-in script), Delete or Remove from list. A script of a folder or
     // repository leaves with its source (the right-click menus), a built-in script cannot be removed.
-    Int32 removeText = 0;
-    if (isKeptBuiltIn) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION;
-    } else if (script->kind == LocalScriptKind::Marketplace) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_UNINSTALL;
-    } else if (script->kind == LocalScriptKind::Custom) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_DELETE;
-    } else if (script->kind == LocalScriptKind::Added) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_REMOVE_FROM_LIST;
-    }
+    const Int32 removeText = GetRemoveText (*script);
     removeButton.SetVisibility (removeText != 0);
     if (removeText != 0) {
         removeButton.SetText (ManagerText (removeText));
@@ -5518,6 +5512,31 @@ void ScriptManager::RefreshLocalDetails ()
     removeTipText = removeText != 0 ? ManagerText (removeText) : GS::EmptyUniString;
     folderTipText = folderButton.GetText ();
     removeAsIcon = removeText != 0 && removeText != ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION;
+    // Several selected (#4431): Update updates every selected script that has an update, the bin removes every one
+    // that can be removed, each saying how many; Update is greyed out when none has one, the bin hidden when none can
+    // be removed. The Version pop-up and Keep this version, of the script shown only, are left out.
+    batchUpdateShown = false;
+    if (HasSeveralLocalSelected ()) {
+        int updateCount = 0;
+        int removeCount = 0;
+        bool anyMarketplace = false;
+        for (const LocalScript& selected : GetSelectedLocalScripts ()) {
+            updateCount += GetLocalUpdate (selected) != nullptr ? 1 : 0;
+            removeCount += GetRemoveText (selected) != 0 ? 1 : 0;
+            anyMarketplace = anyMarketplace || GetMarketplaceScript (selected) != nullptr;
+        }
+        batchUpdateShown = anyMarketplace;
+        updateButton.SetVisibility (anyMarketplace);
+        updateButton.SetText (updateCount > 0 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_UPDATE), updateCount) :
+            ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATUS_UPDATE_SHORT));
+        updateButton.SetStatus (updateCount > 0);
+        versionLabel.SetVisibility (false);
+        versionPopUp.SetVisibility (false);
+        keepCheckBox.SetVisibility (false);
+        removeButton.SetVisibility (removeCount > 0);
+        removeTipText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVE), removeCount);
+        removeAsIcon = removeCount > 0;
+    }
     if (removeAsIcon) {
         removeButton.SetText (GS::EmptyUniString);
         removeButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_TRASH_ICON));
@@ -5767,7 +5786,11 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
             MakeOwnCopy (script);
         }
     } else if (ev.GetSource () == &removeButton) {
-        RemoveLocalScript (script);
+        if (HasSeveralLocalSelected ()) {
+            RemoveSelectedLocal ();   // every selected script that can be removed (#4431)
+        } else {
+            RemoveLocalScript (script);
+        }
         return true;
     } else if (ev.GetSource () == &folderButton) {
         if (script.webUrl.IsEmpty ()) {
@@ -5908,12 +5931,20 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
     if (ev.GetSource () != &scriptList) {
         return;
     }
-    // The script under the mouse becomes the selected one, so the details show what the menu acts on.
     const short row = ev.GetItem ();
     const LocalScript* script = GetLocalScriptOfRow (row);
     if (script == nullptr) {
         return;
     }
+    // A right-click on one of several selected scripts keeps the selection: the menu acts on all of them (#4431).
+    if (scriptList.GetSelectedItems ().Contains (row) && HasSeveralLocalSelected ()) {
+        ShowSeveralContextMenu ();
+        if (processed != nullptr) {
+            *processed = true;
+        }
+        return;
+    }
+    // Else the script under the mouse becomes the selected one, so the details show what the menu acts on.
     selectedLocalLocation = script->fileLocation;
     selectedLocalLocations.Clear ();
     scriptList.DeselectItem (DG::ListBox::AllItems);
@@ -5969,17 +6000,7 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         items.emplace_back (ReportCommand, LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_REPORT_PROBLEM));
     }
     const Script* marketplaceScript = GetMarketplaceScript (script);
-    const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
-    Int32 removeText = 0;
-    if (installed != nullptr && installed->builtIn) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION;
-    } else if (script.kind == LocalScriptKind::Marketplace) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_UNINSTALL;
-    } else if (script.kind == LocalScriptKind::Custom) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_DELETE;
-    } else if (script.kind == LocalScriptKind::Added) {
-        removeText = ID_SCRIPT_MANAGER_STRINGS_REMOVE_FROM_LIST;
-    }
+    const Int32 removeText = GetRemoveText (script);
     if (removeText != 0) {
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveCommand, ManagerText (removeText));
@@ -5999,8 +6020,8 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
         case CopyCommand:           if (CanMakeOwnCopy ()) { MakeOwnCopy (script); } return;
         case ShowInFolderCommand:   localActions.showInFolder (script.fileLocation); break;
         case OpenOnGitHubCommand:   localActions.openWebpage (script.webUrl); break;
-        case ShowInPaletteCommand:  ShowInPalette (script, true); return;
-        case HideInPaletteCommand:  ShowInPalette (script, false); return;
+        case ShowInPaletteCommand:  ShowInPalette ({ script }, true); return;
+        case HideInPaletteCommand:  ShowInPalette ({ script }, false); return;
         case ReportCommand:         ReportProblem (&script, marketplaceScript); break;
         case RemoveCommand:         RemoveLocalScript (script); return;
         case RemoveSourceCommand:   RemoveSource (script); return;
@@ -6059,51 +6080,86 @@ void ScriptManager::ShowUndo (const GS::UniString& text)
     RefreshTabTexts ();
 }
 
-// Puts back what was uninstalled or deleted last: its files, its entry in installed.json and its shortcut slots.
+// A script was uninstalled or deleted: Undo puts it back. Alone, it replaces what Undo held, and the text says what
+// happened; in an action on several scripts it is added to them, and the action offers Undo once at the end (#4431).
+void ScriptManager::AddUndo (const UndoAction& action, const GS::UniString& text)
+{
+    if (!isBatchRemoving) {
+        undo.clear ();
+    }
+    undo.push_back (action);
+    if (!isBatchRemoving) {
+        ShowUndo (text);
+    }
+}
+
+// Puts back what was uninstalled or deleted last, after an action on several scripts all of it: the files, their
+// entries in installed.json and their shortcut slots.
 void ScriptManager::Undo ()
 {
     if (!hasUndo) {
         return;
     }
-    const UndoAction action = undo;
+    const std::vector<UndoAction> actions = undo;
     hasUndo = false;
-    undo = UndoAction ();
+    undo.clear ();
     RefreshTabTexts ();
 
-    bool exists = false;
-    if (IO::fileSystem.Contains (action.movedFrom, &exists) != NoError || exists ||
-        IO::fileSystem.Move (action.movedTo, action.movedFrom) != NoError)
-    {
-        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED), LocationText (action.movedTo).ToPrintf (), LocationText (action.movedFrom).ToPrintf ()));
-        return;
-    }
-    if (action.hasInstalled) {
-        installs = MarketplaceInstalls::Load ();
-        if (installs.Find (action.installed.slug) == nullptr) {
-            installs.scripts.push_back (action.installed);
+    bool anyInstalled = false;
+    bool anyFile = false;
+    installs = MarketplaceInstalls::Load ();
+    // The last removed first, so each slot gets back the script it had before the action
+    for (auto it = actions.rbegin (); it != actions.rend (); ++it) {
+        const UndoAction& action = *it;
+        bool exists = false;
+        if (IO::fileSystem.Contains (action.movedFrom, &exists) != NoError || exists ||
+            IO::fileSystem.Move (action.movedTo, action.movedFrom) != NoError)
+        {
+            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED), LocationText (action.movedTo).ToPrintf (), LocationText (action.movedFrom).ToPrintf ()));
+            continue;
         }
-        if (!MarketplaceInstalls::Save (installs)) {
-            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), action.name.ToPrintf ()));
+        if (action.hasInstalled) {
+            anyInstalled = true;
+            if (installs.Find (action.installed.slug) == nullptr) {
+                installs.scripts.push_back (action.installed);
+            }
+            if (!MarketplaceInstalls::Save (installs)) {
+                ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), action.name.ToPrintf ()));
+            }
+        } else {
+            anyFile = true;
+        }
+        if (TapirPalette::HasInstance ()) {
+            for (const auto& slot : action.slots) {
+                TapirPalette::Instance ().SetShortcutSlot (slot.first, slot.second);
+            }
         }
     }
-    if (TapirPalette::HasInstance ()) {
-        for (const auto& slot : action.slots) {
-            TapirPalette::Instance ().SetShortcutSlot (slot.first, slot.second);
-        }
-    }
-    if (action.hasInstalled) {
+    if (anyInstalled) {
         LoadInstalls ();
         NotifyPalette ();   // refills Installed
         RefreshAll ();
-    } else {
-        localActions.reload (false);
+    }
+    if (anyFile || !anyInstalled) {
+        localActions.reload (false);   // the files put back are listed again
     }
 }
 
-void ScriptManager::ShowInPalette (const LocalScript& script, bool show)
+// Shows or hides the scripts in the Tapir palette's dropdown; one already shown or hidden is left as it is.
+void ScriptManager::ShowInPalette (const std::vector<LocalScript>& targets, bool show)
 {
-    localActions.setHidden (script, !show);   // refills the palette's list, and with it this one
-    if (script.kind == LocalScriptKind::Marketplace) {
+    if (localActions.setHidden == nullptr) {
+        return;
+    }
+    bool hasMarketplace = false;
+    for (const LocalScript& target : targets) {
+        if (target.isHidden != show) {
+            continue;   // already in the new state
+        }
+        localActions.setHidden (target, !show);   // refills the palette's list, and with it this one
+        hasMarketplace = hasMarketplace || target.kind == LocalScriptKind::Marketplace;
+    }
+    if (hasMarketplace) {
         LoadInstalls ();
     }
     LoadLocalScripts ();
@@ -6159,7 +6215,7 @@ void ScriptManager::RemoveLocalScript (const LocalScript& script)
 }
 
 // Moves the user's own file to removed-scripts, where Undo takes it back from until Archicad quits.
-bool ScriptManager::DeleteOwnFile (const LocalScript& script)
+bool ScriptManager::DeleteOwnFile (const LocalScript& script, bool reload)
 {
     const IO::Location removedFolder = MarketplaceInstalls::GetRemovedScriptsFolder ();
     const IO::Location movedTo = UniqueLocation (removedFolder, StemOf (script.fileName), ".py");
@@ -6167,14 +6223,16 @@ bool ScriptManager::DeleteOwnFile (const LocalScript& script)
         ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED), LocationText (script.fileLocation).ToPrintf (), LocationText (removedFolder).ToPrintf ()));
         return false;
     }
-    undo = UndoAction ();
-    undo.name = script.name;
-    undo.movedTo = movedTo;
-    undo.movedFrom = script.fileLocation;
-    undo.slots = ReplaceShortcutSlots (script.fileLocation, false, IO::Location ());
+    UndoAction action;
+    action.name = script.name;
+    action.movedTo = movedTo;
+    action.movedFrom = script.fileLocation;
+    action.slots = ReplaceShortcutSlots (script.fileLocation, false, IO::Location ());
     ACAPI_WriteReport (ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVED_REPORT), false, script.name.ToPrintf (), LocationText (movedTo).ToPrintf ());
-    ShowUndo (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DELETED), script.name.ToPrintf ()));
-    localActions.reload (false);   // refills the palette's list, and with it this one
+    AddUndo (action, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_DELETED), script.name.ToPrintf ()));
+    if (reload) {
+        localActions.reload (false);   // refills the palette's list, and with it this one
+    }
     return true;
 }
 
@@ -7342,6 +7400,8 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
             NotifyPalette ();
         }
         RefreshAll ();
+    } else if (ev.GetSource () == &updateButton && batchUpdateShown && HasSeveralLocalSelected ()) {
+        UpdateSelectedLocal ();   // every selected script that has an update (#4431)
     } else if (ev.GetSource () == &installButton || ev.GetSource () == &updateButton) {
         const Script* selected = GetDetailsScript ();
         if (selected == nullptr) {
@@ -7472,16 +7532,25 @@ void ScriptManager::RememberLocalSelection ()
 void ScriptManager::ClickEye (short row)
 {
     const LocalScript* script = GetLocalScriptOfRow (row);
-    if (script == nullptr || localActions.setHidden == nullptr) {
+    if (script == nullptr) {
         return;
+    }
+    const bool show = script->isHidden;
+    ShowInPalette (GetClickedScripts (row), show);
+}
+
+std::vector<LocalScript> ScriptManager::GetClickedScripts (short row)
+{
+    std::vector<LocalScript> targets;   // copies: each change refills the palette's list, and with it this one
+    const LocalScript* script = GetLocalScriptOfRow (row);
+    if (script == nullptr) {
+        return targets;
     }
     // The selection before the click, when it was recorded for this row; else the click left the selection as it was.
     const GS::Array<short> selection = clickedRow == row ? selectionBeforeClick : scriptList.GetSelectedItems ();
     selectionBeforeClick.Clear ();
     clickedRow = 0;
 
-    const bool show = script->isHidden;
-    std::vector<LocalScript> targets;   // copies: each change refills the palette's list, and with it this one
     GS::Array<IO::Location> locations;
     if (selection.GetSize () > 1 && selection.Contains (row)) {
         for (short item : selection) {
@@ -7497,20 +7566,246 @@ void ScriptManager::ClickEye (short row)
     }
     selectedLocalLocation = script->fileLocation;
     selectedLocalLocations = locations;   // the scripts stay selected
+    return targets;
+}
 
-    bool hasMarketplace = false;
-    for (const LocalScript& target : targets) {
-        if (target.isHidden != show) {
-            continue;   // already in the new state
-        }
-        localActions.setHidden (target, !show);
-        hasMarketplace = hasMarketplace || target.kind == LocalScriptKind::Marketplace;
+// ---- Installed: several selected scripts (#4431) ----
+
+std::vector<LocalScript> ScriptManager::GetSelectedLocalScripts () const
+{
+    std::vector<LocalScript> selected;
+    if (GetCurrentTab () != Tab::Mine || isOnPaletteTab) {
+        return selected;
     }
-    if (hasMarketplace) {
+    for (short item : scriptList.GetSelectedItems ()) {
+        const LocalScript* script = GetLocalScriptOfRow (item);
+        if (script != nullptr) {
+            selected.push_back (*script);
+        }
+    }
+    return selected;
+}
+
+bool ScriptManager::HasSeveralLocalSelected () const
+{
+    if (GetCurrentTab () != Tab::Mine || isOnPaletteTab || scriptList.GetSelectedItems ().GetSize () < 2) {
+        return false;
+    }
+    return GetSelectedLocalScripts ().size () > 1;
+}
+
+Int32 ScriptManager::GetRemoveText (const LocalScript& script) const
+{
+    const Script* marketplaceScript = GetMarketplaceScript (script);
+    const MarketplaceInstalls::InstalledScript* installed = marketplaceScript != nullptr ? GetInstalled (*marketplaceScript) : nullptr;
+    if (installed != nullptr && installed->builtIn) {
+        return ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION;
+    } else if (script.kind == LocalScriptKind::Marketplace) {
+        return ID_SCRIPT_MANAGER_STRINGS_UNINSTALL;
+    } else if (script.kind == LocalScriptKind::Custom) {
+        return ID_SCRIPT_MANAGER_STRINGS_DELETE;
+    } else if (script.kind == LocalScriptKind::Added) {
+        return ID_SCRIPT_MANAGER_STRINGS_REMOVE_FROM_LIST;
+    }
+    return 0;
+}
+
+const ScriptManager::ScriptVersion* ScriptManager::GetLocalUpdate (const LocalScript& script) const
+{
+    const Script* marketplaceScript = GetMarketplaceScript (script);
+    return marketplaceScript != nullptr ? GetUpdate (*marketplaceScript) : nullptr;
+}
+
+void ScriptManager::SelectLocalScriptsAgain (const std::vector<LocalScript>& before)
+{
+    selectedLocalLocation = IO::Location ();
+    selectedLocalLocations.Clear ();
+    for (const LocalScript& old : before) {
+        for (const LocalScript& now : localScripts) {
+            const bool same = now.fileLocation == old.fileLocation || (!old.marketplaceSlug.IsEmpty () &&
+                now.kind == LocalScriptKind::Marketplace && now.marketplaceSlug == old.marketplaceSlug);
+            if (same) {
+                if (selectedLocalLocation.IsEmpty ()) {
+                    selectedLocalLocation = now.fileLocation;
+                }
+                selectedLocalLocations.Push (now.fileLocation);
+                break;
+            }
+        }
+    }
+}
+
+// Each update installs the newest version that fits, as Update all does, in a new folder: the scripts are selected
+// again by their slugs.
+void ScriptManager::UpdateSelectedLocal ()
+{
+    const std::vector<LocalScript> selected = GetSelectedLocalScripts ();
+    std::vector<std::pair<Script, ScriptVersion>> updates;   // copies: each update re-reads installed.json
+    for (const LocalScript& local : selected) {
+        const Script* script = GetMarketplaceScript (local);
+        const ScriptVersion* update = script != nullptr ? GetUpdate (*script) : nullptr;
+        if (update != nullptr) {
+            updates.emplace_back (*script, *update);
+        }
+    }
+    bool changed = false;
+    for (const auto& update : updates) {
+        if (Install (update.first, update.second)) {
+            changed = true;
+            LoadInstalls ();
+        }
+    }
+    if (changed) {
+        NotifyPalette ();   // refills Installed
+    }
+    SelectLocalScriptsAgain (selected);
+    RefreshAll ();
+}
+
+// Uninstall, Delete and Remove from list in one, asked once with the list of what happens to each script. The scripts
+// uninstalled and deleted go to removed-scripts, and one Undo puts them all back; an added script only leaves the
+// list, as Remove from list does for one.
+void ScriptManager::RemoveSelectedLocal ()
+{
+    std::vector<std::pair<LocalScript, Int32>> toRemove;
+    for (const LocalScript& script : GetSelectedLocalScripts ()) {
+        const Int32 removeText = GetRemoveText (script);
+        if (removeText != 0) {
+            toRemove.emplace_back (script, removeText);
+        }
+    }
+    if (toRemove.empty ()) {
+        return;
+    }
+    GS::UniString details;
+    for (const auto& entry : toRemove) {
+        details += GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVE_LINE), entry.first.name.ToPrintf (),
+            ManagerText (entry.second).ToPrintf ()) + "\n";
+    }
+    details += "\n" + ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVE_DETAILS);
+    if (DGAlert (DG_WARNING, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALERT_TITLE),
+            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVE_QUESTION), static_cast<int> (toRemove.size ())),
+            details, ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE), ManagerText (ID_SCRIPT_MANAGER_STRINGS_CANCEL)) != DG_OK) {
+        return;
+    }
+
+    const std::vector<UndoAction> undoBefore = undo;   // kept when nothing could be put in removed-scripts
+    undo.clear ();
+    isBatchRemoving = true;
+    bool anyUninstalled = false;
+    bool anyDeleted = false;
+    Int32 lastText = 0;
+    std::vector<IO::Location> added;
+    for (const auto& entry : toRemove) {
+        const LocalScript& script = entry.first;
+        if (script.kind == LocalScriptKind::Marketplace) {
+            const Script* marketplaceScript = GetMarketplaceScript (script);
+            if (marketplaceScript == nullptr) {
+                continue;
+            }
+            const Script copy = *marketplaceScript;
+            if (Uninstall (copy)) {
+                anyUninstalled = true;
+                lastText = ID_SCRIPT_MANAGER_STRINGS_UNINSTALLED;
+                LoadInstalls ();
+            }
+        } else if (script.kind == LocalScriptKind::Custom) {
+            if (DeleteOwnFile (script, false)) {
+                anyDeleted = true;
+                lastText = ID_SCRIPT_MANAGER_STRINGS_DELETED;
+            }
+        } else if (script.kind == LocalScriptKind::Added) {
+            added.push_back (script.fileLocation);
+        }
+    }
+    isBatchRemoving = false;
+    if (undo.size () == 1) {
+        ShowUndo (GS::UniString::Printf (ManagerText (lastText), undo.front ().name.ToPrintf ()));
+    } else if (undo.size () > 1) {
+        ShowUndo (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVED), static_cast<int> (undo.size ())));
+    } else {
+        undo = undoBefore;
+    }
+
+    if (anyUninstalled) {
         LoadInstalls ();
+        NotifyPalette ();   // refills Installed
+    }
+    for (const IO::Location& location : added) {
+        localActions.remove (location);   // refills the palette's list, and with it this one
+    }
+    if (anyDeleted) {
+        localActions.reload (false);
+    }
+    RefreshAll ();
+}
+
+// The palette lists its dropdown again on each star's change, which lists Installed again here.
+void ScriptManager::SetFavourite (const std::vector<LocalScript>& targets, bool favourite)
+{
+    if (localActions.setFavourite == nullptr) {
+        return;
+    }
+    for (const LocalScript& target : targets) {
+        if (target.isFavourite != favourite) {
+            localActions.setFavourite (target, favourite);
+        }
     }
     LoadLocalScripts ();
     RefreshAll ();
+}
+
+void ScriptManager::ShowSeveralContextMenu ()
+{
+    const std::vector<LocalScript> selected = GetSelectedLocalScripts ();
+    const int count = static_cast<int> (selected.size ());
+    int updateCount = 0;
+    int removeCount = 0;
+    int hiddenCount = 0;
+    int favouriteCount = 0;
+    for (const LocalScript& script : selected) {
+        updateCount += GetLocalUpdate (script) != nullptr ? 1 : 0;
+        removeCount += GetRemoveText (script) != 0 ? 1 : 0;
+        hiddenCount += script.isHidden ? 1 : 0;
+        favouriteCount += script.isFavourite ? 1 : 0;
+    }
+    std::vector<std::pair<ULong, GS::UniString>> items;
+    if (updateCount > 0) {
+        items.emplace_back (UpdateSelectedCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_UPDATE), updateCount));
+    }
+    if (localActions.setHidden != nullptr) {
+        if (hiddenCount > 0) {
+            items.emplace_back (ShowInPaletteCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_SHOW), hiddenCount));
+        }
+        if (hiddenCount < count) {
+            items.emplace_back (HideInPaletteCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_HIDE), count - hiddenCount));
+        }
+    }
+    if (localActions.setFavourite != nullptr) {
+        if (favouriteCount < count) {
+            items.emplace_back (FavouriteCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_FAVOURITE), count - favouriteCount));
+        }
+        if (favouriteCount > 0) {
+            items.emplace_back (UnfavouriteCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_UNFAVOURITE), favouriteCount));
+        }
+    }
+    if (removeCount > 0) {
+        items.emplace_back (0, GS::EmptyUniString);
+        items.emplace_back (RemoveCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVE), removeCount));
+    }
+    items.emplace_back (0, GS::EmptyUniString);
+    items.emplace_back (ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS));
+
+    switch (ShowMenuAtMouse (items)) {
+        case UpdateSelectedCommand: UpdateSelectedLocal (); break;
+        case ShowInPaletteCommand:  ShowInPalette (selected, true); break;
+        case HideInPaletteCommand:  ShowInPalette (selected, false); break;
+        case FavouriteCommand:      SetFavourite (selected, true); break;
+        case UnfavouriteCommand:    SetFavourite (selected, false); break;
+        case RemoveCommand:         RemoveSelectedLocal (); break;
+        case ResetColumnsCommand:   ResetColumns (); break;
+        default:                    break;
+    }
 }
 
 // The list selects as lists do (#4429): a click selects that one filter, Ctrl-click (Cmd-click on a Mac) adds or removes
@@ -7714,7 +8009,7 @@ void ScriptManager::InstallSelected ()
 }
 
 // Uninstall (#4412): asks once, listing them, then uninstalls the selected scripts that are installed, as the
-// Uninstall button of My scripts does: moved to removed-scripts, Undo puts back the last one.
+// Uninstall button of My scripts does: moved to removed-scripts, one Undo puts them all back (#4431).
 void ScriptManager::UninstallSelected ()
 {
     std::vector<Script> toRemove;
@@ -7741,11 +8036,26 @@ void ScriptManager::UninstallSelected ()
     }
 
     bool changed = false;
+    int uninstalled = 0;
+    GS::UniString lastName;
+    const std::vector<UndoAction> undoBefore = undo;   // kept when nothing could be uninstalled
+    undo.clear ();
+    isBatchRemoving = true;
     for (const Script& script : toRemove) {
         if (Uninstall (script)) {
             changed = true;
+            ++uninstalled;
+            lastName = script.name;
             LoadInstalls ();
         }
+    }
+    isBatchRemoving = false;
+    if (uninstalled > 0) {
+        // One Undo puts them all back (#4431)
+        ShowUndo (uninstalled == 1 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UNINSTALLED), lastName.ToPrintf ()) :
+            GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SEVERAL_REMOVED), uninstalled));
+    } else {
+        undo = undoBefore;
     }
     if (changed) {
         NotifyPalette ();
@@ -8163,12 +8473,19 @@ bool ScriptManager::IsFavourite (const Script& script) const
 }
 
 // The palette lists its dropdown again when an installed script's star changes, which lists Installed again here
-// (LocalScriptsChanged); a script that is not installed only changes palette.json.
+// (LocalScriptsChanged); a script that is not installed only changes palette.json. On Installed, the star of one of
+// several selected scripts gives every selected script its new state, as the eye does (#4431).
 void ScriptManager::ToggleFavourite (short row)
 {
     const LocalScript* rowScript = nullptr;
     if (GetCurrentTab () == Tab::Mine) {
         rowScript = GetLocalScriptOfRow (row);
+        if (rowScript == nullptr) {
+            return;
+        }
+        const bool favourite = !rowScript->isFavourite;
+        SetFavourite (GetClickedScripts (row), favourite);
+        return;
     } else {
         if (row < 1 || static_cast<size_t> (row) > shownScripts.size () || shownScripts[static_cast<size_t> (row - 1)] >= scripts.size ()) {
             return;
@@ -8745,6 +9062,8 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_NOT_RUNNING);
     } else if (ev.GetSource () == &runButton && !runButton.IsEnabled ()) {
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_RUNNING);
+    } else if (ev.GetSource () == &updateButton && !updateButton.IsEnabled () && batchUpdateShown && HasSeveralLocalSelected ()) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_SEVERAL_NO_UPDATE);
     } else if ((ev.GetSource () == &installButton && !installButton.IsEnabled ()) || (ev.GetSource () == &updateButton && !updateButton.IsEnabled ())) {
         const Script* script = GetDetailsScript ();
         const ScriptVersion* chosen = script != nullptr ? GetChosenVersion (*script) : nullptr;

@@ -32,7 +32,9 @@ ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
 // dropdown, puts it on one of the palette's six shortcut slots and names the slot's menu item (#4416), makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
-// back from until Archicad quits (the folder is emptied when the window opens in the next session). A marketplace
+// back from until Archicad quits (the folder is emptied when the window opens in the next session). With several
+// scripts selected, Update, the bin, the star and the right-click menu act on all of them that they fit and say how
+// many; removing them asks once, listing them, and one Undo puts back all of them (#4431). A marketplace
 // script also has its versions: update, go back to an older one, or keep this version (no update is offered for it).
 // A built-in script can be kept at its version too (#3047): a copy of it is installed like a marketplace script, and
 // the palette lists the copy in its place, also after Tapir is updated. New script..., Add scripts... (a file, a
@@ -497,7 +499,8 @@ private:
     bool                     mineSortReversed = false;
 
     // What Undo puts back: the script uninstalled or the file deleted last, moved to removed-scripts, until another
-    // one is (the folder is emptied when the window opens in the next session).
+    // one is (the folder is emptied when the window opens in the next session); after an action on several selected
+    // scripts, every script it uninstalled or deleted (#4431).
     struct UndoAction {
         GS::UniString name;
         IO::Location  movedTo;
@@ -506,8 +509,12 @@ private:
         MarketplaceInstalls::InstalledScript installed;   // its entry in installed.json, put back
         std::vector<std::pair<short, IO::Location>> slots;   // the shortcut slots it had
     };
-    UndoAction               undo;
+    std::vector<UndoAction>  undo;
     bool                     hasUndo = false;
+    // While an action on several scripts runs: each script it removes is added to undo, and Undo is offered once at
+    // the end for all of them.
+    bool                     isBatchRemoving = false;
+    void AddUndo (const UndoAction& action, const GS::UniString& text);
 
     // Fetches the catalogue (falling back to the cached copy, see the top of the class) and fills the window.
     void LoadCatalogue ();
@@ -720,7 +727,7 @@ private:
     void PlaceCompactRemoveButton ();
     void ShowUndo (const GS::UniString& text);
     void Undo ();
-    void ShowInPalette (const LocalScript& script, bool show);
+    void ShowInPalette (const std::vector<LocalScript>& scripts, bool show);
     // The Shortcut pop-up and the Menu name field of the selected script (#4416).
     void RefreshShortcutDetails (const LocalScript& script);
     // Puts the script on the slot (0-based; -1: on none). A slot another script holds moves to this one, and the
@@ -733,7 +740,32 @@ private:
     void RememberLocalSelection ();
     void MakeOwnCopy (const LocalScript& script);
     void RemoveLocalScript (const LocalScript& script);   // Uninstall, Delete or Remove from list
-    bool DeleteOwnFile (const LocalScript& script);
+    // reload: lists the scripts again afterwards; an action on several scripts does it once at the end.
+    bool DeleteOwnFile (const LocalScript& script, bool reload = true);
+
+    // Installed acts on its selected scripts (#4431): with several selected, the details' Update and bin buttons, the
+    // star and the right-click menu apply to every selected script they fit and say how many; one that fits none is
+    // disabled or left out of the menu.
+    std::vector<LocalScript> GetSelectedLocalScripts () const;   // copies, in the list's order; Installed only
+    bool HasSeveralLocalSelected () const;
+    // What a selected script can be removed with: Uninstall (Use Tapir's version), Delete, Remove from list; 0: none.
+    Int32 GetRemoveText (const LocalScript& script) const;
+    const ScriptVersion* GetLocalUpdate (const LocalScript& script) const;
+    // Updates every selected script that has an update; they stay selected.
+    void UpdateSelectedLocal ();
+    // Asks once, listing them, then uninstalls, deletes or removes from the list every selected script that can be;
+    // one Undo puts back all that were uninstalled or deleted.
+    void RemoveSelectedLocal ();
+    // Adds the scripts to the favourites or takes them out; one already in that state is left as it is.
+    void SetFavourite (const std::vector<LocalScript>& scripts, bool favourite);
+    // What a click on the eye or the star of a row acts on: the row's script, or every selected script when it is one of
+    // several selected, which stay selected.
+    std::vector<LocalScript> GetClickedScripts (short row);
+    // The right-click menu of several selected scripts: Update, Show and Hide in the palette, the favourites, Remove.
+    void ShowSeveralContextMenu ();
+    // Selects again the scripts given, found by their marketplace slug when an update moved them to another folder.
+    void SelectLocalScriptsAgain (const std::vector<LocalScript>& scripts);
+    bool                     batchUpdateShown = false;   // the details' Update button updates the selected scripts
     void NewScript ();
     void RemoveSource (const LocalScript& script);
     void ReportProblem (const LocalScript* localScript, const Script* script) const;
