@@ -123,10 +123,10 @@
 /* [ 36] */ "Tapir: %T"
 /* [ 37] */ "Stop (Esc)"
 /* [ 38] */ "Esc to stop"
-/* [ 39] */ "Tapir scripts"
+/* [ 39] */ "Built-in"
 /* [ 40] */ "(running)"
 /* [ 41] */ "Favourites"
-/* [ 42] */ "My scripts"
+/* [ 42] */ "Personal"
 /* [ 43] */ "Choose a script to run"
 /* [ 44] */ "The latest Tapir is %T, so no Tapir released yet is new enough for it."
 /* [ 45] */ "Customize Palette..."
@@ -154,6 +154,15 @@
 /* [ 17] */ "Office policy: Tapir does not look for a new Tapir and offers none (addOn.updates \"office\"); your office installs Tapir updates."
 /* [ 18] */ "Your office updates Tapir itself, so Tapir does not look for a new version."
 /* [ 19] */ "This is Tapir %T."
+/* [ 20] */ "Office policy: turned off by its \"authoring\" settings: %T."
+/* [ 21] */ "Turned off by your office policy"
+/* [ 22] */ "Office policy: an entry of \"shortcuts\" in %T is ignored: it needs a slot from 1 to 6, a source and a script."
+/* [ 23] */ "Office policy: shortcut slot %d is set more than once in %T, so only its first entry applies."
+/* [ 24] */ "Office policy: shortcut slot %d stays empty, as the policy has no source named \"%T\"."
+/* [ 25] */ "Office policy: shortcut slot %d stays empty: %T is not in the folder of the source \"%T\" (%T). The folder may not be reachable, or the script was removed."
+/* [ 26] */ "Office policy: shortcut slot %d stays empty: %T is not a built-in script of this Tapir."
+/* [ 27] */ "Office policy: shortcut slot %d stays empty: the marketplace script %T is not installed, or the office policy does not offer it."
+/* [ 28] */ "Set by your office policy"
 }
 
 'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
@@ -203,7 +212,7 @@
 'STR#' ID_LOCAL_SCRIPT_STRINGS "Tapir Script Manager Scripts Tab Strings" {
 /* [  1] */ "Built-in"
 /* [  2] */ "Marketplace"
-/* [  3] */ "My scripts"
+/* [  3] */ "Personal"
 /* [  4] */ "By %T"
 /* [  5] */ "Version %T"
 /* [  6] */ "Install uv"
@@ -231,6 +240,8 @@
 /* [ 28] */ "Assign Shortcut... (%T)"
 /* [ 29] */ "Support on GitHub Sponsors"
 /* [ 30] */ "Open the GitHub Sponsors page of %T in your browser"
+/* [ 31] */ "Office"
+/* [ 32] */ "%T (%T)"
 }
 
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
@@ -400,7 +411,7 @@
 /* [ 97] */ "Add a script file..."
 /* [ 98] */ "A folder of scripts..."
 /* [ 99] */ "A GitHub repository..."
-/* [100] */ "Open my scripts folder"
+/* [100] */ "Open the personal scripts folder"
 /* [101] */ "Remove %T from the list"
 /* [102] */ "Remove %T from the list?"
 /* [103] */ "Its scripts leave the Tapir Palette. Nothing is deleted: only its entry in %T goes."
@@ -557,6 +568,51 @@
 /* [254] */ "Reset"
 /* [255] */ "Its key: %T, set in Work Environment"
 /* [256] */ "Use the script's own name"
+/* [257] */ "Update %d scripts"
+/* [258] */ "Show %d scripts in the Tapir palette"
+/* [259] */ "Hide %d scripts in the Tapir palette"
+/* [260] */ "Add %d scripts to the favourites"
+/* [261] */ "Remove %d scripts from the favourites"
+/* [262] */ "Remove %d scripts..."
+/* [263] */ "Remove %d scripts?"
+/* [264] */ "Uninstalled and deleted scripts go to Tapir's removed scripts folder; Undo brings them all back. A script removed from the list stays where it is."
+/* [265] */ "- %T: %T"
+/* [266] */ "%d scripts were removed."
+/* [267] */ "None of the selected scripts has an update"
+/* [268] */ "%d scripts selected"
+/* [269] */ "What you do here applies to all of them."
+/* [270] */ "Selected"
+/* [271] */ "Up to date"
+/* [272] */ "Update to %T"
+/* [273] */ "Add script..."
+/* [274] */ "Settings..."
+/* [275] */ "and %d more"
+/* [276] */ "Hide from palette"
+/* [277] */ "Show in palette"
+/* [278] */ "Add to favourites"
+/* [279] */ "Remove favourites"
+/* [280] */ "More details"
+/* [281] */ "Fewer details"
+/* [282] */ "Minimise to Tapir's logo"
+/* [283] */ "Open the Script Manager; drag to move"
+/* [284] */ "Hide the filters"
+/* [285] */ "Show the filters"
+/* [286] */ "Hide the details"
+/* [287] */ "Show the details"
+/* [288] */ "Share..."
+/* [289] */ "Share this script with other Tapir users"
+/* [290] */ "Search the scripts"
+/* [291] */ "New folder..."
+/* [292] */ "Add an existing folder..."
+/* [293] */ "Add a folder of scripts as a tab"
+/* [294] */ "New folder of scripts"
+/* [295] */ "Name of the folder:"
+/* [296] */ "The folder %T could not be made."
+/* [297] */ "Open this folder"
+/* [298] */ "Remove this tab"
+/* [299] */ "Add script... puts a script into this folder."
+/* [300] */ "Fill the screen"
+/* [301] */ "Back to its own size"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -669,7 +725,7 @@
 10   "What Tapir did"                  MoreButton
 }
 
-'GDLG' ID_SCRIPT_MANAGER Palette | leftCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
+'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
 /* [  1] */ TextEdit                  58  10 172  22    LargePlain  128
 /* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Marketplace"
 /* [  3] */ Button                   640 400 143  24    LargePlain  "Edit a copy"
@@ -987,6 +1043,6 @@
 /* [ 16] */        "Name shown for this source (empty: its default name):"
 /* [ 17] */        "Another source is already named \"%T\". Choose another name: the palette and the Script Manager would not tell them apart."
 /* [ 18] */        "The built-in scripts come with Tapir and cannot be removed. Click their eye to hide them."
-/* [ 19] */        "My scripts, Documents/Tapir/custom-scripts, is always listed and cannot be removed."
+/* [ 19] */        "Personal, Documents/Tapir/custom-scripts, is always listed and cannot be removed."
 }
 

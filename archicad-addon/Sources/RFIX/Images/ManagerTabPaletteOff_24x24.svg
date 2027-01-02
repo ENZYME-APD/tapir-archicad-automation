@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+<!-- The Palette tab: the Tapir palette, not chosen -->
+<path d="M 5.75,7 L 18.25,7 A 3,3 0 0 1 21.25,10 L 21.25,14 A 3,3 0 0 1 18.25,17 L 5.75,17 A 3,3 0 0 1 2.75,14 L 2.75,10 A 3,3 0 0 1 5.75,7 Z" fill="none" stroke="#808080" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 7.3,10.2 L 10.2,12 L 7.3,13.8 Z" fill="#808080" stroke="#808080" stroke-width="1" stroke-linejoin="round" />
+<path d="M 13.5,12 L 17.5,12" fill="none" stroke="#808080" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -125,8 +125,8 @@
         '<strong>Ejecútalo desde la paleta.</strong> El script está en la lista de la paleta, bajo <em>Marketplace</em>.',
     'A script from somewhere else, or a folder of your own':
         'Un script de otro sitio o una carpeta propia',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'Un script que has descargado o escrito tú: ponlo en la carpeta <code>Documents/Tapir/custom-scripts</code> de tu carpeta de usuario (<em>Add scripts... &gt; Open my scripts folder</em> en el Script Manager la abre) y elige <em>Reload scripts...</em> al final de la lista de la paleta.',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open the personal scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'Un script que has descargado o escrito tú: ponlo en la carpeta <code>Documents/Tapir/custom-scripts</code> de tu carpeta de usuario (<em>Add scripts... &gt; Open the personal scripts folder</em> en el Script Manager la abre) y elige <em>Reload scripts...</em> al final de la lista de la paleta.',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'Una carpeta en otro sitio, como una que comparte tu estudio: indícasela a Tapir en su archivo de configuración, <code>Documents/Tapir/config.json</code> en tu carpeta de usuario (Tapir lo escribe la primera vez que se ejecuta). Añade la carpeta a su lista <code>localFolders</code>, dejando el resto del archivo como está:',
 
