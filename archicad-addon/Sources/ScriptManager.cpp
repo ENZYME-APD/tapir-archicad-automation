@@ -113,9 +113,14 @@ static short draggedAuthorWidth = 0;
 static short draggedUpdatedWidth = 0;
 static short draggedCreatedWidth = 0;
 // The columns shown, by their index; the eye, the star and the name always are. Not saved yet.
-static bool scriptColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, true, true, false, true, false, true };   // Author and Created hidden at first (the filters and the details have the author)
-// Installed's own, the author hidden at first too (most are the user's own or built in)
-static bool mineColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, true, true, false, true, false, true };
+// At first only what matters most: Marketplace the status, Installed the source. The others are behind the + of the header
+// (and the filters and the details have them).
+static bool IsColumnShownAtFirst (bool onMine, short column)
+{
+    return column < ScriptSecondTab || column == ScriptPlusTab || column == (onMine ? ScriptSecondTab : ScriptThirdTab);
+}
+static bool scriptColumnShown[ScriptColumnCount + 1] = { true, true, true, true, false, true, false, false, false, false, true };
+static bool mineColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, false, false, false, false, false, true };
 static bool* ShownColumnsOf (bool onMine)
 {
     return onMine ? mineColumnShown : scriptColumnShown;
@@ -2454,6 +2459,13 @@ void ScriptManager::Hide ()
     logoHiddenByArchicad = false;
     if (minimisedLogo != nullptr && minimisedLogo->IsVisible ()) {
         minimisedLogo->Hide ();
+    }
+    if (IsWindowMaximised (GetWindow ())) {
+        // Archicad remembers the size it is closed with: its own, not the whole screen
+        const WindowCloak cloak (GetWindow ());
+        RestoreMaximisedWindow (GetWindow ());
+        DG::Palette::Hide ();
+        return;
     }
     DG::Palette::Hide ();
 }
@@ -6659,6 +6671,9 @@ void ScriptManager::PanelResized (const DG::PanelResizeEvent&)
     if (settingWidth) {
         return;
     }
+    if (GetClientWidth () < LeastClientWidth () && !IsWindowMaximised (GetWindow ())) {
+        KeepLeastWidth ();   // from the whole screen back to its own size, with a side bar opened meanwhile
+    }
     LayoutItems ();
 }
 
@@ -7197,7 +7212,7 @@ void ScriptManager::SetWindowWidth (short width)
 {
     settingWidth = true;
     SetMinClientSize (LeastClientWidth (), MinHeight);
-    if (GetClientWidth () != width) {
+    if (GetClientWidth () != width && !IsWindowMaximised (GetWindow ())) {   // one that fills the screen still does: the list takes the room
         SetClientSize (width, GetClientHeight ());
         KeepWindowOnScreen (GetWindow ());
     }
@@ -8677,16 +8692,10 @@ void ScriptManager::ResetColumns ()
     savedSecondWidth = 0;
     savedStatusWidth = 0;
     savedShortcutWidth = 0;
-    for (bool& shown : scriptColumnShown) {
-        shown = true;
+    for (short column = 0; column <= ScriptColumnCount; ++column) {
+        scriptColumnShown[column] = IsColumnShownAtFirst (false, column);
+        mineColumnShown[column] = IsColumnShownAtFirst (true, column);
     }
-    for (bool& shown : mineColumnShown) {
-        shown = true;
-    }
-    scriptColumnShown[ScriptCreatedTab] = false;   // hidden at first
-    scriptColumnShown[ScriptAuthorTab] = false;
-    mineColumnShown[ScriptCreatedTab] = false;
-    mineColumnShown[ScriptAuthorTab] = false;
     draggedAuthorWidth = 0;
     draggedUpdatedWidth = 0;
     draggedCreatedWidth = 0;

@@ -278,8 +278,9 @@ bool UseTitleBarMinimise (void* window, const std::function<void ()>* minimise)
     if ((style & WS_CAPTION) != WS_CAPTION) {
         return false;
     }
-    if ((style & WS_MINIMIZEBOX) == 0) {
-        ::SetWindowLongPtrW (hwnd, GWL_STYLE, style | WS_MINIMIZEBOX);
+    constexpr LONG_PTR buttons = WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+    if ((style & buttons) != buttons) {
+        ::SetWindowLongPtrW (hwnd, GWL_STYLE, style | buttons);
         ::SetWindowPos (hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
     return ::SetWindowSubclass (hwnd, TitleBarProc, 2, reinterpret_cast<DWORD_PTR> (minimise)) != FALSE;
@@ -287,6 +288,27 @@ bool UseTitleBarMinimise (void* window, const std::function<void ()>* minimise)
     (void) window;
     (void) minimise;
     return false;
+#endif
+}
+
+bool IsWindowMaximised (void* window)
+{
+#if defined (WINDOWS)
+    return window != nullptr && ::IsZoomed (static_cast<HWND> (window)) != FALSE;
+#else
+    (void) window;
+    return false;
+#endif
+}
+
+void RestoreMaximisedWindow (void* window)
+{
+#if defined (WINDOWS)
+    if (IsWindowMaximised (window)) {
+        ::ShowWindow (static_cast<HWND> (window), SW_SHOWNOACTIVATE);   // its own size again
+    }
+#else
+    (void) window;
 #endif
 }
 
