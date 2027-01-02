@@ -235,8 +235,9 @@ print(response)</code></pre>
                 (a laptop away from the office network), that copy applies, and the palette's script list says so.
                 Without a copy, or when a policy file is not a JSON object, the strictest policy applies until the policy
                 can be read: only the built-in scripts are listed and the marketplace is hidden, as with
-                <code>{"sources": [{"builtIn": true}], "personalScripts": false}</code>. The Report window says which
-                policy Tapir read, and names a key it does not know.
+                <code>{"sources": [{"builtIn": true}], "personalScripts": false}</code>, and every
+                <code>authoring</code> setting is <code>false</code>. The Report window says which policy Tapir read,
+                names a key it does not know, and lists the <code>authoring</code> settings that turn something off.
             </p>
             <p>
                 The usual office setup: each computer has <code>{"policyPath": ...}</code> in its machine-wide
@@ -270,6 +271,12 @@ print(response)</code></pre>
                         <tr><td class="params_name"><code>personalScripts</code></td><td class="params_type">boolean</td><td class="params_description">Whether the person's own scripts are offered too: the custom-scripts folder, <em>Add scripts</em>, and the <code>localFolders</code> and <code>repositories</code> of <code>config.json</code>. Default: true. When false, only the sources' scripts are offered, and the Script Manager's <em>New script...</em>, <em>Add scripts...</em> and <em>Make my own copy</em> are turned off, as what they make would not be offered. Scripts added with <em>Add scripts</em> are kept, and come back when the policy allows them.</td></tr>
                         <tr><td class="params_name"><code>updates</code></td><td class="params_type">string</td><td class="params_description"><code>auto</code> (default) or <code>manual</code>. Manual: the repositories of <code>config.json</code> are not downloaded at the start, only with <em>Reload scripts...</em>, so the office decides when they change. The built-in scripts change only with a Tapir update; <em>Keep this version</em> in the Script Manager keeps one as it is. Marketplace scripts are only ever updated with <em>Update</em>.</td></tr>
                         <tr><td class="params_name"><code>addOn.updates</code></td><td class="params_type">string</td><td class="params_description">What Tapir does about its own updates, apart from <code>updates</code>, which is for the scripts. It only narrows the <code>onlineChecks</code> setting of <code>config.json</code>, never widens it, and <em>Tapir &gt; Settings...</em> cannot turn the lookup back on. <code>offer</code> (default): as without a policy, so Tapir also updates itself while <em>Update Tapir Automatically</em> is ticked. <code>onRequest</code>: Tapir looks for a new release only with <em>Check for Updates...</em>, and never updates itself. <code>office</code>: Tapir never looks for one and offers none, whoever asks (also <code>askUpdatingAddOnBeforeEachExecution</code>); <em>Check for Updates...</em> says that the office updates Tapir.</td></tr>
+                        <tr><td class="params_name"><code>authoring.allowEdit</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off the palette's <strong>&lt;/&gt;</strong> (Edit) button and <em>Edit</em> in the Script Manager (its details and a script's right-click menu). Tapir then opens no script in an editor, also not a new script or a new copy of one.</td></tr>
+                        <tr><td class="params_name"><code>authoring.allowMakeOwnCopy</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>Make my own copy</em> in the Script Manager.</td></tr>
+                        <tr><td class="params_name"><code>authoring.allowNewScript</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>New script...</em> in the Script Manager.</td></tr>
+                        <tr><td class="params_name"><code>authoring.allowAddScripts</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>Add scripts...</em> in the Script Manager, and adding a script file by dropping it on its list.</td></tr>
+                        <tr><td class="params_name"><code>authoring.allowShare</code></td><td class="params_type">boolean</td><td class="params_description">Default: true. <code>false</code> turns off <em>Tapir &gt; Share a Script...</em>, also when started by its key, and <em>Share</em> in the Script Manager. <em>Tapir &gt; My Shared Scripts...</em> stays, so a person still sees what they shared before.</td></tr>
+                        <tr><td class="params_name"><code>shortcuts</code></td><td class="params_type">array</td><td class="params_description">Puts scripts on the palette's six shortcut slots, the same on every computer. Each entry has <code>slot</code> (1 to 6), <code>source</code> (the <code>name</code> of one of the <code>sources</code>), <code>script</code> (the file's path within a folder source, with <code>/</code> between subfolders, the file name of a built-in script, or the slug of a marketplace script) and an optional <code>name</code>, the slot's menu name (left out: <em>Tapir:</em> and the script's name). Each time Tapir reads the policy it puts the scripts on their slots. In the Script Manager such a slot says <em>Set by your office policy</em>: its script's shortcut and menu name cannot be changed, and no other script can take the slot. A slot the policy does not set stays free for the person, and a slot the policy no longer sets gets back what the person had on it. When the script is not offered (the file server can't be reached, the script was removed, the marketplace script is not installed or not allowed), the slot stays empty, its menu item is greyed out, and the Report window says why; it never runs another script. When no policy can be read and there is no earlier copy, the policy sets no slot.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -281,6 +288,43 @@ print(response)</code></pre>
         "updates": "office"
     }
 }</code></pre>
+            <p>
+                Example: people run the office's scripts, but neither write their own versions next to them nor share
+                them outside the office. Each <code>authoring</code> setting works on its own; one left out changes
+                nothing. What is turned off stays where it is, greyed out, and its tooltip says that the office policy
+                turned it off. This is a guardrail, not a lock: anyone can still open a <code>.py</code> file in a text
+                editor. Tapir only stops offering it.
+            </p>
+<pre><code class="language-json">{
+    "authoring": {
+        "allowEdit": false,
+        "allowMakeOwnCopy": false,
+        "allowNewScript": false,
+        "allowAddScripts": false,
+        "allowShare": false
+    }
+}</code></pre>
+            <p>
+                Example: the office's numbering script on slot 1, under its own menu name, and a marketplace script on
+                slot 2:
+            </p>
+<pre><code class="language-json">{
+    "sources": [
+        { "name": "Office", "folder": "\\\\server\\BIM\\tapir-scripts" },
+        { "name": "Marketplace" }
+    ],
+    "shortcuts": [
+        { "slot": 1, "source": "Office", "script": "Numbering.py", "name": "Numbering" },
+        { "slot": 2, "source": "Marketplace", "script": "door-window-numbering-by-zone" }
+    ]
+}</code></pre>
+            <p>
+                The keys that run the slots are set in Archicad's <em>Options &gt; Work Environment &gt; Keyboard
+                Shortcuts</em>, not by Tapir: Archicad lets no add-on give its menu commands a key (see
+                <a href="../limits/">what the Archicad API can't do</a>). To give everyone the same keys, share a Work
+                Environment profile or keyboard shortcut scheme; with <code>shortcuts</code>, the same key then runs the
+                same script on every computer.
+            </p>
             <div class="callout"><p><span class="callout-label"><span aria-hidden="true">&#9432;</span> Note</span> The policy applies from the Tapir release that brings it. A Tapir installed before that updates as it did, whatever <code>policy.json</code> says. With <code>office</code> the office installs Tapir with its own deployment (the <code>tapir-office-update</code> scripts); Tapir offers nothing.</p></div>
         </section>
 

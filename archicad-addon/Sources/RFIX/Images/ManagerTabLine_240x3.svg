@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 240 3" width="240" height="3" xmlns="http://www.w3.org/2000/svg">
+<!-- Under the chosen tab of the Script Manager, in the accent green: wider than any tab, its item shows as much as the tab is wide -->
+<path d="M 0,0 L 240,0 L 240,3 L 0,3 Z" fill="#06A647" />
+</svg>

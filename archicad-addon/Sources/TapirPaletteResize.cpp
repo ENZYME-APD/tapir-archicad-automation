@@ -399,15 +399,74 @@ bool RepaintWindowNow (void* window)
         if (::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW) == FALSE) {
             return false;
         }
-        // A list's header takes its new columns a moment later, after this paint: everything is drawn once more then,
-        // over what is there, without erasing it first (or the header kept a blank where its columns had moved)
-        ::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN);
         return true;
     }
 #else
     (void) window;
 #endif
     return false;
+}
+
+// Draws the window and everything in it once more, over what is there, before it returns. For a moment later: a list's
+// header takes its new columns only after the drawing above. Left to Windows (without RDW_UPDATENOW), the window drew its
+// background at once and its items whenever there was time, so the tabs and buttons were missing until then.
+bool RepaintWindowAgain (void* window)
+{
+#if defined (WINDOWS)
+    return window != nullptr &&
+        ::RedrawWindow (static_cast<HWND> (window), nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN | RDW_UPDATENOW) != FALSE;
+#else
+    (void) window;
+    return false;
+#endif
+}
+
+// Moves a window that grew past its screen's edge back, and makes it no wider than the screen. Elsewhere than on Windows
+// it does nothing.
+bool KeepWindowOnScreen (void* window)
+{
+#if defined (WINDOWS)
+    const HWND hwnd = static_cast<HWND> (window);
+    RECT rect = {};
+    MONITORINFO screen = {};
+    screen.cbSize = sizeof (screen);
+    const HMONITOR monitor = hwnd == nullptr ? nullptr : ::MonitorFromWindow (hwnd, MONITOR_DEFAULTTONULL);
+    if (monitor == nullptr || !::GetWindowRect (hwnd, &rect) || !::GetMonitorInfoW (monitor, &screen)) {
+        return false;
+    }
+    const LONG width = std::min (rect.right - rect.left, screen.rcWork.right - screen.rcWork.left);
+    const LONG left = std::max (screen.rcWork.left, std::min (rect.left, screen.rcWork.right - width));
+    if (rect.right <= screen.rcWork.right || (left == rect.left && width == rect.right - rect.left)) {
+        return false;
+    }
+    return ::SetWindowPos (hwnd, nullptr, left, rect.top, width, rect.bottom - rect.top, SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
+#else
+    (void) window;
+    return false;
+#endif
+}
+
+// Where the mouse is from the left of a dialog item, in the dialog's units
+bool GetMouseXInItem (short dialId, short itemId, double resolutionFactor, short& x)
+{
+#if defined (WINDOWS)
+    const HWND item = static_cast<HWND> (DGGetDialogItemWindow (dialId, itemId));
+    POINT point = {};
+    if (item == nullptr || !::GetCursorPos (&point) || !::ScreenToClient (item, &point)) {
+        return false;
+    }
+    x = static_cast<short> (point.x / (resolutionFactor > 0.0 ? resolutionFactor : 1.0));
+    return true;
+#else
+    (void) resolutionFactor;
+    DGMousePosData mouse;
+    DGGetMousePosition (dialId, &mouse);
+    if (mouse.itemId != itemId) {
+        return false;
+    }
+    x = mouse.xPos;
+    return true;
+#endif
 }
 
 // Draws a dialog item and its parts (a list's header) again, over what is there, once the pending messages are handled.

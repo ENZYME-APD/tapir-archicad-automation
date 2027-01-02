@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="#263238" stroke-width="1.5" stroke-linecap="round"/></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+<!-- Add a script -->
+<path d="M 12,5.5 L 12,18.5 M 5.5,12 L 18.5,12" fill="none" stroke="#263238" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

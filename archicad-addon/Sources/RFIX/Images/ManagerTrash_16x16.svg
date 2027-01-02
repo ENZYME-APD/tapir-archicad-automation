@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg version="1.1" viewBox="0 0 16 16" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
-<!-- Delete, Uninstall or Remove from list: a bin -->
-<path d="M 2.5,4.5 L 13.5,4.5 M 6,4.5 L 6,2.5 L 10,2.5 L 10,4.5 M 4,4.5 L 4.8,13.5 L 11.2,13.5 L 12,4.5 M 6.8,7 L 6.8,11 M 9.2,7 L 9.2,11" fill="none" stroke="#263238" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" />
+<svg version="1.1" viewBox="0 0 24 24" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
+<!-- Remove -->
+<path d="M 4.5,7 L 19.5,7" fill="none" stroke="#263238" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 9.5,7 L 9.5,5.5 A 1.5,1.5 0 0 1 11,4 L 13,4 A 1.5,1.5 0 0 1 14.5,5.5 L 14.5,7" fill="none" stroke="#263238" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 6.3,7 L 7.1,18.2 A 2,2 0 0 0 9.1,20 L 14.9,20 A 2,2 0 0 0 16.9,18.2 L 17.7,7" fill="none" stroke="#263238" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 10.3,11 L 10.3,16 M 13.7,11 L 13.7,16" fill="none" stroke="#263238" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ScriptManagerLogo.hpp"
+#include <map>
 #include <memory>
 #include <chrono>
 #include "APIEnvir.h"
@@ -19,8 +21,9 @@
 #include <set>
 
 // Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a
-// separator; the commands in checked have a tick.
-ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {});
+// separator; the commands in checked have a tick, and those in disabled are greyed out (the office policy, #4420;
+// a caller still ignores them when chosen).
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {}, const std::vector<ULong>& disabled = {});
 
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
@@ -31,7 +34,9 @@ ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items
 // For the selected script it runs and stops it, with how its last run ended, shows or hides it in the palette's
 // dropdown, puts it on one of the palette's six shortcut slots and names the slot's menu item (#4416), makes an own copy of it in the custom-scripts folder (Edit for the user's own file), and uninstalls a
 // marketplace script or deletes an own file: both are moved to Documents/Tapir/removed-scripts, which Undo takes them
-// back from until Archicad quits (the folder is emptied when the window opens in the next session). A marketplace
+// back from until Archicad quits (the folder is emptied when the window opens in the next session). With several
+// scripts selected, Update, the bin, the star and the right-click menu act on all of them that they fit and say how
+// many; removing them asks once, listing them, and one Undo puts back all of them (#4431). A marketplace
 // script also has its versions: update, go back to an older one, or keep this version (no update is offered for it).
 // A built-in script can be kept at its version too (#3047): a copy of it is installed like a marketplace script, and
 // the palette lists the copy in its place, also after Tapir is updated. New script..., Add scripts... (a file, a
@@ -297,15 +302,38 @@ private:
     DG::IconItem         railRefreshIcon;
     DG::IconItem         railLogo;   // Tapir's logo, at the bottom of the rail
     DG::IconButton       plusButton;   // New script and Add a script file, on Installed
-    DG::LeftText         reportLink;   // Report a problem as a link (wide)
+    DG::LeftText         reportLink;   // Report a problem as a link
+    DG::IconItem         tabLine;      // the green line under the chosen tab
+    DG::IconItem         folderIcon;   // beside the two links
+    DG::IconItem         reportIcon;
+    DG::Button           shareOwnButton;      // Share..., for a script of the user's own
+    // The user's folders of scripts (config.json's localFolders, as in Tapir > Settings...), each a tab after the others
+    struct ScriptFolder {
+        GS::UniString path;
+        GS::UniString name;
+    };
+    struct FolderTabItems {
+        std::unique_ptr<DG::CenterText> cell;
+        std::unique_ptr<DG::IconItem>   icon;
+        GS::UniString                   path;   // of the folder it shows
+    };
+    static constexpr short FolderTabCount = 8;
+    FolderTabItems       folderTabs[FolderTabCount];
+    DG::CenterText       folderTabCross;   // in the folder tab that is open: removes it
+    DG::IconButton       folderTabPlus;    // after the tabs: a new or an existing folder
+    DG::IconButton       searchStripButton;   // the filters folded: opens them, the cursor in the search
+    DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
+    DG::IconButton       detailsFoldButton;   // the details at its right
+    DG::IconButton       maximiseButton;   // the Mac: fills the screen, or back; beside minimiseButton
+    DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
+    DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
+    DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
+    DG::Button           severalHideButton;        // several scripts selected: in the palette or not,
+    DG::Button           severalFavouriteButton;   // and favourites or not
     DG::LeftText         sponsorLink;  // the author's GitHub Sponsors page, under the author line, when they have one
     DG::LeftText         shortcutInfoText;
-    DG::RightText        recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
-    // Medium and Fine: the button that opens and closes the filter list, the title and Clear
-    // filters over the list when it takes the details' place, and the chosen filters' names with their x in the bar
-    DG::PushCheck        filtersToggle;
-    DG::LeftText         filtersTitle;
-    DG::LeftText         clearFiltersLink;
+    DG::LeftText         recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
+    // The filters folded: the chosen ones' names with their x in the bottom line
     DG::RightText        activeFiltersText;   // right-aligned, just before its x
     DG::CenterText       clearFiltersCross;
     short                drawFreezeDepth = 0;
@@ -331,10 +359,10 @@ private:
     GS::UniString        shortcutSlotNames[ShortcutBoxCount];
     short                shortcutOwnSlot = -1;
     bool                 shortcutRowShown = false;
-    bool                 removeAsIcon = false;   // Installed's remove button a bin
     GS::UniString        removeTipText;
     GS::UniString        folderTipText;
     void LayoutRail ();
+    void ClickDetailsLink (bool isFolder);   // Show in folder or Report a problem
     void ClickRail (const DG::Item* source);   // a cell or an icon of the rail
     void TabChanged ();
     GS::UniString        paletteNameKey;      // the arrangementKey of the script the field was filled for
@@ -413,19 +441,9 @@ private:
     GS::UniString            licenceLabelText;  // the Licence label's own text
     GS::UniString            installLabelText;  // Install, the Install button's own text
     GS::UniString            keepLabelText;     // Keep this version, the check box's own text
-    // Three layouts. Wide: the rail with the pages' names, the filter list, the list and the
-    // details; Medium: the rail's icons only and the filters in a pop-up beside the search; Fine: as Medium, with the
-    // details under the list. The same items and the same code in all three, only placed otherwise.
-    enum class LayoutMode { Wide, Medium, Fine };
-    LayoutMode               layoutMode = LayoutMode::Wide;
-    bool                     filtersAsMenu = false;   // Medium and Fine
-    bool                     detailsBelow = false;    // Fine
-    // Fine: the rows a window too low leaves out (Licence, then Tapir needed, then Archicad), one bit each
+    // The rows a window too low leaves out (Licence, then Tapir needed, then Archicad), one bit each
     unsigned                 fineRowsLeftOut = 0;
     bool                     readmeWanted = false;   // the details have a README or a long description to show
-    bool                     filtersOpen = false;            // Medium and Fine: the filter list is shown (not saved)
-    bool                     filtersColumnLeft = false;      // Medium: open in a column left of the list
-    bool                     filtersReplaceDetails = false;  // open in the details' place (Fine, or Medium too narrow)
     bool                     filterClickCommand = false;     // the click on the filter list had Ctrl (Cmd) down
     bool                     noMatchRowShown = false;        // Marketplace's list shows "No scripts match these filters"
     // What Marketplace's empty list says: the catalogue being loaded, or why it could not be
@@ -496,7 +514,8 @@ private:
     bool                     mineSortReversed = false;
 
     // What Undo puts back: the script uninstalled or the file deleted last, moved to removed-scripts, until another
-    // one is (the folder is emptied when the window opens in the next session).
+    // one is (the folder is emptied when the window opens in the next session); after an action on several selected
+    // scripts, every script it uninstalled or deleted (#4431).
     struct UndoAction {
         GS::UniString name;
         IO::Location  movedTo;
@@ -505,8 +524,12 @@ private:
         MarketplaceInstalls::InstalledScript installed;   // its entry in installed.json, put back
         std::vector<std::pair<short, IO::Location>> slots;   // the shortcut slots it had
     };
-    UndoAction               undo;
+    std::vector<UndoAction>  undo;
     bool                     hasUndo = false;
+    // While an action on several scripts runs: each script it removes is added to undo, and Undo is offered once at
+    // the end for all of them.
+    bool                     isBatchRemoving = false;
+    void AddUndo (const UndoAction& action, const GS::UniString& text);
 
     // Fetches the catalogue (falling back to the cached copy, see the top of the class) and fills the window.
     void LoadCatalogue ();
@@ -547,14 +570,68 @@ private:
     void LeavePaletteTab ();
     void EnforcePaletteTab ();   // hides again what the other tabs' refreshes showed while the Palette tab is shown
     void LayoutPaletteTab ();
-    short StripWidth () const;   // the left strip of tabs: with their names (Wide) or their icons only
+    short TopTabWidth (const DG::CenterText& tab) const;
+    bool HasListBar () const;           // Marketplace and Palette have buttons above their list
+    void LayoutBottomLine ();           // the count, the updates, Undo, Refresh and Settings under the three parts
+    void RefreshSeveralDetails ();      // the details of several selected scripts
+    std::unique_ptr<ScriptManagerLogo> minimisedLogo;   // in place of the window while it is minimised
+    bool                     logoHiddenByArchicad = false;
+    void Minimise ();
+    void Restore ();   // from the logo: the window as it was, without reading anything again
+    short minimisedWidth = 0;    // its size when it was minimised
+    short minimisedHeight = 0;
+    bool changedWhileHidden = false;   // the scripts, while only the logo showed
+    std::function<void ()>   minimise = [this] () { Minimise (); };
+    bool                     minimiseInTitleBar = false;   // Windows: beside the x; else minimiseButton in the top bar
+    bool                     filtersFolded = false;    // by its button
+    bool                     detailsFolded = false;    // by its button
+    // The search and Add script... are above the filters; the filters folded, icon buttons in a strip at the left of the list
+    void RefreshSearchStripButton ();
+    // Folding one makes the window narrower, opening it wider: the list keeps its width
+    void FoldSideBar (bool filters);
+    GS::Array<LocalScript> allLocalScripts;   // localScripts are those of the open folder tab, else these
+    GS::UniString          folderTab;         // the path of the open folder tab; empty on the other tabs
+    std::vector<ScriptFolder> foldersWithoutTab;   // no room for their tabs: in the + button's menu
+    std::vector<ScriptFolder> ScriptFolders () const;
+    void KeepScriptsOfFolderTab ();
+    void OpenFolderTab (const GS::UniString& path);
+    void ShowFolderMenu ();
+    void AddFolderTab (const IO::Location& folder);
+    void NewFolderTab (const GS::UniString& name);
+    void RemoveFolderTab ();
+    void AddFilesToFolderTab ();
+    short LayoutFolderTabs (short x, short right);
+    void LayoutTopTab (DG::CenterText& cell, DG::IconItem& icon, short iconId, short offIconId, bool active, short x, short tabWidth);
+    short LeastClientWidth () const;   // with the side bars that are open
+    void KeepLeastWidth ();
+    // Where the title bar has no maximise (the Mac): the window fills the usable part of its screen, or is as before
+    DG::NativeRect UsableScreen () const;
+    void ToggleMaximised ();
+    bool IsMaximised () const;
+    bool            maximised = false;      // by maximiseButton
+    DG::NativePoint ownPosition;            // the window before that
+    short           ownWidth = 0;
+    short           ownHeight = 0;
+    void SetWindowWidth (short width);
+    bool settingWidth = false;   // its resize event lays nothing out: the caller does
+    // The details folded: what is used most stays as a strip of icon buttons at the right of the list
+    bool HasDetailsStrip () const;
+    void LayoutDetailsStrip ();
+    void RestoreStripTexts ();
+    std::vector<DG::Button*> StripButtons ();
+    std::map<const DG::Item*, GS::UniString> stripTexts;   // the words the strip's buttons have when they are not in it
+    void ShowColumnMenu ();
+    void ToggleColumn (short column);
+    bool IsMouseOnColumnCross (short column);
+    bool                     severalShown = false;      // the details show several scripts
+    bool                     severalHides = true;       // severalHideButton hides them (else shows them)
+    bool                     severalStars = true;       // severalFavouriteButton adds them (else removes them)
     // Where the list and the details are in this layout
     short ListLeft () const;
     short ListRight () const;
     short ListTop () const;
     short BarTop () const;       // the buttons' row above the list
     short DetailsLeft () const;
-    LayoutMode ChooseLayoutMode (short width) const;
     void PlaceDetails (short firstTop, short& topEnd, short& bottomStart);
     void PlaceTopBar ();
     int FilterRowGroup (DGUserData code) const;
@@ -562,12 +639,10 @@ private:
     void ClearFilters ();
     GS::UniString ActiveFilterNames () const;
     void RefreshFiltersToggle ();
-    void SetFiltersOpen (bool open);
     void EnforceStateVisibility ();
     void BackfillInstallDates ();
     bool IsPaletteRowOut (short row) const;
     bool PlaceActiveFilters (short left, short right, short textTop);
-    void PlaceFiltersInDetails (short top);
     std::vector<DG::Item*> GetPaletteHiddenItems ();
     void StartPaletteInlineRename ();
     void AddPaletteFolderAfter (short row);
@@ -689,8 +764,9 @@ private:
 
     // Installed
     void LoadLocalScripts ();
-    // The sources of localScripts: Built-in, Marketplace and My scripts first, then the subfolders of the
-    // custom-scripts folder, the added folders and repositories in the order of the list.
+    // The source filters of localScripts (#4435): the families Built-in, Marketplace, Office and Personal, each followed
+    // by its places (an office source, a subfolder of the custom-scripts folder, a folder or repository of config.json)
+    // when it has more than one; a place's key is the family, a line break and the place.
     void CollectLocalSources ();
     void RefreshLocalScriptList ();
     void RefreshLocalDetails ();
@@ -715,10 +791,9 @@ private:
     void MarkPaletteRowOut (short row);
     GS::UniString PageHintText () const;
     bool HandleShortcutBox (const DG::ButtonClickEvent& ev);
-    void PlaceCompactRemoveButton ();
     void ShowUndo (const GS::UniString& text);
     void Undo ();
-    void ShowInPalette (const LocalScript& script, bool show);
+    void ShowInPalette (const std::vector<LocalScript>& scripts, bool show);
     // The Shortcut pop-up and the Menu name field of the selected script (#4416).
     void RefreshShortcutDetails (const LocalScript& script);
     // Puts the script on the slot (0-based; -1: on none). A slot another script holds moves to this one, and the
@@ -731,7 +806,32 @@ private:
     void RememberLocalSelection ();
     void MakeOwnCopy (const LocalScript& script);
     void RemoveLocalScript (const LocalScript& script);   // Uninstall, Delete or Remove from list
-    bool DeleteOwnFile (const LocalScript& script);
+    // reload: lists the scripts again afterwards; an action on several scripts does it once at the end.
+    bool DeleteOwnFile (const LocalScript& script, bool reload = true);
+
+    // Installed acts on its selected scripts (#4431): with several selected, the details' Update and bin buttons, the
+    // star and the right-click menu apply to every selected script they fit and say how many; one that fits none is
+    // disabled or left out of the menu.
+    std::vector<LocalScript> GetSelectedLocalScripts () const;   // copies, in the list's order; Installed only
+    bool HasSeveralLocalSelected () const;
+    // What a selected script can be removed with: Uninstall (Use Tapir's version), Delete, Remove from list; 0: none.
+    Int32 GetRemoveText (const LocalScript& script) const;
+    const ScriptVersion* GetLocalUpdate (const LocalScript& script) const;
+    // Updates every selected script that has an update; they stay selected.
+    void UpdateSelectedLocal ();
+    // Asks once, listing them, then uninstalls, deletes or removes from the list every selected script that can be;
+    // one Undo puts back all that were uninstalled or deleted.
+    void RemoveSelectedLocal ();
+    // Adds the scripts to the favourites or takes them out; one already in that state is left as it is.
+    void SetFavourite (const std::vector<LocalScript>& scripts, bool favourite);
+    // What a click on the eye or the star of a row acts on: the row's script, or every selected script when it is one of
+    // several selected, which stay selected.
+    std::vector<LocalScript> GetClickedScripts (short row);
+    // The right-click menu of several selected scripts: Update, Show and Hide in the palette, the favourites, Remove.
+    void ShowSeveralContextMenu ();
+    // Selects again the scripts given, found by their marketplace slug when an update moved them to another folder.
+    void SelectLocalScriptsAgain (const std::vector<LocalScript>& scripts);
+    bool                     batchUpdateShown = false;   // the details' Update button updates the selected scripts
     void NewScript ();
     void RemoveSource (const LocalScript& script);
     void ReportProblem (const LocalScript* localScript, const Script* script) const;
