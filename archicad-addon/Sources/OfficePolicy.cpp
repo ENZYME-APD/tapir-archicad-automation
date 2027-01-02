@@ -1,4 +1,5 @@
 #include "OfficePolicy.hpp"
+#include "AddOnLanguage.hpp"
 #include "MarketplaceInstalls.hpp"
 #include "ResourceIds.hpp"
 #include "APIEnvir.h"
@@ -17,7 +18,7 @@ namespace OfficePolicy {
 
 static GS::UniString PolicyText (Int32 index)
 {
-    return RSGetIndString (ID_OFFICE_POLICY_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_OFFICE_POLICY_STRINGS, index);
 }
 
 GS::UniString TurnedOffText ()

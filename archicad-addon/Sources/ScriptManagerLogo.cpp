@@ -1,4 +1,5 @@
 #include "ScriptManagerLogo.hpp"
+#include "AddOnLanguage.hpp"
 #include "ACAPinc.h"
 #include "ResourceIds.hpp"
 
@@ -245,7 +246,7 @@ void ScriptManagerLogo::ImageClicked (const DG::ImageClickEvent&)
 void ScriptManagerLogo::ItemToolTipRequested (const DG::ItemHelpEvent&, GS::UniString* toolTipText)
 {
     if (toolTipText != nullptr) {
-        *toolTipText = RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, ID_SCRIPT_MANAGER_STRINGS_TIP_LOGO, ACAPI_GetOwnResModule ());
+        *toolTipText = GetLocalizedString (ID_SCRIPT_MANAGER_STRINGS, ID_SCRIPT_MANAGER_STRINGS_TIP_LOGO);
     }
 }
 

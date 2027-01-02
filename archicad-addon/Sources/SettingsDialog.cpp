@@ -58,7 +58,7 @@ GS::UniString Trimmed (const GS::UniString& text)
 // The Script Manager's texts of the sources, and its question for a text
 GS::UniString ManagerString (short index)
 {
-    return RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_SCRIPT_MANAGER_STRINGS, index);
 }
 
 void ShowSourceError (const GS::UniString& text)

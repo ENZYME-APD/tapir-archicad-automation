@@ -1,4 +1,5 @@
 #include "UvManager.hpp"
+#include "AddOnLanguage.hpp"
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "Process.hpp"
@@ -24,7 +25,7 @@ static const char* const PinnedUvVersion = "0.8.17";
 // The texts of the user interface, from the localized resources (RINT/AddOn.grc, see LOCALIZATION.md)
 static GS::UniString UvText (Int32 index)
 {
-    return RSGetIndString (ID_UV_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_UV_STRINGS, index);
 }
 
 static void OpenWebpage (const GS::UniString& webpage)
@@ -248,8 +249,8 @@ GS::UniString UvManager::GetAbortedUvHint ()
 // "<the report header>\n<prefix> <message>", the way TapirPalette::WriteReport writes into the Report window
 static GS::UniString GetScriptReportText (Int32 prefixIndex, Int32 messageIndex)
 {
-    return RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_SCRIPT_REPORT_HEADER, ACAPI_GetOwnResModule ()) + "\n" +
-        RSGetIndString (ID_REPORT_STRINGS, prefixIndex, ACAPI_GetOwnResModule ()) + " " +
+    return GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_SCRIPT_REPORT_HEADER) + "\n" +
+        GetLocalizedString (ID_REPORT_STRINGS, prefixIndex) + " " +
         UvText (messageIndex);
 }
 

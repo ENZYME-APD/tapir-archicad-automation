@@ -196,12 +196,12 @@ static GS::UniString ManagerText (Int32 index)
 
 static GS::UniString PaletteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_STRINGS, index);
 }
 
 static GS::UniString UpdateText (Int32 index)
 {
-    return RSGetIndString (ID_AUTOUPDATE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_AUTOUPDATE_STRINGS, index);
 }
 
 // The star of a favourite (#3480), filled or empty, as the Tapir palette's star button shows it.
@@ -1783,7 +1783,7 @@ class ScriptManagerInputDialog final : public DG::ModalDialog,
 public:
     ScriptManagerInputDialog (const GS::UniString& title, const GS::UniString& prompt, const GS::UniString& initial = GS::EmptyUniString,
                               bool emptyAllowed = false)
-        : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SCRIPT_MANAGER_INPUT_DIALOG, ACAPI_GetOwnResModule ())
+        : DG::ModalDialog (GetLocalizedResModule (), ID_SCRIPT_MANAGER_INPUT_DIALOG, ACAPI_GetOwnResModule ())
         , allowsEmpty (emptyAllowed)
         , okButton (GetReference (), ID_SCRIPT_MANAGER_INPUT_OK)
         , cancelButton (GetReference (), ID_SCRIPT_MANAGER_INPUT_CANCEL)
@@ -4345,12 +4345,12 @@ void ScriptManager::RefreshVersions (const Script* script)
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM), version.version.ToPrintf (), version.date.ToPrintf ());
             const bool isPinned = !pinnedVersion.IsEmpty () && version.version == pinnedVersion;
             if (isInstalled && isPinned) {
-                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
+                text = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_INSTALLED_PINNED), text.ToPrintf ());
             } else if (isInstalled) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED), text.ToPrintf ());
             } else if (isPinned) {
                 // The only version offered, as the office policy pins it (#3040): not the newest one.
-                text = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), text.ToPrintf ());
+                text = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED), text.ToPrintf ());
             } else if (i == 0) {
                 text = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_VERSION_NEWEST), text.ToPrintf ());
             }
@@ -4604,7 +4604,7 @@ void ScriptManager::ShowVersionState (const Script& script)
     versionStateAddsInfo = installed != nullptr && installed->version != newest.version;
     if (installed != nullptr && !pinnedVersion.IsEmpty () && installed->version == pinnedVersion) {
         // The version the office policy pins (#3040), not necessarily the latest one, as the Version pop-up says.
-        versionStateText.SetText (GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_STATE_PINNED, ACAPI_GetOwnResModule ()),
+        versionStateText.SetText (GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_STATE_PINNED),
             installed->version.ToPrintf ()));
     } else if (installed != nullptr && installed->version == newest.version) {
         versionStateText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_STATE_LATEST), installed->version.ToPrintf ()));
@@ -5882,7 +5882,7 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
             GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_ITEM), static_cast<int> (slot + 1), name.ToPrintf ());
         if (palette.IsShortcutSetByPolicy (slot)) {
             // The office policy's slot (#4422): no other script can take it
-            itemText = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED, ACAPI_GetOwnResModule ()), itemText.ToPrintf ());
+            itemText = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_VERSION_PINNED), itemText.ToPrintf ());
         }
         shortcutPopUp.SetItemText (static_cast<short> (slot + 2), itemText);
     }
@@ -5942,7 +5942,7 @@ void ScriptManager::RefreshShortcutDetails (const LocalScript& script)
                 GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_KEY), keys.ToPrintf ());
             GS::UniString infoText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_IN_MENU), menuText.ToPrintf ()) + "\n" + keyLine;
             if (slotSetByPolicy) {
-                infoText = RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SET_BY_POLICY, ACAPI_GetOwnResModule ()) + ". " + infoText;
+                infoText = GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SET_BY_POLICY) + ". " + infoText;
             }
             shortcutInfoText.SetText (infoText);
         } else {
@@ -7117,7 +7117,7 @@ void ScriptManager::LayoutBottomLine ()
     }
     // When the catalogue was read, or why there is no marketplace (#3040)
     if (marketplaceOff) {
-        catalogueTimeText.SetText (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN, ACAPI_GetOwnResModule ()));
+        catalogueTimeText.SetText (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_MARKETPLACE_HIDDEN));
     }
     catalogueTimeText.SetTextColor (Gfx::Color (0x80, 0x80, 0x80));
     const short timeWidth = widthOf (catalogueTimeText, catalogueTimeText.GetText ());

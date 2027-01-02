@@ -1,4 +1,5 @@
 #include "ShareDialog.hpp"
+#include "AddOnLanguage.hpp"
 #include "WebLinks.hpp"
 
 #include "APIEnvir.h"
@@ -46,7 +47,7 @@ static constexpr GS::USize MaxAnswerSize = 64 * 1024;
 
 static GS::UniString ShareText (Int32 index)
 {
-    return RSGetIndString (ID_SHARE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_SHARE_STRINGS, index);
 }
 
 // Whether the bytes are well-formed UTF-8 (Table 3-7 of the Unicode Standard) without NUL characters. Converting
@@ -202,7 +203,7 @@ bool UpdateConfigFile (const std::function<void (JSON::ObjectValue&)>& change)
 {
     JSON::ObjectValueRef config = ReadConfigObject ();
     if (config == nullptr) {
-        ACAPI_WriteReport (RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED, ACAPI_GetOwnResModule ()), false,
+        ACAPI_WriteReport (GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED), false,
             GetConfigFileLocation ().ToDisplayText ().ToPrintf ());
         return false;
     }
@@ -228,7 +229,7 @@ bool UpdateConfigFile (const std::function<void (JSON::ObjectValue&)>& change)
         }
     }
     if (err != NoError) {
-        ACAPI_WriteReport (RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED, ACAPI_GetOwnResModule ()), false,
+        ACAPI_WriteReport (GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED), false,
             GetConfigFileLocation ().ToDisplayText ().ToPrintf ());
         return false;
     }
@@ -519,7 +520,7 @@ void ShareDialog::OpenWithFileDialog ()
 }
 
 ShareDialog::ShareDialog (const IO::Location& scriptIn, const GS::UniString& contentIn)
-    : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_SHARE_DIALOG, ACAPI_GetOwnResModule ())
+    : DG::ModalDialog (GetLocalizedResModule (), ID_SHARE_DIALOG, ACAPI_GetOwnResModule ())
     , script (scriptIn)
     , content (contentIn)
     , shareButton (GetReference (), ID_SHARE_DIALOG_SHARE_BUTTON)
@@ -680,7 +681,7 @@ void YourSharesDialog::Open ()
 }
 
 YourSharesDialog::YourSharesDialog ()
-    : DG::ModalDialog (ACAPI_GetOwnResModule (), ID_YOUR_SHARES_DIALOG, ACAPI_GetOwnResModule ())
+    : DG::ModalDialog (GetLocalizedResModule (), ID_YOUR_SHARES_DIALOG, ACAPI_GetOwnResModule ())
     , closeButton (GetReference (), ID_YOUR_SHARES_DIALOG_CLOSE_BUTTON)
     , sharesList (GetReference (), ID_YOUR_SHARES_DIALOG_LIST)
     , detailsText (GetReference (), ID_YOUR_SHARES_DIALOG_DETAILS_TEXT)

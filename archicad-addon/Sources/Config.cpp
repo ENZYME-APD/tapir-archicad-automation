@@ -1,4 +1,5 @@
 #include "Config.hpp"
+#include "AddOnLanguage.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
 #include "ObjectStateJSONConversion.hpp"
@@ -102,7 +103,7 @@ void Config::LoadFromFile (IO::File& file)
     file.Close ();
     if (err != NoError || os.IsEmpty ()) {
         ACAPI_WriteReport (
-            RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_LOAD_FAILED, ACAPI_GetOwnResModule ()),
+            GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_LOAD_FAILED),
             false,
             file.GetLocation().ToDisplayText().ToPrintf()
         );
@@ -194,7 +195,7 @@ void Config::SaveToFile (IO::File& file) const
     file.Close ();
     if (err != NoError) {
         ACAPI_WriteReport (
-            RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED, ACAPI_GetOwnResModule ()),
+            GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED),
             false,
             file.GetLocation().ToDisplayText().ToPrintf()
         );
