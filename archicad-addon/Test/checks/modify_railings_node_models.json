@@ -1,6 +1,7 @@
 {
   "title": "ModifyRailings sets the handrail end, top rail end and rail connection models and the visible post count of one railing node, and GetDetailsOfElements reads them back (#3938)",
   "minTapir": "2.2.1",
+  "minArchicad": "27",
   "steps": [
     {
       "id": "a two-segment railing",

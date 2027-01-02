@@ -237,6 +237,10 @@
         'Passare un nodo di parapetto da statico ad associativo e viceversa (<code>isStatic</code>)',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         'Niente: un parapetto creato da <a href="../archicad-addon/#CreateRailings">CreateRailings</a> è statico; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> legge <code>isStatic</code> di ogni nodo.',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        'In Archicad 26, modificare un nodo o un segmento di un parapetto posizionato (offset del montante, numero di montanti visibili, modelli di terminale e di raccordo del corrimano, altezza o offset)',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        'Modificarlo a mano nelle impostazioni del parapetto in Archicad 26, oppure usare Archicad 28 o successivo, che lo mantiene. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> segnala quando Archicad 26 non ha mantenuto nulla e lascia il parapetto com’era.',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         'Impostare linkToSettings.newCreationMode di una copertura o di un guscio esistente',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':

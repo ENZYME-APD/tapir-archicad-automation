@@ -1,6 +1,7 @@
 {
   "title": "ModifyRailings: one segment and one node of a two-segment railing, the rest kept, then height for every segment (#2446)",
   "minTapir": "2.0.1",
+  "minArchicad": "27",
   "steps": [
     {
       "id": "create a two-segment railing on story 0",

@@ -1,6 +1,7 @@
 {
   "title": "ModifyRailings sets the rail end model of one node of a railing, and GetDetailsOfElements reads it and the node's post model back (#3938)",
   "minTapir": "2.2.1",
+  "minArchicad": "27",
   "steps": [
     {
       "id": "a two-segment railing",

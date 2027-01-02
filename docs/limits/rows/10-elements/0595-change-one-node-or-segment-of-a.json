@@ -1,0 +1,28 @@
+{
+  "want": {
+    "en": "In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)",
+    "de": "In Archicad 26 einen Knoten oder ein Segment eines platzierten Geländers ändern (Pfostenversatz, Anzahl sichtbarer Pfosten, Modelle der Handlaufenden und -verbindungen, Höhe oder Versätze)",
+    "es": "En Archicad 26, cambiar un nodo o un segmento de una barandilla colocada (desfase del poste, número de postes visibles, modelos de extremo y de conexión del pasamanos, altura o desfases)",
+    "fr": "Dans Archicad 26, modifier un nœud ou un segment d’un garde-corps placé (décalage du poteau, nombre de poteaux visibles, modèles d’extrémité et de raccord de lisse, hauteur ou décalages)",
+    "hi": "Archicad 26 में रखी गई रेलिंग का एक नोड या सेगमेंट बदलना (पोस्ट ऑफ़सेट, दिखने वाले पोस्ट की संख्या, रेल छोर और रेल कनेक्शन मॉडल, ऊँचाई या ऑफ़सेट)",
+    "it": "In Archicad 26, modificare un nodo o un segmento di un parapetto posizionato (offset del montante, numero di montanti visibili, modelli di terminale e di raccordo del corrimano, altezza o offset)",
+    "ja": "Archicad 26 で、配置済みの手すりの1つのノードまたはセグメントを変更する (支柱オフセット、表示する支柱の数、レール端部とレール接続のモデル、高さやオフセット)",
+    "zh": "在 Archicad 26 中更改已放置栏杆的单个节点或分段（立柱偏移、可见立柱数、扶手端部和扶手连接模型、高度或偏移）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.",
+    "de": "In Archicad 26 von Hand in den Einstellungen des Geländers ändern oder Archicad 28 oder neuer verwenden, das die Werte behält. <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> meldet, wenn Archicad 26 nichts behalten hat, und lässt das Geländer unverändert.",
+    "es": "Cambiarlo a mano en la configuración de la barandilla en Archicad 26, o usar Archicad 28 o posterior, que lo conserva. <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> indica cuándo Archicad 26 no conservó nada y deja la barandilla como estaba.",
+    "fr": "Le modifier à la main dans les paramètres du garde-corps dans Archicad 26, ou utiliser Archicad 28 ou plus récent, qui le conserve. <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> signale quand Archicad 26 n’a rien conservé et laisse le garde-corps tel quel.",
+    "hi": "Archicad 26 में रेलिंग की सेटिंग्स में इसे हाथ से बदलें, या Archicad 28 या बाद का संस्करण इस्तेमाल करें, जो इसे रखता है। <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> बताता है जब Archicad 26 ने कुछ नहीं रखा, और रेलिंग को पहले जैसा छोड़ देता है।",
+    "it": "Modificarlo a mano nelle impostazioni del parapetto in Archicad 26, oppure usare Archicad 28 o successivo, che lo mantiene. <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> segnala quando Archicad 26 non ha mantenuto nulla e lascia il parapetto com’era.",
+    "ja": "Archicad 26 では手すりの設定で手動で変更するか、値を保持する Archicad 28 以降を使います。<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> は Archicad 26 が何も保持しなかったときにそれを伝え、手すりを元のままにします。",
+    "zh": "在 Archicad 26 中手动在栏杆设置里更改，或使用会保留这些值的 Archicad 28 或更高版本。Archicad 26 未保留任何值时，<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 会说明，并保持栏杆原样。"
+  },
+  "evidence": "In Archicad 26 GER, <code>ACAPI_Element_Change</code> on an <code>API_RailingNodeType</code> or <code>API_RailingSegmentType</code> subelement answers <code>APIERR_BADPARS</code> whatever field its mask gives (#4565), and the node written into the railing&rsquo;s <code>API_ElementMemo::railingNodes</code> (<code>APIdefs_Elements.h</code>) keeps none of its values either: postOffset, visiblePostNum, railEnd, toprailEnd, handrailEnds, railConnection, handrailConnections and toprailConnection, each written alone, read back as before (community test of #4675 on Archicad 26 GER, checked in Archicad). The post model of a node (#4676) and the height, offsets and rail models of a segment read back as before too. Archicad 28 GER and 30 INT keep them.",
+  "issues": [
+    4674,
+    4676
+  ]
+}

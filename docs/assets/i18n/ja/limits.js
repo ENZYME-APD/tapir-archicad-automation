@@ -227,6 +227,10 @@
         '手すりのノードを静的と関連付けの間で切り替える (<code>isStatic</code>)',
     'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
         'なし: <a href="../archicad-addon/#CreateRailings">CreateRailings</a> で作成した手すりは静的です。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は各ノードの <code>isStatic</code> を読み取ります。',
+    'In Archicad 26, change one node or segment of a placed railing (its post offset, visible post count, rail end and rail connection models, height or offsets)':
+        'Archicad 26 で、配置済みの手すりの1つのノードまたはセグメントを変更する (支柱オフセット、表示する支柱の数、レール端部とレール接続のモデル、高さやオフセット)',
+    'Change it by hand in the settings of the railing in Archicad 26, or use Archicad 28 or later, which keeps it. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> says when Archicad 26 kept nothing and leaves the railing as it was.':
+        'Archicad 26 では手すりの設定で手動で変更するか、値を保持する Archicad 28 以降を使います。<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> は Archicad 26 が何も保持しなかったときにそれを伝え、手すりを元のままにします。',
     'Set linkToSettings.newCreationMode of an existing roof or shell':
         '既存の屋根またはシェルの linkToSettings.newCreationMode を設定する',
     'Set the home story link with linkToSettings.homeStoryDifference in <a href="../archicad-addon/#ModifyRoofs">ModifyRoofs</a> or <a href="../archicad-addon/#ModifyShells">ModifyShells</a>: newCreationMode only tells Archicad how to read the home story of an element being created. Both answer an error for a newCreationMode Archicad did not keep, with the rest of the item written.':

@@ -1,6 +1,7 @@
 {
   "title": "ModifyRailings sets the top rail, handrail and rail models of one railing segment, and GetDetailsOfElements reads them back",
   "minTapir": "2.2.1",
+  "minArchicad": "27",
   "steps": [
     {
       "id": "a two-segment railing",
