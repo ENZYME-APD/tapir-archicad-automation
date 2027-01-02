@@ -25,7 +25,8 @@ struct LocalScript
     IO::Location  fileLocation;
     GS::UniString name;          // the docstring's title, or the file name when it has none
     GS::UniString fileName;
-    GS::UniString source;        // its family (#4435): Built-in, Marketplace, Office or Personal (as Tapir > Settings... renamed them)
+    GS::UniString source;        // its family (#4435): Built-in, Marketplace, Office, Personal (as Tapir > Settings... renamed them),
+                                 // Linked folders or GitHub repositories
     GS::UniString place;         // where in its family: the office source's name, the subfolder of the custom-scripts folder,
                                  // or the folder's or repository's name; empty for the family itself
     GS::UniString webUrl;        // the script's page on GitHub for a repository's script; empty for a local file

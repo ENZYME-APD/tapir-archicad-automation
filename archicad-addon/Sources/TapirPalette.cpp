@@ -1922,12 +1922,21 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
     return entry;
 }
 
-// Where a script comes from, for the Script Manager's Scripts tab, as one of four families (#4435) and its place in it:
+// A script's file name as the lists show it, without its .py (the details show the whole name)
+static GS::UniString WithoutPyExtension (const GS::UniString& fileName)
+{
+    if (fileName.GetLength () > 3 && GS::UniString (fileName.GetSuffix (3)).Compare (".py", CaseInsensitive) == GS::UniString::Equal) {
+        return GS::UniString (fileName.GetPrefix (fileName.GetLength () - 3));
+    }
+    return fileName;
+}
+
+// Where a script comes from, for the Script Manager's Installed tab, as a family (#4435) and its place in it:
 // a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace; one of a folder
-// source of the office policy is Office, its place the source's name; everything else is the user's own, Personal:
-// the scripts they added, those of the custom-scripts folder (a subfolder's name as its place, as the dropdown's
-// heading, #4380) and the folders and repositories of config.json (their names as the place), a folder added to
-// localFolders by hand included, as Tapir cannot tell who put it there.
+// source of the office policy is Office, its place the source's name; a folder of config.json (localFolders, also
+// one added there by hand) is Linked folders and a GitHub repository GitHub repositories, their names as the place;
+// everything else is the user's own, Personal: the scripts they added and those of the custom-scripts folder (a
+// subfolder's name as its place, as the dropdown's heading, #4380).
 static void GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName,
     const OfficePolicy::FolderSource* officeFolder, GS::UniString& family, GS::UniString& place)
 {
@@ -1954,6 +1963,7 @@ static void GetScriptSource (const Config::Repository* repo, const GS::UniString
             family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE);
             place = officeFolder->name;
         } else {
+            family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_LINKED_FOLDERS);
             place = sourceName;
         }
         return;
@@ -1973,6 +1983,7 @@ static void GetScriptSource (const Config::Repository* repo, const GS::UniString
             return;
         }
     }
+    family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_GITHUB_REPOSITORIES);
     place = repo->displayName.IsEmpty () ? repo->repoOwner + "/" + repo->repoName : repo->displayName;
 }
 
@@ -1996,7 +2007,7 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             if (popUpItemData->fileLocation.GetLastLocalName (&name) == NoError) {
                 script.fileName = name.ToString ();
             }
-            script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
+            script.name = popUpItemData->info.title.IsEmpty () ? WithoutPyExtension (script.fileName) : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
             if (list.first != &marketplaceScripts) {
                 const OfficePolicy::FolderSource* officeFolder = list.second || popUpItemData->repo != nullptr ? nullptr :
@@ -3404,6 +3415,37 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
     SetRunButtonIcon ();
 }
 
+// The helper folders the scripts import, aclib, utilities and content, and a package's __init__.py, are no scripts:
+// no list shows them, from any source, but they stay where they are, so the scripts still import them.
+static bool IsHelperFolderName (const GS::UniString& name)
+{
+    for (const char* helper : { "aclib", "utilities", "content" }) {
+        if (name.Compare (helper, CaseInsensitive) == GS::UniString::Equal) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool IsPackageInitFile (const GS::UniString& fileName)
+{
+    return fileName.Compare ("__init__.py", CaseInsensitive) == GS::UniString::Equal;
+}
+
+// A file of a source by its path in the source ("sub/folder/script.py"): in a helper folder, or an __init__.py
+static bool IsHelperPath (const GS::UniString& relativePath)
+{
+    GS::UniString rest = relativePath;
+    rest.ReplaceAll ("\\", "/");
+    for (UIndex slash = rest.FindFirst ('/'); slash != MaxUIndex; slash = rest.FindFirst ('/')) {
+        if (IsHelperFolderName (GS::UniString (rest.GetPrefix (slash)))) {
+            return true;
+        }
+        rest = GS::UniString (rest.GetSuffix (rest.GetLength () - slash - 1));
+    }
+    return IsPackageInitFile (rest);
+}
+
 bool TapirPalette::PrepareScript (PopUpItemData& popUpData)
 {
     if (!IsValidLocation (popUpData.fileLocation)) {
@@ -3412,6 +3454,9 @@ bool TapirPalette::PrepareScript (PopUpItemData& popUpData)
 
     IO::Name name;
     popUpData.fileLocation.GetLastLocalName (&name);
+    if (IsPackageInitFile (name.ToString ())) {
+        return false;
+    }
 
 #if defined (macintosh)
     if (name.ToString ().BeginsWith ('.')) {
@@ -4345,6 +4390,9 @@ void TapirPalette::AddScriptsFromRepositories ()
         CollectFilesInFolder (repoDownloadLoc, GS::EmptyUniString, files);
 
         for (const auto& kv : files) {
+            if (IsHelperPath (kv.first)) {
+                continue;
+            }
             const GS::UniString repoLoc = repo.repoOwner + "/" + repo.repoName + "/" + kv.first;
             const IO::Location& fileLoc = kv.second;
             IO::RelativeLocation relLoc = repoRelativeLoc;
@@ -4422,6 +4470,9 @@ void TapirPalette::AddScriptsFromLocalFolders ()
         std::map<GS::UniString, IO::Location> files;
         CollectFilesInFolder (folderLoc, GS::EmptyUniString, files);
         for (const auto& kv : files) {
+            if (IsHelperPath (kv.first)) {
+                continue;
+            }
             if (exclude.IsSet ()) {
                 if (exclude.Matches (kv.first.ToCStr ().Get ())) {
                     ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_SKIP_USE_EXCLUDED), false, kv.first.ToPrintf ());
@@ -4467,11 +4518,10 @@ void TapirPalette::AddScriptsFromCustomScriptsFolder ()
     IO::Folder customScriptsFolder (customScriptsFolderLoc);
     customScriptsFolder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
         if (isFolder) {
-            // Folders starting with '.' or '_' (__pycache__, .venv) and utilities (the helper modules of the
-            // repository's and marketplace scripts) hold no scripts to list.
+            // Folders starting with '.' or '_' (__pycache__, .venv) and the helper folders (aclib, utilities,
+            // content: the modules the scripts import) hold no scripts to list.
             const GS::UniString folderName = name.ToString ();
-            if (!folderName.BeginsWith ('.') && !folderName.BeginsWith ('_') &&
-                folderName.Compare ("utilities", CaseInsensitive) != GS::UniString::Equal) {
+            if (!folderName.BeginsWith ('.') && !folderName.BeginsWith ('_') && !IsHelperFolderName (folderName)) {
                 subfolderNames.push_back (name);
             }
             return;

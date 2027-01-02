@@ -2547,13 +2547,24 @@ static bool MatchesSourceKey (const LocalScript& script, const GS::UniString& ke
     return IsPlaceKey (key) ? key == SourceKey (script.source, script.place) : key == script.source;
 }
 
-// The Source column: the family, an office script by its source's name (Office when it has none, #4435)
+// The families of the folders and repositories of config.json, which the user links and removes
+static bool IsLinkedFamily (const GS::UniString& family)
+{
+    return family == LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_LINKED_FOLDERS) || family == LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_GITHUB_REPOSITORIES);
+}
+
+// A folder or repository of config.json, which Remove unlinks; the office's come from its policy (#4435)
+static bool IsLinkedSource (const LocalScript& script)
+{
+    return (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository) && !script.place.IsEmpty () &&
+        IsLinkedFamily (script.source);
+}
+
+// The Source column: the folder or repository a script is in (a linked folder, a GitHub repository, a subfolder of
+// the custom-scripts folder, an office source), else its family (Marketplace, Personal, ...)
 static GS::UniString SourceColumnText (const LocalScript& script)
 {
-    if (script.kind == LocalScriptKind::LocalFolder && !script.place.IsEmpty () && script.source == LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE)) {
-        return script.place;
-    }
-    return script.source;
+    return script.place.IsEmpty () ? script.source : script.place;
 }
 
 // Where exactly a script is, for its details: the folder or repository it comes from, the subfolder of the
@@ -3503,8 +3514,7 @@ void ScriptManager::RefreshFilterList ()
             { FilterNew, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW) },
             { FilterInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_INSTALLED_COLUMN) },
             { FilterUpdates, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES) },
-            { FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED) },
-            { FilterWasBuiltIn, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_WAS_BUILT_IN) } }, true);
+            { FilterNotInstalled, ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED) } }, true);
         addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, true);
         // A group of its own, apart from the statuses. Only the catalogue says for which
         // Archicad and Tapir a script is made, so the group is Marketplace's only.
@@ -5110,7 +5120,8 @@ void ScriptManager::CollectLocalSources ()
     // The four families (#4435), each followed by its places when it has more than one (its scripts of no place, such
     // as those directly in the custom-scripts folder, are one of them, though not a filter of its own)
     GS::Array<GS::UniString> families;
-    const Int32 firstSources[] = { ID_LOCAL_SCRIPT_STRINGS_BUILT_IN, ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE, ID_LOCAL_SCRIPT_STRINGS_OFFICE, ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS };
+    const Int32 firstSources[] = { ID_LOCAL_SCRIPT_STRINGS_BUILT_IN, ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE, ID_LOCAL_SCRIPT_STRINGS_OFFICE, ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS,
+        ID_LOCAL_SCRIPT_STRINGS_LINKED_FOLDERS, ID_LOCAL_SCRIPT_STRINGS_GITHUB_REPOSITORIES };
     for (Int32 index : firstSources) {
         families.Push (FixedSourceName (index));   // as Tapir > Settings... renamed it
     }
@@ -5138,7 +5149,8 @@ void ScriptManager::CollectLocalSources ()
             continue;
         }
         localSources.Push (family);
-        if (places.GetSize () + (hasNoPlace ? 1 : 0) > 1) {
+        // Linked folders and GitHub repositories list each of theirs, even a single one, under them
+        if (places.GetSize () + (hasNoPlace ? 1 : 0) > 1 || (IsLinkedFamily (family) && !places.IsEmpty ())) {
             for (const GS::UniString& place : places) {
                 localSources.Push (SourceKey (family, place));
             }
@@ -6151,32 +6163,15 @@ void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEve
         if (code < FilterSourceFirst || code >= FilterCategoryFirst || static_cast<UIndex> (code - FilterSourceFirst) >= localSources.GetSize ()) {
             return;
         }
-        // A folder or repository of config.json, a place of Personal (#4435): the office's are the policy's
-        GS::UniString key = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
+        // A folder or repository of config.json, listed under Linked folders or GitHub repositories (#4435): the
+        // office's are the policy's
+        const GS::UniString key = localSources[static_cast<UIndex> (code - FilterSourceFirst)];
         if (!IsPlaceKey (key)) {
-            // Personal of a single place lists no place of its own, so its row stands for that place
-            if (key != FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS)) {
-                return;
-            }
-            GS::UniString onlyPlace;
-            for (const LocalScript& script : localScripts) {
-                if (script.source != key) {
-                    continue;
-                }
-                if (script.place.IsEmpty () || (!onlyPlace.IsEmpty () && onlyPlace != script.place)) {
-                    return;
-                }
-                onlyPlace = script.place;
-            }
-            if (onlyPlace.IsEmpty ()) {
-                return;
-            }
-            key = SourceKey (key, onlyPlace);
+            return;
         }
         const GS::UniString source = KeyPlace (key);
         for (const LocalScript& script : localScripts) {
-            if (MatchesSourceKey (script, key) && script.source == FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS) &&
-                (script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository)) {
+            if (MatchesSourceKey (script, key) && IsLinkedSource (script)) {
                 const LocalScript sourceScript = script;
                 const std::vector<std::pair<ULong, GS::UniString>> items = {
                     { RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), source.ToPrintf ()) }
@@ -6268,8 +6263,7 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
     if (removeText != 0) {
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveCommand, ManagerText (removeText));
-    } else if ((script.kind == LocalScriptKind::LocalFolder || script.kind == LocalScriptKind::Repository) && !script.place.IsEmpty () &&
-        script.source == FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS)) {
+    } else if (IsLinkedSource (script)) {
         // A folder or repository of config.json; the office's come from its policy (#4435)
         items.emplace_back (0, GS::EmptyUniString);
         items.emplace_back (RemoveSourceCommand, GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE), script.place.ToPrintf ()));

@@ -300,6 +300,8 @@
 // The family of the office policy's folder sources (#4435), and a family with its place in the details
 #define ID_LOCAL_SCRIPT_STRINGS_OFFICE                    31
 #define ID_LOCAL_SCRIPT_STRINGS_FAMILY_AND_PLACE          32
+#define ID_LOCAL_SCRIPT_STRINGS_LINKED_FOLDERS            33   // the folders of config.json (localFolders)
+#define ID_LOCAL_SCRIPT_STRINGS_GITHUB_REPOSITORIES       34   // the GitHub repositories of config.json
 
 #define ID_AUTOUPDATE_STRINGS           32011
 #define ID_AUTOUPDATE_NEWVERSION_ALERT_TITLE 1
