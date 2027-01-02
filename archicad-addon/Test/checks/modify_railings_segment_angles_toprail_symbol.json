@@ -11,6 +11,21 @@
       "stopOnFail": true
     },
     {
+      "id": "node 1 joins its top rails with a gooseneck connection, not the connection type of the template's railing (none in some templates, which places no connection)",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "nodes": [{"index": 1, "toprailConnection": {"connectionType": "GooseneckRailConnection"}}]}] },
+      "expect": [{"path": "executionResults[0].success", "eq": true, "name": "top rail connection type of node 1 written"}],
+      "stopOnFail": true
+    },
+    {
+      "id": "read the top rail connection type of node 1 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
+      "expect": [{"path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 top rail connection type Gooseneck"}]
+    },
+    {
       "id": "the components of the railing",
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
