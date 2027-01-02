@@ -853,6 +853,159 @@ GS::ObjectState CreateLayoutCommand::Execute (const GS::ObjectState& parameters,
     return CreateDatabasesResponse (databases);
 }
 
+CreateMasterLayoutsCommand::CreateMasterLayoutsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String CreateMasterLayoutsCommand::GetName () const
+{
+    return "CreateMasterLayouts";
+}
+
+GS::Optional<GS::UniString> CreateMasterLayoutsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "masterLayoutsData": {
+                "type": "array",
+                "description": "One item per new master layout.",
+                "items": { "$ref": "#/MasterLayoutCreationData" },
+                "minItems": 1
+            }
+        },
+        "additionalProperties": false,
+        "required": ["masterLayoutsData"]
+    })";
+}
+
+GS::Optional<GS::UniString> CreateMasterLayoutsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "databases": {
+                "type": "array",
+                "description": "One item per input item, in the same order: the databaseId of the new master layout, which the 2D creation commands, GetLayoutSettings and SetLayoutSettings take, and the navigatorItemId of its Layout Book item, or an error.",
+                "items": {
+                    "oneOf": [
+                        { "$ref": "#/CreatedDatabase" },
+                        { "$ref": "#/ErrorItem" }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": ["databases"]
+    })";
+}
+
+GS::ObjectState CreateMasterLayoutsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
+{
+    GS::Array<GS::ObjectState> items;
+    GS::ObjectState errorResponse;
+    if (!GetItems (parameters, "masterLayoutsData", items, errorResponse)) {
+        return errorResponse;
+    }
+
+    GS::Array<GS::ObjectState> databases;
+    for (const auto& item : items) {
+        GS::UniString name;
+        if (!item.Get ("name", name) || name.IsEmpty ()) {
+            databases.Push (CreateErrorResponse (APIERR_BADPARS, "name is required."));
+            continue;
+        }
+
+        double paperWidth = 0.0, paperHeight = 0.0;
+        const bool widthGiven  = item.Get ("paperWidth", paperWidth);
+        const bool heightGiven = item.Get ("paperHeight", paperHeight);
+        if (widthGiven != heightGiven) {
+            databases.Push (CreateErrorResponse (APIERR_BADPARS, "paperWidth and paperHeight must be given together."));
+            continue;
+        }
+        if (widthGiven && (paperWidth <= 0.0 || paperHeight <= 0.0)) {
+            databases.Push (CreateErrorResponse (APIERR_BADPARS, "paperWidth and paperHeight must be greater than 0."));
+            continue;
+        }
+
+        static const char* const marginKeys[] = { "leftMargin", "topMargin", "rightMargin", "bottomMargin" };
+        bool marginGiven = false;
+        bool negativeMargin = false;
+        for (const char* key : marginKeys) {
+            double margin = 0.0;
+            if (item.Get (key, margin)) {
+                marginGiven = true;
+                negativeMargin |= margin < 0.0;
+            }
+        }
+        if (negativeMargin) {
+            databases.Push (CreateErrorResponse (APIERR_BADPARS, "A margin cannot be negative."));
+            continue;
+        }
+
+        // CreateLayout, SetLayoutSettings and the copy workflow find a master layout by its name,
+        // so a second master of the same name is not made.
+        if (FindMasterLayoutDatabaseByName (name).HasValue ()) {
+            databases.Push (CreateErrorResponse (APIERR_NAMEALREADYUSED,
+                GS::UniString::Printf ("A master layout named \"%T\" already exists; nothing was created.", name.ToPrintf ())));
+            continue;
+        }
+
+        API_DatabaseInfo dbInfo = {};
+        dbInfo.typeID = APIWind_MasterLayoutID;
+        SetUCharProperty (&item, "name", dbInfo.name);
+        const GSErrCode createErr = ACAPI_Database_NewDatabase (&dbInfo);
+        if (createErr != NoError) {
+            databases.Push (CreateErrorResponse (createErr, "Failed to create the master layout."));
+            continue;
+        }
+
+        // A new master starts with the template's default size and margins; the ones given replace them.
+        // A failed change deletes the master again, so no master is left with settings nobody asked for.
+        if (widthGiven || marginGiven) {
+            API_LayoutInfo layoutInfo = {};
+            GSErrCode setErr = ACAPI_Navigator_GetLayoutSets (&layoutInfo, &dbInfo.databaseUnId);
+            if (setErr == NoError) {
+                if (widthGiven) {
+                    layoutInfo.sizeX = paperWidth;
+                    layoutInfo.sizeY = paperHeight;
+                }
+                item.Get ("leftMargin",   layoutInfo.leftMargin);
+                item.Get ("topMargin",    layoutInfo.topMargin);
+                item.Get ("rightMargin",  layoutInfo.rightMargin);
+                item.Get ("bottomMargin", layoutInfo.bottomMargin);
+                setErr = ACAPI_Navigator_ChangeLayoutSets (&layoutInfo, &dbInfo.databaseUnId);
+            }
+            delete layoutInfo.customData;
+            layoutInfo.customData = nullptr;
+
+            if (setErr != NoError) {
+                API_DatabaseInfo deleteInfo = dbInfo;
+                const GSErrCode deleteErr = ACAPI_Database_DeleteDatabase (&deleteInfo);
+                databases.Push (CreateErrorResponse (setErr, deleteErr == NoError
+                    ? "Archicad did not take the paper size or margins of the master layout, so the new master layout was deleted again."
+                    : "Archicad did not take the paper size or margins of the master layout, and the new master layout could not be deleted again: delete it in the Layout Book."));
+                continue;
+            }
+        }
+
+        // Best-effort flush of the new database, as CreateLayout does (#1428). Error ignored.
+#ifdef ServerMainVers_2700
+        ACAPI_Database_RedrawCurrentDatabase ();
+#endif
+
+        GS::ObjectState created = CreateDatabaseIdObjectState (DatabaseIdResolver::Instance ().GetIdOfDatabase (dbInfo));
+        const auto navItem = FindMasterLayoutNavigatorItem (dbInfo.databaseUnId);
+        if (navItem.HasValue ()) {
+            created.Add ("navigatorItemId", CreateGuidObjectState (navItem.Get ().guid));
+        }
+        databases.Push (created);
+    }
+
+    return CreateDatabasesResponse (databases);
+}
+
 // Writes the subset settings given in item (CreateLayoutSubset's fields, all optional) into subSet;
 // the fields that are not given keep their value. Shared by CreateLayoutSubset, which starts from the
 // subset defaults, and ChangeLayoutSubsetSettings, which starts from the subset's own settings.

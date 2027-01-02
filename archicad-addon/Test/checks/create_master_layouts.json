@@ -1,0 +1,146 @@
+{
+  "title": "CreateMasterLayouts creates master layouts without a layout, with the paper size and margins given, which GetLayoutSettings reads back; a line drawn on one by its databaseId is in it; a name another master has and a width without a height are refused (#4685)",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "two new master layouts",
+      "command": "CreateMasterLayouts",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "masterLayoutsData": [
+          {
+            "name": "Tapir check master A3",
+            "paperWidth": 420,
+            "paperHeight": 297,
+            "leftMargin": 0,
+            "topMargin": 0,
+            "rightMargin": 0,
+            "bottomMargin": 0
+          },
+          {
+            "name": "Tapir check master A4",
+            "paperWidth": 210,
+            "paperHeight": 297,
+            "leftMargin": 20,
+            "topMargin": 5,
+            "rightMargin": 7,
+            "bottomMargin": 12
+          }
+        ]
+      },
+      "save": {
+        "a3Db": "databases[0].databaseId.guid",
+        "a3Nav": "databases[0].navigatorItemId.guid",
+        "a4Db": "databases[1].databaseId.guid",
+        "a4Nav": "databases[1].navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "databases", "len": 2, "name": "one item per master layout" },
+        { "path": "databases[0].error", "exists": false, "name": "the A3 master was created" },
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "with its databaseId" },
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "and its Layout Book item" },
+        { "path": "databases[1].error", "exists": false, "name": "the A4 master was created" },
+        { "path": "databases[1].databaseId.guid", "exists": true, "name": "with its databaseId" },
+        { "path": "databases[1].navigatorItemId.guid", "exists": true, "name": "and its Layout Book item" }
+      ]
+    },
+    {
+      "id": "the masters have the name, size and margins given",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": {
+        "layoutDatabaseIds": [
+          { "databaseId": { "guid": "${a3Db}" } },
+          { "databaseId": { "guid": "${a4Db}" } }
+        ]
+      },
+      "expect": [
+        { "path": "layoutSettings[0].layoutName", "eq": "Tapir check master A3", "name": "A3 name" },
+        { "path": "layoutSettings[0].horizontalSize", "approx": 420, "tol": 0.01, "name": "A3 width" },
+        { "path": "layoutSettings[0].verticalSize", "approx": 297, "tol": 0.01, "name": "A3 height" },
+        { "path": "layoutSettings[0].leftMargin", "approx": 0, "tol": 0.01, "name": "A3 left margin" },
+        { "path": "layoutSettings[0].topMargin", "approx": 0, "tol": 0.01, "name": "A3 top margin" },
+        { "path": "layoutSettings[0].rightMargin", "approx": 0, "tol": 0.01, "name": "A3 right margin" },
+        { "path": "layoutSettings[0].bottomMargin", "approx": 0, "tol": 0.01, "name": "A3 bottom margin" },
+        { "path": "layoutSettings[1].layoutName", "eq": "Tapir check master A4", "name": "A4 name" },
+        { "path": "layoutSettings[1].horizontalSize", "approx": 210, "tol": 0.01, "name": "A4 width" },
+        { "path": "layoutSettings[1].verticalSize", "approx": 297, "tol": 0.01, "name": "A4 height" },
+        { "path": "layoutSettings[1].leftMargin", "approx": 20, "tol": 0.01, "name": "A4 left margin" },
+        { "path": "layoutSettings[1].topMargin", "approx": 5, "tol": 0.01, "name": "A4 top margin" },
+        { "path": "layoutSettings[1].rightMargin", "approx": 7, "tol": 0.01, "name": "A4 right margin" },
+        { "path": "layoutSettings[1].bottomMargin", "approx": 12, "tol": 0.01, "name": "A4 bottom margin" }
+      ]
+    },
+    {
+      "id": "a line on the A3 master by its databaseId",
+      "command": "CreateLineElements",
+      "params": {
+        "databaseId": { "guid": "${a3Db}" },
+        "linesData": [
+          { "begCoordinate": { "x": 0.01, "y": 0.01 }, "endCoordinate": { "x": 0.2, "y": 0.01 } }
+        ]
+      },
+      "save": { "line": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "the line was created, not an error" }
+      ]
+    },
+    {
+      "id": "the line is on the A3 master",
+      "command": "GetElementsInCreationOrder",
+      "creates": false,
+      "params": { "databases": [ { "databaseId": { "guid": "${a3Db}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "the master layout was read" },
+        { "path": "elements", "len": 1, "name": "only the line" },
+        { "path": "elements[0].elementId.guid", "eq": "${line}", "name": "the line created on it" }
+      ]
+    },
+    {
+      "id": "[a name another master layout has is refused]",
+      "command": "CreateMasterLayouts",
+      "creates": false,
+      "params": { "masterLayoutsData": [ { "name": "Tapir check master A3" } ] },
+      "expect": [
+        { "path": "databases", "len": 1, "name": "one item" },
+        { "path": "databases[0].error.message", "contains": "already exists", "name": "refused: the name is taken" },
+        { "path": "databases[0].databaseId", "exists": false, "name": "no second master was made" }
+      ]
+    },
+    {
+      "id": "[a paper width without a height is refused]",
+      "command": "CreateMasterLayouts",
+      "creates": false,
+      "params": { "masterLayoutsData": [ { "name": "Tapir check master no height", "paperWidth": 300 } ] },
+      "expect": [
+        { "path": "databases[0].error.message", "contains": "paperWidth and paperHeight must be given together", "name": "refused" },
+        { "path": "databases[0].databaseId", "exists": false, "name": "nothing was made" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": {
+        "navigatorItemIds": [
+          { "navigatorItemId": { "guid": "${a3Nav}" } },
+          { "navigatorItemId": { "guid": "${a4Nav}" } }
+        ]
+      }
+    }
+  ]
+}
