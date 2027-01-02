@@ -1960,6 +1960,7 @@ ScriptManager::ScriptManager ()
     , tabLine (GetReference (), DG::Rect (0, 0, 48, 3))
     , folderIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , reportIcon (GetReference (), DG::Rect (0, 0, 16, 16))
+    , shareOwnButton (GetReference (), DG::Rect (0, 0, 90, 24))
     , filtersFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , detailsFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , minimiseButton (GetReference (), DG::Rect (0, 0, 24, 24))
@@ -2180,6 +2181,8 @@ ScriptManager::ScriptManager ()
     moreLink.Attach (*this);
     minimiseButton.Attach (*this);
     filtersFoldButton.Attach (*this);
+    shareOwnButton.Attach (*this);
+    shareOwnButton.Hide ();
     detailsFoldButton.Attach (*this);
     filtersFoldButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_PANEL_LEFT_ICON));
     detailsFoldButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_PANEL_RIGHT_ICON));
@@ -2342,6 +2345,7 @@ ScriptManager::~ScriptManager ()
     moreLink.Detach (*this);
     minimiseButton.Detach (*this);
     filtersFoldButton.Detach (*this);
+    shareOwnButton.Detach (*this);
     detailsFoldButton.Detach (*this);
     folderIcon.Detach (*this);
     reportIcon.Detach (*this);
@@ -4241,7 +4245,7 @@ void ScriptManager::ApplyNarrowVisibility ()
             &nameText, &bylineText, &followCheckBox, &sponsorLink, &summaryText, &versionLabel, &versionPopUp, &versionStateText, &keepCheckBox,
             &changesLabel, &changesValue, &categoryLabel, &categoryValue, &archicadLabel, &archicadValue, &tapirLabel, &tapirValue,
             &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &readmeBrowser, &reportLink, &folderLink, &reportButton, &folderButton,
-            &severalHideButton, &severalFavouriteButton, &paletteNameLabel, &paletteNameEdit, &shortcutLabel, &shortcutPopUp, &shortcutInfoText, &menuNameLabel, &menuNameEdit,
+            &severalHideButton, &severalFavouriteButton, &shareOwnButton, &paletteNameLabel, &paletteNameEdit, &shortcutLabel, &shortcutPopUp, &shortcutInfoText, &menuNameLabel, &menuNameEdit,
             &runButton, &stopButton, &copyButton, &removeButton, &updateButton, &fixButton, &resultText, &outputButton, &installButton,
             &railLineBottom
         };
@@ -4448,6 +4452,7 @@ void ScriptManager::RefreshGetDetails ()
     severalShown = false;
     severalHideButton.Hide ();
     severalFavouriteButton.Hide ();
+    shareOwnButton.Hide ();
     folderLink.Hide ();
     // The controls of Installed
     DG::Item* const mineItems[] = {
@@ -5495,6 +5500,7 @@ void ScriptManager::RefreshLocalDetails ()
     severalShown = false;
     severalHideButton.Hide ();
     severalFavouriteButton.Hide ();
+    shareOwnButton.Hide ();
     folderLink.Hide ();
 
     // The controls of Marketplace
@@ -5691,6 +5697,9 @@ void ScriptManager::RefreshLocalDetails ()
     copyButton.SetStatus (IsOwnFile (*script) ? CanEditInPlace (*script) : CanMakeOwnCopy ());
     // Uninstall (Use Tapir's version for a kept built-in script), Delete or Remove from list. A script of a folder or
     // repository leaves with its source (the right-click menus), a built-in script cannot be removed.
+    shareOwnButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SHARE_BUTTON));
+    shareOwnButton.SetStatus (CanShare ());
+    shareOwnButton.SetVisibility (IsOwnFile (*script) && !HasSeveralLocalSelected ());
     const Int32 removeText = GetRemoveText (*script);
     removeButton.SetVisibility (removeText != 0);
     if (removeText != 0) {
@@ -7189,7 +7198,7 @@ bool ScriptManager::HasDetailsStrip () const
 
 std::vector<DG::Button*> ScriptManager::StripButtons ()
 {
-    return { &runButton, &stopButton, &copyButton, &updateButton, &severalHideButton, &severalFavouriteButton, &removeButton };
+    return { &runButton, &stopButton, &copyButton, &shareOwnButton, &updateButton, &severalHideButton, &severalFavouriteButton, &removeButton };
 }
 
 // Run (or Stop), Edit, Update and Remove one under the other, their words as tooltips; several scripts selected: what acts
@@ -7201,6 +7210,7 @@ void ScriptManager::LayoutDetailsStrip ()
     }
     SetIconWhenEnabled (updateButton, ID_SCRIPTMANAGER_SMALL_UPDATE_ICON);
     SetIconWhenEnabled (copyButton, ID_SCRIPTMANAGER_SMALL_EDIT_ICON);
+    SetIconWhenEnabled (shareOwnButton, ID_SCRIPTMANAGER_SMALL_SHARE_ICON);
     SetIconWhenEnabled (removeButton, ID_SCRIPTMANAGER_TRASH_ICON);
     const short x = static_cast<short> (GetClientWidth () - (filtersAsMenu ? 12 : Spacing) - StripButtonSize);
     short y = BarTop ();
@@ -7374,6 +7384,7 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
     reportIcon.SetVisibility (reportLink.IsVisible ());
     SetIconWhenEnabled (updateButton, ID_SCRIPTMANAGER_SMALL_UPDATE_ICON);
     SetIconWhenEnabled (copyButton, ID_SCRIPTMANAGER_SMALL_EDIT_ICON);
+    SetIconWhenEnabled (shareOwnButton, ID_SCRIPTMANAGER_SMALL_SHARE_ICON);
     SetIconWhenEnabled (removeButton, ID_SCRIPTMANAGER_TRASH_ICON);
     const short height = GetClientHeight ();
     // DG does not repaint what a moved item leaves behind (the details drew over themselves until the window
@@ -7573,10 +7584,10 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
             shareRow ({ &severalHideButton, &severalFavouriteButton });
             shareRow ({ &updateButton });
         } else if (detailsBelow) {
-            shareRow ({ &runButton, &stopButton, &updateButton, &copyButton, &removeButton });   // the list keeps the height
+            shareRow ({ &runButton, &stopButton, &updateButton, &copyButton, &shareOwnButton, &removeButton });   // the list keeps the height
             shareRow ({ &fixButton });
         } else {
-            shareRow ({ &updateButton, &copyButton, &removeButton });
+            shareRow ({ &updateButton, &copyButton, &shareOwnButton, &removeButton });
             shareRow ({ &fixButton });
             shareRow ({ &runButton, &stopButton });   // Run, or Stop while it runs (ShowRunResultRows)
         }
@@ -7728,6 +7739,11 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     } else if (ev.GetSource () == &newScriptButton) {
         if (CanMakeNewScript ()) {
             NewScript ();
+        }
+    } else if (ev.GetSource () == &shareOwnButton) {
+        const LocalScript* local = GetSelectedLocalScript ();
+        if (local != nullptr && IsOwnFile (*local)) {
+            ShareDialog::Open (local->fileLocation);
         }
     } else if (ev.GetSource () == &filtersFoldButton || ev.GetSource () == &detailsFoldButton) {
         FoldSideBar (ev.GetSource () == &filtersFoldButton);
@@ -9382,6 +9398,10 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
     }
     if (ev.GetSource () == &paletteHintText && isOnPaletteTab) {   // the rest of the Palette tab's help
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_PALETTE_LIST);
+        return;
+    }
+    if (ev.GetSource () == &shareOwnButton && shareOwnButton.IsEnabled ()) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_SHARE);
         return;
     }
     if (HasDetailsStrip ()) {

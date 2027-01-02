@@ -261,6 +261,10 @@
     "ManagerSmallPanelRight"
 }
 
+'GICN' ID_SCRIPTMANAGER_SMALL_SHARE_ICON "ManagerSmallShare" {
+    "ManagerSmallShare"
+}
+
 'GICN' ID_SCRIPTMANAGER_SMALL_UPDATE_ICON "ManagerSmallUpdate" {
     "ManagerSmallUpdate"
 }

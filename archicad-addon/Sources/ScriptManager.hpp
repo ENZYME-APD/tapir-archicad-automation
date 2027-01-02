@@ -306,6 +306,7 @@ private:
     DG::IconItem         tabLine;      // the green line under the chosen tab
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
+    DG::Button           shareOwnButton;      // Share..., for a script of the user's own
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
     DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar

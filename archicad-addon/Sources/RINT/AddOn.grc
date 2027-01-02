@@ -599,7 +599,8 @@
 /* [285] */ "Show the filters"
 /* [286] */ "Hide the details"
 /* [287] */ "Show the details"
-/* [288] */ "Hide this column"
+/* [288] */ "Share..."
+/* [289] */ "Share this script with other Tapir users"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
