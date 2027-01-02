@@ -1,6 +1,6 @@
 {
   "title": "ChangeLibraryPartOfElements changes the zone stamp of a Zone, and its parameters stay readable; it never answers success while the zone keeps its stamp (#4610)",
-  "minTapir": "3.2.0",
+  "minTapir": "3.2.1",
   "minArchicad": "27",
   "steps": [
     {
@@ -31,12 +31,12 @@
     },
     {
       "id": "the zone's own stamp",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
-      "save": { "firstStampIndex": "elementFields[0].fields.libInd" },
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ] },
+      "save": { "firstStampIndex": "detailsOfElements[0].details.stampLibraryPartIndex" },
       "expect": [
-        { "path": "elementFields[0].fields.libInd", "gt": 0, "name": "the zone has a stamp" }
+        { "path": "detailsOfElements[0].details.stampLibraryPartIndex", "gt": 0, "name": "the zone has a stamp" }
       ],
       "stopOnFail": true
     },
@@ -127,11 +127,11 @@
     },
     {
       "id": "case 1: read back the stamp",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.libInd", "eq": "${indexA}", "name": "the zone has stamp A" }
+        { "path": "detailsOfElements[0].details.stampLibraryPartIndex", "eq": "${indexA}", "name": "the zone has stamp A" }
       ]
     },
     {
@@ -159,11 +159,11 @@
     },
     {
       "id": "case 2: read back the stamp",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.libInd", "eq": "${indexB}", "name": "the zone has stamp B" }
+        { "path": "detailsOfElements[0].details.stampLibraryPartIndex", "eq": "${indexB}", "name": "the zone has stamp B" }
       ]
     },
     {
@@ -191,11 +191,11 @@
     },
     {
       "id": "case 3: read back the stamp",
-      "command": "GetElementFields",
+      "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ], "fields": [ "libInd" ] },
+      "params": { "elements": [ { "elementId": { "guid": "${z}" } } ] },
       "expect": [
-        { "path": "elementFields[0].fields.libInd", "eq": "${oldIndex}", "name": "the zone has its first stamp again" }
+        { "path": "detailsOfElements[0].details.stampLibraryPartIndex", "eq": "${oldIndex}", "name": "the zone has its first stamp again" }
       ]
     },
     {

@@ -4854,16 +4854,22 @@
         "description": "The name of the Tapir command. Only these commands can run in a batch for now; others are refused before anything runs.",
         "enum": [
             "CreateArcs",
+            "CreateAssociativeDimensions",
+            "CreateAssociativeDimensionsOnSection",
             "CreateBeams",
             "CreateCircles",
             "CreateClassificationItems",
             "CreateClassificationSystems",
             "CreateColumns",
             "CreateDoors",
+            "CreateElevations",
             "CreateHatches",
             "CreateHotspots",
+            "CreateLabels",
             "CreateLamps",
             "CreateLayers",
+            "CreateLayout",
+            "CreateLevelDimensions",
             "CreateLineElements",
             "CreateMeshes",
             "CreateMorphs",
@@ -4871,10 +4877,12 @@
             "CreatePolylines",
             "CreatePropertyDefinitions",
             "CreatePropertyGroups",
+            "CreateSections",
             "CreateShells",
             "CreateSlabs",
             "CreateSplines",
             "CreateTexts",
+            "CreateViewsInViewMap",
             "CreateWalls",
             "CreateWindows",
             "CreateZones",
@@ -26438,6 +26446,10 @@
             "fixedStampAngle": {
                 "type": "boolean",
                 "description": "If true, the zone stamp angle remains fixed when the element is rotated."
+            },
+            "stampLibraryPartIndex": {
+                "type": "integer",
+                "description": "The library part of the zone stamp, by its index in the loaded libraries (API_ZoneType::libInd; the index GetLibraryPartTypeDetails and GetAvailableLibraryParts use). ChangeLibraryPartOfElements changes it. 0 or less when the zone has no stamp."
             },
             "isManual": {
                 "type": "boolean",
@@ -55572,6 +55584,51 @@
             }
         },
         "additionalProperties": false
+    },
+    "MasterLayoutCreationData": {
+        "type": "object",
+        "description": "The settings of a new master layout. The settings left out keep the template's default for a new master layout.",
+        "properties": {
+            "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The name of the master layout, as the Layout Book shows it and GetDatabases, GetLayoutSettings and CreateLayout's masterLayoutName take it. A name another master layout of the project has is refused, and nothing is created."
+            },
+            "paperWidth": {
+                "type": "number",
+                "minimum": 0, "not": {"enum": [0]},
+                "description": "Optional paper width in mm, given together with paperHeight (GetLayoutSettings returns it as horizontalSize)."
+            },
+            "paperHeight": {
+                "type": "number",
+                "minimum": 0, "not": {"enum": [0]},
+                "description": "Optional paper height in mm, given together with paperWidth (GetLayoutSettings returns it as verticalSize)."
+            },
+            "leftMargin": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Optional left margin in mm."
+            },
+            "topMargin": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Optional top margin in mm."
+            },
+            "rightMargin": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Optional right margin in mm."
+            },
+            "bottomMargin": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Optional bottom margin in mm."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "name"
+        ]
     },
     "LayoutCreationData": {
         "type": "object",
