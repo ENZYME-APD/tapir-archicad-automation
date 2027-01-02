@@ -1,5 +1,5 @@
 {
- "generatedAt": "2027-01-01 20:27 UTC",
+ "generatedAt": "2027-01-02 07:03 UTC",
  "versions": [
   25,
   26,
@@ -6941,12 +6941,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 4062,
-     "title": "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 4104,
@@ -30753,10 +30748,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4681,
-     "title": "GetDetailsOfElements: return the zone stamp's library part, so the zone stamp check runs in Archicad 27 and 28"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
@@ -43833,10 +43824,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 4681,
-     "title": "GetDetailsOfElements: return the zone stamp's library part, so the zone stamp check runs in Archicad 27 and 28"
-    },
-    {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"
     },
@@ -46956,10 +46943,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 4681,
-     "title": "GetDetailsOfElements: return the zone stamp's library part, so the zone stamp check runs in Archicad 27 and 28"
-    },
     {
      "number": 4645,
      "title": "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"

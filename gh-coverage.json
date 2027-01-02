@@ -1,8 +1,8 @@
 {
- "generatedAt": "2027-01-01 20:27 UTC",
+ "generatedAt": "2027-01-02 07:03 UTC",
  "counts": {
   "done": 840,
-  "open": 11,
+  "open": 12,
   "not applicable": 4
  },
  "parameters": {
@@ -959,7 +959,7 @@
    "id": "ExecuteCommands",
    "group": "Application Commands",
    "version": "2.2.0",
-   "brief": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId; CreateDoors and CreateWindows only while the floor plan is the current database. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
+   "brief": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and delete commands, the layer commands, the property and classification commands and the drawing commands (CreateViewsInViewMap, CreateSections, CreateElevations, CreateLayout, CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateLevelDimensions, CreateLabels) listed in its schema can run in a batch for now, without a databaseId; CreateDoors, CreateWindows and CreateSections only while the floor plan is the current database. CreateDrawings is not one of them: it switches to the layout, which cannot be part of an undo step. A dimension that Archicad removes only when the batch's undo step ends (it could not keep its witness points) makes the batch answer success false with rolledBack false: the rest of the batch is kept, as one undo step. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items, not yet for the views, layouts and master layouts the drawing commands create; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
    "status": "done",
    "reason": "",
    "components": [
@@ -13888,6 +13888,21 @@
    "coveredParameters": [
     "layoutsData"
    ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "CreateMasterLayouts",
+   "group": "Navigator Commands",
+   "version": "3.2.1",
+   "brief": "Creates master layouts in the Layout Book without creating a layout on them, with their name and optionally their paper size and margins. Returns the databaseId of each, which the 2D creation commands (CreateLineElements, CreateTexts, ...) take to draw on it, and its Layout Book navigatorItemId. A name another master layout already has is refused. When Archicad does not take the size or margins, the new master layout is deleted again and the item fails. The workflow copy_master_layouts_between_projects.py uses it to copy master layouts from one open Archicad project to another.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 1,
+   "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
    "issues": []

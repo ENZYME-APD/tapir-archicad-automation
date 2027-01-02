@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 70 | 70 |  |  |  |  | 7 | 62 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1446 | 1445 |  |  |  | 1 | 10 | 371 |
 
-Archicad 25–30 DevKits; updated 2027-01-01 20:27 UTC.
+Archicad 25–30 DevKits; updated 2027-01-02 07:03 UTC.
 
 | | Status |
 |---|---|
@@ -137,7 +137,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ⛔ `ACAPI_Element_ChangeMore` – Modifies a number of elements in the current database. *(no speed gain over SetDetailsOfElements / the Modify* commands in the #1226 measurement, and one error code for the whole batch instead of per-element results)*
 - ✅ `ACAPI_Element_ChangeMorphEdgeType` <sub>AC29–30</sub> – Modifies a morph element's edge type in the current database.
 - ✅ `ACAPI_Element_ChangeParameters` – Changes the parameters of a number of elements. — [#4230](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4230 "Interior Elevation Numbering segments")
-- ✅ `ACAPI_Element_Create` — [#4062](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4062 "ExecuteCommands: the drawing commands (views, sections, elevations, layouts, Drawings, dimensions, labels)"), [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
+- ✅ `ACAPI_Element_Create` — [#4104](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/4104 "Three small gaps when creating a full model from a script (doors/windows without marker, railing panel thickness, railings in ExecuteCommands)")
 - ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database. — [#4013](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4013 "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)")
 - ✅ `ACAPI_Element_Decompose` – Enumerates the planes of a Multi-plane Roof.
 - ✅ `ACAPI_Element_Delete` – Deletes a number of elements.
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#4681](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4681 "GetDetailsOfElements: return the zone stamp's library part, so the zone stamp check runs in Archicad 27 and 28"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub>
@@ -2141,7 +2141,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#4681](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4681 "GetDetailsOfElements: return the zone stamp's library part, so the zone stamp check runs in Archicad 27 and 28"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#4681](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4681 "GetDetailsOfElements: return the zone stamp's library part, so the zone stamp check runs in Archicad 27 and 28"), [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#4645](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4645 "Add StretchElements: stretch the points of Walls, Slabs and Zones inside a polygon"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>

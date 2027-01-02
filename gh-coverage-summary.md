@@ -1,4 +1,4 @@
-**840 of 851** applicable Tapir commands have a Grasshopper component (98 %): ✅ 840 done, ⬜ 11 open, ➖ 4 not applicable.
+**840 of 852** applicable Tapir commands have a Grasshopper component (98 %): ✅ 840 done, ⬜ 12 open, ➖ 4 not applicable.
 
 Parameters of the 840 used commands: 🟢 805 every parameter has an input, 🟡 14 the rest through a JSON input, 🟠 21 some parameters missing.
 
@@ -16,7 +16,7 @@ Parameters of the 840 used commands: 🟢 805 every parameter has an input, 🟡
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
-| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 89 |  | 3 |
+| Navigator Commands | 98 % | 93 | 92 |  |  |  | 1 |  |  | 89 |  | 3 |
 | Graphic Override Commands | 100 % | 4 | 4 |  |  |  |  |  |  | 4 |  |  |
 | Issue Management Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Revision Management Commands | 100 % | 9 | 9 |  |  |  |  |  |  | 9 |  |  |
@@ -30,4 +30,4 @@ Parameters of the 840 used commands: 🟢 805 every parameter has an input, 🟡
 | Script UI Commands | 92 % | 13 | 12 |  |  |  | 1 |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2027-01-01 20:27 UTC.
+Updated 2027-01-02 07:03 UTC.
