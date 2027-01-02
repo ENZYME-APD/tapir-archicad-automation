@@ -1,6 +1,9 @@
 #include "LibraryPartParameters.hpp"
 #include "MigrationHelper.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 bool IsNumericParam (API_AddParID t)
 {
     switch (t) {
@@ -116,10 +119,14 @@ bool ApplyParameter (API_AddParType** params, const GS::ObjectState& p, GS::Arra
         if (IsNumericParam (actParam.typeID)) {
             double d = 0.0;
             bool b = false;
+            GS::UniString onOff;
             if (p.Get ("value", d)) {
                 actParam.value.real = d;
             } else if (p.Get ("value", b)) {
                 actParam.value.real = b ? 1.0 : 0.0;
+            } else if (actParam.typeID == APIParT_LightSw && p.Get ("value", onOff) && (onOff == "On" || onOff == "Off")) {
+                // As GetGDLParametersOfElements returns a light switch, so a value read can be given back.
+                actParam.value.real = onOff == "On" ? 1.0 : 0.0;
             } else {
                 warnings.Push ("parameter '" + name + "' needs a number or boolean value");
                 return false;
@@ -140,6 +147,82 @@ bool ApplyParameter (API_AddParType** params, const GS::ObjectState& p, GS::Arra
     }
     warnings.Push ("unknown parameter '" + name + "'");
     return false;
+}
+
+GS::Optional<GS::UniString> ApplyGivenParameters (API_AddParType** params, const GS::Array<GS::ObjectState>& given)
+{
+    GS::Array<GS::UniString> warnings;
+    for (const GS::ObjectState& p : given) {
+        ApplyParameter (params, p, warnings);
+    }
+    if (warnings.IsEmpty ()) {
+        return {};
+    }
+    GS::UniString message ("Failed to set the GDL parameters: ");
+    for (UIndex ii = 0; ii < warnings.GetSize (); ++ii) {
+        message += (ii > 0 ? "; " : "") + warnings[ii];
+    }
+    return message + ".";
+}
+
+bool HasSizeParameter (const GS::Array<GS::ObjectState>& given)
+{
+    for (const GS::ObjectState& p : given) {
+        GS::UniString name;
+        p.Get ("name", name);
+        if (CHEqualCStringsInsensitive (name.ToCStr (), "A") || CHEqualCStringsInsensitive (name.ToCStr (), "B")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+GS::UniString GetGivenParametersNotKept (const API_Guid& elemGuid, const GS::Array<GS::ObjectState>& given)
+{
+    if (given.IsEmpty ()) {
+        return {};
+    }
+    API_ElementMemo memo = {};
+    const GS::OnExit disposeMemo ([&]() { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elemGuid, &memo, APIMemoMask_AddPars) != NoError || memo.params == nullptr) {
+        return "all of them (the parameters of the new element could not be read back)";
+    }
+
+    const GSSize n = BMGetHandleSize ((GSHandle) memo.params) / sizeof (API_AddParType);
+    GS::UniString notKept;
+    for (UIndex ii = 0; ii < given.GetSize (); ++ii) {
+        GS::UniString name;
+        given[ii].Get ("name", name);
+        bool givenAgain = false;    // the last value given for a name is the one to keep
+        for (UIndex jj = ii + 1; jj < given.GetSize () && !givenAgain; ++jj) {
+            GS::UniString laterName;
+            given[jj].Get ("name", laterName);
+            givenAgain = CHEqualCStringsInsensitive (laterName.ToCStr (), name.ToCStr ());
+        }
+        if (givenAgain) {
+            continue;
+        }
+        bool kept = false;
+        for (GSIndex kk = 0; kk < n; ++kk) {
+            API_AddParType& param = (*memo.params)[kk];
+            if (!CHEqualCStringsInsensitive (param.name, name.ToCStr ())) {
+                continue;
+            }
+            // Setting the given value on the list read back changes nothing when the element holds it.
+            const API_AddParType readBack = param;
+            GS::Array<GS::UniString> warnings;
+            if (ApplyParameter (memo.params, given[ii], warnings)) {
+                kept = IsNumericParam (readBack.typeID)
+                    ? std::abs (readBack.value.real - param.value.real) <= 1e-6 * std::max (1.0, std::abs (param.value.real))
+                    : GS::UniString (readBack.value.uStr) == GS::UniString (param.value.uStr);
+            }
+            break;
+        }
+        if (!kept) {
+            notKept += (notKept.IsEmpty () ? "" : ", ") + name;
+        }
+    }
+    return notKept;
 }
 
 GSErrCode LoadLibraryPartDefaults (API_Element& element, API_ElementMemo& memo)

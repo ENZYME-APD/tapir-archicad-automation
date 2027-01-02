@@ -31340,7 +31340,14 @@
             },
             "libraryPartName": {
                 "type": "string",
-                "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
+                "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters, changed by parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label its other settings are kept; when it is a Text label, the label's own settings (leader line, text direction, the font of symbolStyle) are taken from it and the symbol starts from the Object tool's pens and attributes at the part's own size, so a script can place a Symbol label in a project whose Label tool is set to Text labels. To switch the part of an existing label, use ChangeLibraryPartOfElements."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "Optional GDL parameters of a Symbol label to set by name, as CreateObjects takes them (read the names with GetGDLParametersOfElements). They are part of the creation, so SetGDLParametersOfElements, which runs the part's parameter script for each value, is not needed after it. An unknown name, an array parameter, a value of the wrong type or a value Archicad does not keep fails the item, and no label is created for it. Refused for a Text label.",
+                "items": {
+                    "$ref": "#/ElementGDLParameterData"
+                }
             },
             "text": {
                 "type": "string",
@@ -35467,6 +35474,14 @@
             "depth": {
                 "type": "number",
                 "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+            },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the line where the marked distant area (details.markedDistantArea) starts, between the section line and the depth line, in the order of the section line: two points, or an even number of them for a staggered one. It only applies with the distant area marked and the horizontal range Limited, so set details.markedDistantArea to true and give depth too. Without it Archicad places the line halfway to the depth line. GetDetailsOfElements reads it back; a line Archicad does not keep fails the item, and no section is made.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
             },
             "name": {
                 "type": "string",
@@ -44485,7 +44500,7 @@
                 "type": "string"
             },
             "value": {
-                "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
+                "description": "A number or a boolean for a numeric parameter (an angle in radians; On or Off too for a light switch), a string for a String or Title parameter."
             }
         },
         "additionalProperties": false,
@@ -53830,7 +53845,7 @@
             "intendedPlanConnectivity": {
                 "$ref": "#/IntendedPlanConnectivity"
             },
-            "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment." }
+            "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make a source marker with a viewpoint of its own, or with markerType Linked only a marker that refers to an existing one, without a new item in the Project Map; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment." }
         },
         "additionalProperties": false
     },
@@ -56073,14 +56088,32 @@
         "type": "object",
         "properties": {
             "startCoordinate": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The start point of a straight elevation line. Give it with endCoordinate, or give mainCoordinates instead."
             },
             "endCoordinate": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The end point of a straight elevation line. Give it with startCoordinate, or give mainCoordinates instead."
+            },
+            "mainCoordinates": {
+                "type": "array",
+                "description": "The points of the elevation line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered elevation line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The elevation looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
             },
             "depth": {
                 "type": "number",
-                "description": "The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+                "description": "The distance of the depth line from the first segment of the elevation line, on the left of its start to end direction. The depth line is straight and as wide as the whole elevation line. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+            },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the line where the marked distant area (details.markedDistantArea) starts, between the elevation line and the depth line, in the order of the elevation line: two points, or an even number of them for a staggered one. It only applies with the distant area marked and the horizontal range Limited, so set details.markedDistantArea to true and give depth too. Without it Archicad places the line halfway to the depth line. GetDetailsOfElements reads it back; a line Archicad does not keep fails the item, and no elevation is made.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
             },
             "name": {
                 "type": "string",
@@ -56097,11 +56130,7 @@
                 "$ref": "#/SectionElevationSettableDetails"
             }
         },
-        "additionalProperties": false,
-        "required": [
-            "startCoordinate",
-            "endCoordinate"
-        ]
+        "additionalProperties": false
     },
     "ContentField": {
         "type": "string",
@@ -56649,6 +56678,13 @@
             "libraryPartName": {
                 "type": "string",
                 "description": "Optional. Localized library part name (docu_UName) to place instead of the tool default/favorite, e.g. a shutter part that has no favorite. It has to be a window library part for CreateWindows and a door library part for CreateDoors. Set on the created window or door only, with its A and B from `width` and `height` (or the tool default's width and height); the Window or Door tool defaults are not changed."
+            },
+            "parameters": {
+                "type": "array",
+                "description": "Optional GDL parameters to set by name, as CreateObjects takes them (read the names with GetGDLParametersOfElements). They are part of the creation, so SetGDLParametersOfElements, which runs the part's parameter script for each value, is not needed after it. A and B are the width and the height, and win over `width` and `height`. An unknown name, an array parameter, a value of the wrong type or a value Archicad does not keep fails the item, and nothing is created for it.",
+                "items": {
+                    "$ref": "#/ElementGDLParameterData"
+                }
             },
             "favoriteName": {
                 "type": "string",

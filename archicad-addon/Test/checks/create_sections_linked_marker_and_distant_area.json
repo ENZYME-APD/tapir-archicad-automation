@@ -1,0 +1,454 @@
+{
+  "title": "CreateSections and CreateElevations take the line of the marked distant area (distantAreaCoordinates), straight and staggered, and CreateSections makes a linked marker that refers to a viewpoint; each read back, what cannot apply refused",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a worksheet viewpoint to link to",
+      "command": "CreateWorksheets",
+      "params": {
+        "worksheetsData": [
+          {
+            "name": "TapirCheck linked marker target",
+            "referenceId": "TCLM"
+          }
+        ]
+      },
+      "save": {
+        "v": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].navigatorItemId.guid",
+          "exists": true,
+          "name": "worksheet made"
+        }
+      ],
+      "creates": false,
+      "stopOnFail": true
+    },
+    {
+      "id": "a section with a distant area",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "mainCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1700.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1700.0
+              }
+            ],
+            "depth": 8.0,
+            "name": "TapirCheck distant s",
+            "distantAreaCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1703.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1703.0
+              }
+            ],
+            "details": {
+              "markedDistantArea": true
+            }
+          }
+        ]
+      },
+      "save": {
+        "s": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "section created"
+        }
+      ]
+    },
+    {
+      "id": "a staggered elevation with a staggered distant area",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "mainCoordinates": [
+              {
+                "x": 1920.0,
+                "y": 1700.0
+              },
+              {
+                "x": 1924.0,
+                "y": 1700.0
+              },
+              {
+                "x": 1924.0,
+                "y": 1702.0
+              },
+              {
+                "x": 1930.0,
+                "y": 1702.0
+              }
+            ],
+            "depth": 12.0,
+            "name": "TapirCheck distant e",
+            "distantAreaCoordinates": [
+              {
+                "x": 1920.0,
+                "y": 1705.0
+              },
+              {
+                "x": 1925.0,
+                "y": 1705.0
+              },
+              {
+                "x": 1925.0,
+                "y": 1707.0
+              },
+              {
+                "x": 1930.0,
+                "y": 1707.0
+              }
+            ],
+            "details": {
+              "markedDistantArea": true
+            }
+          }
+        ]
+      },
+      "save": {
+        "e": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "elevation created"
+        }
+      ]
+    },
+    {
+      "id": "distant areas read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${e}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.distantAreaCoordinates",
+          "len": 2
+        },
+        {
+          "path": "detailsOfElements[0].details.distantAreaCoordinates[0].x",
+          "approx": 1900.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[0].details.distantAreaCoordinates[0].y",
+          "approx": 1703.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[0].details.distantAreaCoordinates[1].x",
+          "approx": 1910.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[0].details.distantAreaCoordinates[1].y",
+          "approx": 1703.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates",
+          "len": 4
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[0].x",
+          "approx": 1920.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[0].y",
+          "approx": 1705.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[1].x",
+          "approx": 1925.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[1].y",
+          "approx": 1705.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[2].x",
+          "approx": 1925.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[2].y",
+          "approx": 1707.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[3].x",
+          "approx": 1930.0,
+          "tol": 0.0001
+        },
+        {
+          "path": "detailsOfElements[1].details.distantAreaCoordinates[3].y",
+          "approx": 1707.0,
+          "tol": 0.0001
+        }
+      ]
+    },
+    {
+      "id": "linked markers, straight and staggered",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "mainCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1720.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1720.0
+              }
+            ],
+            "depth": 2.0,
+            "details": {
+              "markerReference": {
+                "markerType": "Linked",
+                "referringLevel": "Viewpoint",
+                "referredId": {
+                  "guid": "${v}"
+                }
+              }
+            }
+          },
+          {
+            "mainCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1730.0
+              },
+              {
+                "x": 1904.0,
+                "y": 1730.0
+              },
+              {
+                "x": 1904.0,
+                "y": 1731.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1731.0
+              }
+            ],
+            "depth": 2.0,
+            "details": {
+              "markerReference": {
+                "markerType": "Linked",
+                "referringLevel": "Viewpoint",
+                "referredId": {
+                  "guid": "${v}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "save": {
+        "l1": "elements[0].elementId.guid",
+        "l2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "linked marker created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "linked marker created"
+        }
+      ]
+    },
+    {
+      "id": "linked markers read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${l2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].markerReference.markerType",
+          "eq": "Linked"
+        },
+        {
+          "path": "detailsOfElements[0].markerReference.referredId.guid",
+          "eq": "${v}"
+        },
+        {
+          "path": "detailsOfElements[1].markerReference.markerType",
+          "eq": "Linked"
+        },
+        {
+          "path": "detailsOfElements[1].markerReference.referredId.guid",
+          "eq": "${v}"
+        }
+      ]
+    },
+    {
+      "id": "refused, item by item: not marked, an odd number of points, a link to nothing",
+      "command": "CreateSections",
+      "creates": false,
+      "params": {
+        "sectionsData": [
+          {
+            "mainCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1750.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1750.0
+              }
+            ],
+            "depth": 8.0,
+            "distantAreaCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1753.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1753.0
+              }
+            ],
+            "details": {
+              "markedDistantArea": false
+            }
+          },
+          {
+            "mainCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1750.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1750.0
+              }
+            ],
+            "depth": 8.0,
+            "distantAreaCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1753.0
+              },
+              {
+                "x": 1905.0,
+                "y": 1753.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1753.0
+              }
+            ],
+            "details": {
+              "markedDistantArea": true
+            }
+          },
+          {
+            "mainCoordinates": [
+              {
+                "x": 1900.0,
+                "y": 1750.0
+              },
+              {
+                "x": 1910.0,
+                "y": 1750.0
+              }
+            ],
+            "depth": 8.0,
+            "details": {
+              "markerReference": {
+                "markerType": "Linked",
+                "referringLevel": "Viewpoint",
+                "referredId": {
+                  "guid": "11111111-2222-3333-4444-555555555555"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "markedDistantArea"
+        },
+        {
+          "path": "elements[1].error.message",
+          "contains": "even number"
+        },
+        {
+          "path": "elements[2].error.message",
+          "contains": "referredId"
+        }
+      ]
+    }
+  ]
+}

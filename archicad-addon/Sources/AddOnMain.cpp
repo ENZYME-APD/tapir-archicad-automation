@@ -3152,7 +3152,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateElevationsCommand> (
             navigatorCommands, "2.0.0",
-            "Creates Elevation elements on the floor plan. The floor plan must be the active window: creation fails while a Section or Elevation window is active."
+            "Creates Elevation elements on the floor plan, each along a straight line (startCoordinate, endCoordinate) or a staggered one (mainCoordinates). The floor plan must be the active window: creation fails while a Section or Elevation window is active."
         );
         err |= RegisterCommand<GetSectionsAndElevationsDetailsCommand> (
             navigatorCommands, "2.0.0",

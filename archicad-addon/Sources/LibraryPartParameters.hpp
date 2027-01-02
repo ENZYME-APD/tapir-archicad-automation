@@ -3,7 +3,7 @@
 #include "CommandBase.hpp"
 
 // GDL parameter and library part helpers shared by the commands that place library parts
-// (CreateObjects, CreateLamps, CreateGridElements). Free of version guards: CreateObjects
+// (CreateObjects, CreateLamps, CreateWindows, CreateDoors, CreateLabels, CreateGridElements). Free of version guards: CreateObjects
 // builds for every supported Archicad, the grid commands only from Archicad 26.
 
 bool IsNumericParam (API_AddParID t);
@@ -30,6 +30,17 @@ GSErrCode GetLibraryPartOwnSize (Int32 libInd, double& a, double& b);
 // Sets one GDL parameter by name. Returns false (and a warning) when the name is unknown
 // or the value has the wrong JSON type for the parameter.
 bool ApplyParameter (API_AddParType** params, const GS::ObjectState& p, GS::Array<GS::UniString>& warnings);
+
+// Sets every given parameter (the items of "parameters") and returns what is wrong when one of them
+// cannot be set: a creation command fails the item then, as its response has no room for warnings.
+GS::Optional<GS::UniString> ApplyGivenParameters (API_AddParType** params, const GS::Array<GS::ObjectState>& given);
+
+// True when A or B, the size of the library part, is among the given parameters.
+bool HasSizeParameter (const GS::Array<GS::ObjectState>& given);
+
+// The names of the given parameters whose value the new element does not hold, read back from its
+// memo; empty when it holds them all.
+GS::UniString GetGivenParametersNotKept (const API_Guid& elemGuid, const GS::Array<GS::ObjectState>& given);
 
 // Replaces memo.params with the default parameters of the library part element.object.libInd
 // names, and sizes the element by the part's own A and B, as the Object Settings dialog does

@@ -5026,25 +5026,12 @@ static GS::Optional<GS::ObjectState> ApplyCreationOnlyFields (API_Element& eleme
 {
     GS::Array<GS::ObjectState> gdlParameters;
     if (parameters.Get ("parameters", gdlParameters)) {
-        GS::Array<GS::UniString> warnings;
-        bool sizeChanged = false;
-        for (const GS::ObjectState& p : gdlParameters) {
-            GS::UniString name;
-            p.Get ("name", name);
-            if (ApplyParameter (memo.params, p, warnings) &&
-                (CHEqualCStringsInsensitive (name.ToCStr (), "A") || CHEqualCStringsInsensitive (name.ToCStr (), "B"))) {
-                sizeChanged = true;
-            }
-        }
-        if (!warnings.IsEmpty ()) {
-            GS::UniString message ("Failed to set the GDL parameters: ");
-            for (UIndex ii = 0; ii < warnings.GetSize (); ++ii) {
-                message += (ii > 0 ? "; " : "") + warnings[ii];
-            }
-            return CreateErrorResponse (APIERR_BADPARS, message + ".");
+        const GS::Optional<GS::UniString> parameterError = ApplyGivenParameters (memo.params, gdlParameters);
+        if (parameterError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, parameterError.Get ());
         }
         // As for dimensions: xRatio/yRatio have to agree with A and B in the memo.
-        if (sizeChanged) {
+        if (HasSizeParameter (gdlParameters)) {
             double libraryPartA = 1.0;
             double libraryPartB = 1.0;
             if (!element.object.useXYFixSize) {
@@ -10321,6 +10308,17 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
         // Whichever list it is, it holds the Dictionary parameters with no value: see
         // RemoveDictionaryParameters for why the label is broken when they are passed on.
         RemoveDictionaryParameters (memo.params);
+
+        GS::Array<GS::ObjectState> gdlParameters;
+        if (parameters.Get ("parameters", gdlParameters)) {
+            const GS::Optional<GS::UniString> parameterError = ApplyGivenParameters (memo.params, gdlParameters);
+            if (parameterError.HasValue ()) {
+                return CreateErrorResponse (APIERR_BADPARS, parameterError.Get ());
+            }
+        }
+    }
+    if (element.label.labelClass == APILblClass_Text && parameters.Contains ("parameters")) {
+        return CreateErrorResponse (APIERR_BADPARS, "'parameters' are the GDL parameters of a Symbol label, and this is a Text label.");
     }
 
     return {};
@@ -10413,6 +10411,12 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
 GS::UniString CreateLabelsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     if (requestedElement.label.labelClass != APILblClass_Text) {
+        GS::Array<GS::ObjectState> gdlParameters;
+        parameters.Get ("parameters", gdlParameters);
+        const GS::UniString parametersNotKept = GetGivenParametersNotKept (newElementGuid, gdlParameters);
+        if (!parametersNotKept.IsEmpty ()) {
+            return " parameters " + parametersNotKept + ". Archicad sets some of them from the label's own settings (symbolStyle), or the library part's script does.";
+        }
         const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
         if (symbolStyleOS == nullptr) {
             return {};
