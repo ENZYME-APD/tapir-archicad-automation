@@ -1,0 +1,207 @@
+{
+  "title": "CreateElevations makes a staggered elevation line from mainCoordinates (more than two points), read back by GetDetailsOfElements; bad lines refused",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a 4-point and a straight elevation, depth 5",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "mainCoordinates": [
+              {
+                "x": 700.0,
+                "y": 720.0
+              },
+              {
+                "x": 704.0,
+                "y": 720.0
+              },
+              {
+                "x": 704.0,
+                "y": 722.0
+              },
+              {
+                "x": 708.0,
+                "y": 722.0
+              }
+            ],
+            "depth": 5.0,
+            "name": "TapirCheck staggered elevation"
+          },
+          {
+            "startCoordinate": {
+              "x": 700.0,
+              "y": 730.0
+            },
+            "endCoordinate": {
+              "x": 706.0,
+              "y": 730.0
+            },
+            "depth": 3.0,
+            "name": "TapirCheck straight elevation"
+          }
+        ]
+      },
+      "save": {
+        "e4": "elements[0].elementId.guid",
+        "e2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "4-point created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "straight created"
+        }
+      ]
+    },
+    {
+      "id": "read both back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${e4}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${e2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.mainCoordinates",
+          "len": 4,
+          "name": "4-point: 4 points"
+        },
+        {
+          "path": "detailsOfElements[0].details.mainCoordinates[2].x",
+          "approx": 704.0,
+          "tol": 1e-06
+        },
+        {
+          "path": "detailsOfElements[0].details.mainCoordinates[2].y",
+          "approx": 722.0,
+          "tol": 1e-06
+        },
+        {
+          "path": "detailsOfElements[0].details.depth",
+          "approx": 5.0,
+          "tol": 1e-06,
+          "name": "4-point: depth from the first segment"
+        },
+        {
+          "path": "detailsOfElements[0].details.viewDirection.y",
+          "approx": 1.0,
+          "tol": 1e-06,
+          "name": "4-point: looks left of the first segment"
+        },
+        {
+          "path": "detailsOfElements[0].details.depthCoordinates[1].x",
+          "approx": 708.0,
+          "tol": 1e-06,
+          "name": "4-point: depth line as wide as the line"
+        },
+        {
+          "path": "detailsOfElements[1].details.mainCoordinates",
+          "len": 2,
+          "name": "straight: 2 points"
+        },
+        {
+          "path": "detailsOfElements[1].details.depth",
+          "approx": 3.0,
+          "tol": 1e-06
+        }
+      ]
+    },
+    {
+      "id": "bad lines refused, item by item",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "startCoordinate": {
+              "x": 700.0,
+              "y": 740.0
+            },
+            "endCoordinate": {
+              "x": 704.0,
+              "y": 740.0
+            },
+            "mainCoordinates": [
+              {
+                "x": 700.0,
+                "y": 740.0
+              },
+              {
+                "x": 704.0,
+                "y": 740.0
+              }
+            ]
+          },
+          {
+            "mainCoordinates": [
+              {
+                "x": 700.0,
+                "y": 750.0
+              },
+              {
+                "x": 704.0,
+                "y": 750.0
+              },
+              {
+                "x": 706.0,
+                "y": 752.0
+              }
+            ]
+          },
+          {
+            "startCoordinate": {
+              "x": 700.0,
+              "y": 760.0
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "exists": true
+        },
+        {
+          "path": "elements[1].error.message",
+          "exists": true
+        },
+        {
+          "path": "elements[2].error.message",
+          "exists": true
+        }
+      ]
+    }
+  ]
+}

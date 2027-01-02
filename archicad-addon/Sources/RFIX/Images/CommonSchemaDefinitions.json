@@ -56023,14 +56023,24 @@
         "type": "object",
         "properties": {
             "startCoordinate": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The start point of a straight elevation line. Give it with endCoordinate, or give mainCoordinates instead."
             },
             "endCoordinate": {
-                "$ref": "#/Coordinate2D"
+                "$ref": "#/Coordinate2D",
+                "description": "The end point of a straight elevation line. Give it with startCoordinate, or give mainCoordinates instead."
+            },
+            "mainCoordinates": {
+                "type": "array",
+                "description": "The points of the elevation line, from start to end, instead of startCoordinate and endCoordinate: more than two make a staggered elevation line. Each segment must be at a right angle to the one before it, as Archicad draws the breaks of a staggered section, and the line starts and ends on a main segment, so the number of points is even (2, 4, 6 and so on). The elevation looks to the left of the first segment. GetDetailsOfElements reads them back as mainCoordinates.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
             },
             "depth": {
                 "type": "number",
-                "description": "The distance of the depth line from the elevation line, on the left of its start to end direction. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+                "description": "The distance of the depth line from the first segment of the elevation line, on the left of its start to end direction. The depth line is straight and as wide as the whole elevation line. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
             },
             "name": {
                 "type": "string",
@@ -56047,11 +56057,7 @@
                 "$ref": "#/SectionElevationSettableDetails"
             }
         },
-        "additionalProperties": false,
-        "required": [
-            "startCoordinate",
-            "endCoordinate"
-        ]
+        "additionalProperties": false
     },
     "ContentField": {
         "type": "string",

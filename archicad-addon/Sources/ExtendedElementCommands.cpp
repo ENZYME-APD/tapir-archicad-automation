@@ -30731,7 +30731,7 @@ static GS::Optional<GS::UniString> CheckSectionLineShape (const GS::Array<API_Co
     return {};
 }
 
-// The points of the section line of one CreateSections item: startCoordinate and endCoordinate, or
+// The points of the section line of one CreateSections or CreateElevations item: startCoordinate and endCoordinate, or
 // mainCoordinates (a staggered line when more than two). Archicad breaks a staggered section line at
 // right angles only, so every segment must be at a right angle to the one before it, and the line
 // starts and ends on a main segment, so it has an even number of points (Archicad 29 refuses an odd
@@ -31714,12 +31714,12 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 continue;
             }
 
-            if (data.Get ("startCoordinate") == nullptr || data.Get ("endCoordinate") == nullptr) {
-                elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'startCoordinate' or 'endCoordinate' field."));
+            GS::Array<API_Coord> mainCoords;
+            const GS::Optional<GS::UniString> coordsError = GetSectionMainCoordinates (data, mainCoords);
+            if (coordsError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, coordsError.Get ()));
                 continue;
             }
-            const API_Coord startCoord = Get2DCoordinateFromObjectState (*data.Get ("startCoordinate"));
-            const API_Coord endCoord = Get2DCoordinateFromObjectState (*data.Get ("endCoordinate"));
 
             short floorIndex = 0;
             if (data.Get ("floorIndex", floorIndex)) {
@@ -31740,24 +31740,14 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 requestedId = id;
             }
 
-            const double dx = endCoord.x - startCoord.x;
-            const double dy = endCoord.y - startCoord.y;
-            const double lineLength = sqrt (dx * dx + dy * dy);
-            if (lineLength < 1e-6) {
-                elements.Push (CreateErrorResponse (APIERR_BADPARS, "Start and end coordinates are too close."));
-                continue;
-            }
-
             GS::Optional<double> requestedDepth;
             double depth = 1.0;
             if (data.Get ("depth", depth)) {
                 requestedDepth = depth;
             }
 
-            const double nx = -dy / lineLength;
-            const double ny = dx / lineLength;
-
-            element.elevation.segment.nMainCoord = 2;
+            const UInt32 nMain = static_cast<UInt32> (mainCoords.GetSize ());
+            element.elevation.segment.nMainCoord = nMain;
             element.elevation.segment.nDepthCoord = 2;
             element.elevation.linkData.sourceMarker = true;
             element.elevation.linkData.referredPMViewPoint = APINULLGuid;   // see CreateSections (#3249)
@@ -31766,18 +31756,16 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
             if (memo.sectionSegmentMainCoords != nullptr) {
                 BMpFree (reinterpret_cast<GSPtr> (memo.sectionSegmentMainCoords));
             }
-            memo.sectionSegmentMainCoords = reinterpret_cast<API_Coord*> (BMpAll (2 * sizeof (API_Coord)));
-            memo.sectionSegmentMainCoords[0] = startCoord;
-            memo.sectionSegmentMainCoords[1] = endCoord;
+            memo.sectionSegmentMainCoords = reinterpret_cast<API_Coord*> (BMpAll (nMain * sizeof (API_Coord)));
+            for (UInt32 i = 0; i < nMain; ++i) {
+                memo.sectionSegmentMainCoords[i] = mainCoords[i];
+            }
 
             if (memo.sectionSegmentDepthCoords != nullptr) {
                 BMpFree (reinterpret_cast<GSPtr> (memo.sectionSegmentDepthCoords));
             }
             memo.sectionSegmentDepthCoords = reinterpret_cast<API_Coord*> (BMpAll (2 * sizeof (API_Coord)));
-            memo.sectionSegmentDepthCoords[0].x = startCoord.x + nx * depth;
-            memo.sectionSegmentDepthCoords[0].y = startCoord.y + ny * depth;
-            memo.sectionSegmentDepthCoords[1].x = endCoord.x + nx * depth;
-            memo.sectionSegmentDepthCoords[1].y = endCoord.y + ny * depth;
+            PlaceSectionDepthLine (mainCoords, depth, memo.sectionSegmentDepthCoords);
 
             const GS::ObjectState* details = data.Get ("details");
             if (details != nullptr) {
