@@ -8,6 +8,28 @@
  "date": "2027-01-04",
  "groups": [
   {
+   "key": "archicad",
+   "lines": [
+    {
+     "text": "The Script Manager's Source column, its source filters and the Tapir palette's headings show each script as Built-in, Marketplace, Office or Personal (the new name of My scripts), with its exact folder or repository in the details.",
+     "highlight": false
+    },
+    {
+     "text": "An office policy can now turn off the palette's Edit button and the Script Manager's Edit, Make my own copy, New script..., Add scripts...",
+     "highlight": false
+    },
+    {
+     "text": "In the Script Manager's Installed tab, Update, Remove, show and hide in the palette and the favourite star now work on several selected scripts at once, from the details' buttons or the right-click menu, and one Undo puts back all removed scripts.",
+     "highlight": false
+    },
+    {
+     "text": "The Script Manager has its title bar and tabs at the top, always shows the Source, Status and Shortcut columns, and shows details and buttons for several selected scripts at once.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  },
+  {
    "key": "commands",
    "lines": [
     {
@@ -36,6 +58,10 @@
     },
     {
      "text": "GetDetailsOfElements returns the library part of a zone's stamp (stampLibraryPartIndex) in every Archicad version, so a script can see which stamp a zone uses and whether ChangeLibraryPartOfElements changed it.",
+     "highlight": false
+    },
+    {
+     "text": "The office policy can put the office's scripts on the Tapir shortcut slots with their menu names, the same on every computer, and people can no longer change those slots.",
      "highlight": false
     }
    ],
