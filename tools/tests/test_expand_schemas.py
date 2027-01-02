@@ -55,6 +55,16 @@ class ExpandTest (unittest.TestCase):
         self.assertEqual (expanded['properties']['next'], {'$recursive': 'Node'})
         self.assertIn ('at', expanded['properties'])
 
+    def test_keys_next_to_a_recursive_ref_are_kept (self):
+        # #4678: the description and the bounds written next to a $ref back to a definition being expanded.
+        definitions = {'Tree': {'type': 'object', 'properties': {
+            'children': {'$ref': '#/Tree', 'description': 'The nested items.', 'minProperties': 1}}}}
+        expanded = expand_schemas.Expand ({'$ref': '#/Tree'}, definitions, [], False)
+        self.assertEqual (expanded['properties']['children'],
+                          {'$recursive': 'Tree', 'description': 'The nested items.', 'minProperties': 1})
+        self.assertEqual (expand_schemas.Expand ({'$ref': '#/Tree'}, definitions, [], True)['properties']['children'],
+                          {'$recursive': 'Tree', 'minProperties': 1})
+
     def test_the_same_definition_twice_is_expanded_twice (self):
         # The stack is carried per branch, not per walk: a sibling ref is not a recursion.
         expanded = self.expand ([{'$ref': '#/Coordinate'}, {'$ref': '#/Coordinate'}])
