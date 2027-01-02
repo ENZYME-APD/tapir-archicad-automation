@@ -576,6 +576,8 @@ private:
     void FoldSideBar (bool filters);
     short LeastClientWidth () const;   // with the side bars that are open
     void KeepLeastWidth ();
+    void SetWindowWidth (short width);
+    bool settingWidth = false;   // its resize event lays nothing out: the caller does
     // The details folded: what is used most stays as a strip of icon buttons at the right of the list
     bool HasDetailsStrip () const;
     void LayoutDetailsStrip ();

@@ -6626,6 +6626,9 @@ void ScriptManager::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool
 
 void ScriptManager::PanelResized (const DG::PanelResizeEvent&)
 {
+    if (settingWidth) {
+        return;
+    }
     LayoutItems ();
 }
 
@@ -7128,7 +7131,6 @@ void ScriptManager::RestoreStripTexts ()
 // A side bar folds away or comes back, and the list takes or gives the room; kept in palette.json.
 void ScriptManager::FoldSideBar (bool filters)
 {
-    const DrawFreeze drawFreeze (*this, drawFreezeDepth);
     const short listWidth = static_cast<short> (ListRight () - ListLeft ());
     const short filtersWidth = filters && filtersFolded && savedFiltersWidth > 0 ? savedFiltersWidth : GetFiltersWidth ();
     const short detailsWidth = !filters && detailsFolded && savedDetailsWidth > 0 ? savedDetailsWidth : GetDetailsWidth ();
@@ -7138,9 +7140,9 @@ void ScriptManager::FoldSideBar (bool filters)
     const short strip = static_cast<short> (Spacing + StripButtonSize + ButtonGap);
     const short wanted = static_cast<short> (listWidth + (filtersFolded ? strip : static_cast<short> (filtersWidth + 2 * Spacing)) +
         (detailsFolded ? strip : static_cast<short> (detailsWidth + 2 * Spacing)));
-    SetMinClientSize (LeastClientWidth (), MinHeight);
-    SetClientSize (std::max (wanted, LeastClientWidth ()), GetClientHeight ());
-    KeepWindowOnScreen (GetWindow ());
+    // Not while the window's drawing is off: Windows then leaves its title bar and its edge at the old width
+    SetWindowWidth (std::max (wanted, LeastClientWidth ()));
+    const DrawFreeze drawFreeze (*this, drawFreezeDepth);
     LayoutItems ();
     RefreshDetails ();   // shows the details' rows again, or hides them
     RefreshFiltersToggle ();
@@ -7158,12 +7160,18 @@ short ScriptManager::LeastClientWidth () const
 // A window kept from before may be narrower than that
 void ScriptManager::KeepLeastWidth ()
 {
-    const short least = LeastClientWidth ();
-    SetMinClientSize (least, MinHeight);
-    if (GetClientWidth () < least) {
-        SetClientSize (least, GetClientHeight ());
+    SetWindowWidth (std::max (GetClientWidth (), LeastClientWidth ()));
+}
+
+void ScriptManager::SetWindowWidth (short width)
+{
+    settingWidth = true;
+    SetMinClientSize (LeastClientWidth (), MinHeight);
+    if (GetClientWidth () != width) {
+        SetClientSize (width, GetClientHeight ());
         KeepWindowOnScreen (GetWindow ());
     }
+    settingWidth = false;
 }
 
 // The details' rows, one under the other from the top, leaving out the hidden ones; the README fills what is left

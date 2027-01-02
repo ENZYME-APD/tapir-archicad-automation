@@ -38,7 +38,7 @@ static LRESULT CALLBACK LogoProc (HWND hwnd, UINT message, WPARAM wParam, LPARAM
             RECT after = {};
             ::GetWindowRect (window, &before);
             ::ReleaseCapture ();
-            ::SendMessageW (window, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+            ::SendMessageW (window, WM_NCLBUTTONDOWN, HTCAPTION, static_cast<LPARAM> (::GetMessagePos ()));   // where the press was: the drag starts there
             ::GetWindowRect (window, &after);
             if (before.left == after.left && before.top == after.top) {
                 reinterpret_cast<ScriptManagerLogo*> (data)->Click ();
