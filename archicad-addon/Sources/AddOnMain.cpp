@@ -6,6 +6,8 @@
 
 #include "AddOnVersion.hpp"
 #include "ResourceIds.hpp"
+#include "AddOnLanguage.hpp"
+#include "Config.hpp"
 #include "DeveloperTools.hpp"
 
 #include "3DCutPlaneCommands.hpp"
@@ -100,7 +102,7 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
         // Initialize only ORs the results together, so without this line nothing tells which
         // command failed. A failed registration can make Archicad crash later, at the first
         // command call through the JSON interface, far from its cause.
-        ACAPI_WriteReport (RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_COMMAND_NOT_REGISTERED, ACAPI_GetOwnResModule ()), false, commandName.ToCStr (), static_cast<int> (err));
+        ACAPI_WriteReport (GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_COMMAND_NOT_REGISTERED), false, commandName.ToCStr (), static_cast<int> (err));
         return err;
     }
     group.commands.push_back (CommandInfo (commandName, description, version, installedCommand));
@@ -242,7 +244,6 @@ GSErrCode Initialize (void)
 {
     const std::chrono::steady_clock::time_point initializeStart = std::chrono::steady_clock::now ();
     GSErrCode err = NoError;
-
     // Documents/Tapir/config.json is written by Tapir the first time it starts (Config), and by nothing before
     // Initialize, so without it Tapir starts for the first time on this computer: the palette then opens by itself
     // with the first project, as new users did not know it was in the Tapir menu (#4469). Read before anything
@@ -250,6 +251,12 @@ GSErrCode Initialize (void)
     bool configFileExists = true;
     const bool firstStartOnThisComputer =
         IO::fileSystem.Contains (Config::GetConfigFileLocation (), &configFileExists) == NoError && !configFileExists;
+
+    // The language of config.json, else Archicad's, for the texts and dialogs when the add-on has it (#4400); else English.
+    // After firstStartOnThisComputer: Config::Instance writes config.json when it is missing.
+    const GS::UniString configLanguage = Config::Instance ().Language ();
+    InitAddOnLanguage (!configLanguage.IsEmpty () ? configLanguage : GetArchicadLanguageCode ());
+    ApplyLocalizedMenuTexts ();
 
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
@@ -4069,6 +4076,7 @@ GSErrCode FreeData (void)
     ScriptUIPalette::Release ();
     // The Script Manager has a browser control (its README) too, so it goes here for the same reason.
     ScriptManager::Release ();
+    FreeAddOnLanguage ();   // after the windows that read from it
     TapirPalette::Release ();
     // Deletes the files of the states CaptureElementState still holds.
     ReleaseAllElementStates ();

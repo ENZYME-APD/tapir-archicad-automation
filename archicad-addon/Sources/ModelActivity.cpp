@@ -1,4 +1,5 @@
 #include "ModelActivity.hpp"
+#include "AddOnLanguage.hpp"
 #include "AddOnIds.hpp"
 #include "ChangeWords.hpp"
 #include "CommandBase.hpp"
@@ -276,7 +277,7 @@ GS::UniString FromUtf8 (const std::string& text)
 
 GS::UniString ActivityText (Int32 index)
 {
-    return RSGetIndString (ID_ACTIVITY_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_ACTIVITY_STRINGS, index);
 }
 
 // The line that line adds to, as an assistant makes one wall after the other and looks at the model in between: the

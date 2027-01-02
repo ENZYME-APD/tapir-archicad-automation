@@ -1,4 +1,5 @@
 #include "Config.hpp"
+#include "AddOnLanguage.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
 #include "ObjectStateJSONConversion.hpp"
@@ -102,7 +103,7 @@ void Config::LoadFromFile (IO::File& file)
     file.Close ();
     if (err != NoError || os.IsEmpty ()) {
         ACAPI_WriteReport (
-            RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_LOAD_FAILED, ACAPI_GetOwnResModule ()),
+            GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_LOAD_FAILED),
             false,
             file.GetLocation().ToDisplayText().ToPrintf()
         );
@@ -151,6 +152,10 @@ void Config::LoadFromFile (IO::File& file)
     myScriptsDisplayNameStr = GS::EmptyUniString;
     os.Get ("myScriptsDisplayName", myScriptsDisplayNameStr);
     myScriptsDisplayNameStr.Trim ();
+    // Optional, only read (SaveToFile leaves it out, like marketplaceCatalogueUrl): empty is Archicad's language
+    languageStr = GS::EmptyUniString;
+    os.Get ("language", languageStr);
+    languageStr.Trim ();
 }
 
 void Config::Reload ()
@@ -190,7 +195,7 @@ void Config::SaveToFile (IO::File& file) const
     file.Close ();
     if (err != NoError) {
         ACAPI_WriteReport (
-            RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED, ACAPI_GetOwnResModule ()),
+            GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_CONFIG_SAVE_FAILED),
             false,
             file.GetLocation().ToDisplayText().ToPrintf()
         );

@@ -1,0 +1,1056 @@
+#include "ResourceIds.hpp"
+#include "AddOnVersion.hpp"
+
+/* The texts of the Add-On's user interface in international English, the complete language.
+   A translation is a copy of this file as R<language code>/AddOn.grc: see ../LOCALIZATION.md. */
+
+'STR#' ID_ADDON_INFO "Add-on Name and Description" {
+/* [  1] */		"Tapir Additional JSON Commands"
+/* [  2] */		"Tapir Additional JSON Commands"
+}
+
+'STR#' ID_ADDON_MENU "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Über Tapir...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32503"
+}
+
+'STR#' ID_ADDON_MENU_FOR_PALETTE "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Tapir-Palette^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_FOR_SCRIPT_MANAGER "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Manager...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_FOR_UPDATE "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Nach Updates suchen...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
+}
+
+'STR#' ID_ADDON_MENU_FOR_AUTO_UPDATE "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Tapir automatisch aktualisieren^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_FOR_SETTINGS "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Einstellungen...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_FOR_SHORTCUTS "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel verwalten...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_FOR_SHARE "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript teilen...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_FOR_MY_SHARES "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Meine geteilten Skripte...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_RUNSCRIPT_1 "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel 1^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_RUNSCRIPT_2 "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel 2^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_RUNSCRIPT_3 "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel 3^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_RUNSCRIPT_4 "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel 4^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_RUNSCRIPT_5 "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel 5^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_ADDON_MENU_RUNSCRIPT_6 "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Skript-Tastenkürzel 6^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
+'STR#' ID_PALETTE_STRINGS "Tapir Palette Strings" {
+/* [  1] */ "Python-Skripte auswählen"
+/* [  2] */ "Hinzufügen"
+/* [  3] */ "Ändert das Modell"
+/* [  4] */ "Schreibt Dateien"
+/* [  5] */ "Nur lesend"
+/* [  6] */ "Skript ausführen"
+/* [  7] */ "Benötigt Tapir %T oder neuer"
+/* [  8] */ "Benötigt Tapir %T oder neuer - Sie haben Tapir %s"
+/* [  9] */ "Getestet mit Archicad %T"
+/* [ 10] */ "Getestet mit Archicad %T - dies ist Archicad %d"
+/* [ 11] */ "Tapir-Skript"
+/* [ 12] */ "%T benötigt Tapir %T oder neuer. Sie haben Tapir %s."
+/* [ 13] */ "Nach Updates suchen..."
+/* [ 14] */ "Abbrechen"
+/* [ 15] */ "%T wurde mit Archicad %T getestet. Dies ist Archicad %d."
+/* [ 16] */ "Es funktioniert hier möglicherweise nicht wie erwartet."
+/* [ 17] */ "Trotzdem ausführen"
+/* [ 18] */ "Skripte neu laden..."
+/* [ 19] */ "(nicht zugewiesen)"
+/* [ 20] */ "Skript-Tastenkürzel %d"
+/* [ 21] */ "[Tastenkürzel %d]"
+/* [ 22] */ "Tapir-Skriptausführung"
+/* [ 23] */ "Fehler"
+/* [ 24] */ "OK"
+/* [ 25] */ "%T: min-tapir-version \"%T\" ignoriert, es ist keine Version wie 1.8.1."
+/* [ 26] */ "Dem Tastenkürzel %d ist kein Skript zugewiesen."
+/* [ 27] */ "Ein Skript läuft bereits - warten Sie, bis es fertig ist, bevor Sie ein Tastenkürzel verwenden."
+/* [ 28] */ "Das dem Tastenkürzel %d zugewiesene Skript wurde nicht gefunden (%d Skripte derzeit aufgelistet)."
+/* [ 29] */ "Die vom Skript gestarteten Prozesse wurden nicht gefunden, sie laufen möglicherweise weiter."
+/* [ 30] */ "Exit-Code: %d"
+/* [ 31] */ "%T wird mit uv ausgeführt"
+/* [ 32] */ "Der uv-Prozess konnte nicht gestartet werden. Prüfen Sie, ob uv installiert und ausführbar ist."
+/* [ 33] */ "%T konnte nicht ausgeführt werden"
+/* [ 34] */ "Unerwartetes Problem beim Ausführen von %T"
+/* [ 35] */ "noch keine Taste"
+/* [ 36] */ "Tapir: %T"
+/* [ 37] */ "Stopp (Esc)"
+/* [ 38] */ "Esc zum Stoppen"
+/* [ 39] */ "Integriert"
+/* [ 40] */ "(läuft)"
+/* [ 41] */ "Favoriten"
+/* [ 42] */ "Persönlich"
+/* [ 43] */ "Skript zum Ausführen wählen"
+/* [ 44] */ "Das neueste Tapir ist %T, also ist noch kein veröffentlichtes Tapir neu genug dafür."
+/* [ 45] */ "Palette anpassen..."
+/* [ 46] */ "Archicad ist beschäftigt, etwa %d s"
+/* [ 47] */ "Archicad ist beschäftigt, etwa %d min"
+}
+
+'STR#' ID_OFFICE_POLICY_STRINGS "Tapir Office Policy Strings" {
+/* [  1] */ "Einige Skripte werden durch Ihre Büro-Richtlinie zurückgehalten"
+/* [  2] */ "Büro-Richtlinie: die gemeinsame Kopie ist nicht erreichbar, die zuletzt gelesene Kopie gilt"
+/* [  3] */ "Büro-Richtlinie konnte nicht gelesen werden: nur die integrierten Skripte werden aufgelistet"
+/* [  4] */ "Der Marktplatz ist durch Ihre Büro-Richtlinie deaktiviert."
+/* [  5] */ "Büro-Richtlinie gelesen aus %T"
+/* [  6] */ "Büro-Richtlinie: %T konnte nicht gelesen werden, daher gilt die zuletzt daraus gelesene Kopie."
+/* [  7] */ "Büro-Richtlinie: %T konnte nicht gelesen werden und es gibt keine frühere Kopie davon. Bis sie gelesen werden kann, werden nur die integrierten Skripte aufgelistet und der Marktplatz ist ausgeblendet."
+/* [  8] */ "Büro-Richtlinie: die Skript-Repositories werden nicht automatisch heruntergeladen (\"updates\": \"manual\"). Skripte neu laden... lädt sie herunter."
+/* [  9] */ "Büro-Richtlinie: die Schlüssel neben policyPath in %T werden ignoriert; die Richtlinie wird aus %T gelesen."
+/* [ 10] */ "Büro-Richtlinie: \"%T\" in %T ist kein Schlüssel, den dieses Tapir kennt, daher wird er ignoriert."
+/* [ 11] */ "%T (durch Ihre Büro-Richtlinie festgelegt)"
+/* [ 12] */ "Büro-Richtlinie: der Marktplatz ist deaktiviert, da %T keine Marktplatz-Quelle nennt. Der Skript-Manager zeigt nur die installierten Skripte."
+/* [ 13] */ "%T installiert (durch Ihre Büro-Richtlinie festgelegt)"
+/* [ 14] */ "Büro-Richtlinie: der Marktplatz-Katalog %T wurde noch nicht gelesen, daher werden die installierten Marktplatz-Skripte bis dahin zurückgehalten."
+/* [ 15] */ "%T (installiert, durch Ihre Büro-Richtlinie festgelegt)"
+/* [ 16] */ "Büro-Richtlinie: \"%T\" ist kein Wert von addOn.updates, den dieses Tapir kennt (offer, onRequest, office), daher gilt \"onRequest\"."
+/* [ 17] */ "Büro-Richtlinie: Tapir sucht nicht nach einem neuen Tapir und bietet keines an (addOn.updates \"office\"); Ihr Büro installiert die Tapir-Updates."
+/* [ 18] */ "Ihr Büro aktualisiert Tapir selbst, daher sucht Tapir nicht nach einer neuen Version."
+/* [ 19] */ "Dies ist Tapir %T."
+/* [ 20] */ "Büro-Richtlinie: durch ihre \"authoring\"-Einstellungen deaktiviert: %T."
+/* [ 21] */ "Durch Ihre Büro-Richtlinie deaktiviert"
+/* [ 22] */ "Büro-Richtlinie: ein Eintrag von \"shortcuts\" in %T wird ignoriert: er braucht einen Platz von 1 bis 6, eine Quelle und ein Skript."
+/* [ 23] */ "Büro-Richtlinie: Tastenkürzel %d ist in %T mehrfach festgelegt, daher gilt nur sein erster Eintrag."
+/* [ 24] */ "Büro-Richtlinie: Tastenkürzel %d bleibt leer, da die Richtlinie keine Quelle namens \"%T\" hat."
+/* [ 25] */ "Büro-Richtlinie: Tastenkürzel %d bleibt leer: %T ist nicht im Ordner der Quelle \"%T\" (%T). Der Ordner ist möglicherweise nicht erreichbar oder das Skript wurde entfernt."
+/* [ 26] */ "Büro-Richtlinie: Tastenkürzel %d bleibt leer: %T ist kein integriertes Skript dieses Tapir."
+/* [ 27] */ "Büro-Richtlinie: Tastenkürzel %d bleibt leer: das Marktplatz-Skript %T ist nicht installiert oder die Büro-Richtlinie bietet es nicht an."
+/* [ 28] */ "Durch Ihre Büro-Richtlinie festgelegt"
+}
+
+'STR#' ID_SHARE_STRINGS "Tapir Share Strings" {
+/* [  1] */ "Skript teilen"
+/* [  2] */ "Python-Skript zum Teilen auswählen"
+/* [  3] */ "Auswählen"
+/* [  4] */ "%T kann nicht gelesen werden."
+/* [  5] */ "%T ist zu lang, um es aus Archicad zu teilen (mehr als 48.000 Zeichen). Teilen Sie es stattdessen auf Discord oder als Pull Request, wie archicad-api.com/scripts/share/ zeigt."
+/* [  6] */ "%T ist kein UTF-8-Text und kann daher nicht geteilt werden."
+/* [  7] */ "OK"
+/* [  8] */ "Wird gesendet..."
+/* [  9] */ "Geteilt, wartet auf Prüfung."
+/* [ 10] */ "Der Teilen-Dienst ist noch nicht verfügbar. Sie können es stattdessen auf der Website teilen."
+/* [ 11] */ "Schließen"
+/* [ 12] */ "wird geprüft..."
+/* [ 13] */ "unbekannt"
+/* [ 14] */ "wartet auf Prüfung"
+/* [ 15] */ "questions"
+/* [ 16] */ "angenommen"
+/* [ 17] */ "abgelehnt"
+/* [ 18] */ "Sie haben noch kein Skript geteilt. Verwenden Sie Tapir > Skript teilen..., um eines zu teilen."
+/* [ 19] */ "Status wird geprüft..."
+/* [ 20] */ "Der Teilen-Dienst ist nicht verfügbar, daher ist der Status unbekannt. Der Link zum Issue funktioniert weiterhin."
+/* [ 21] */ "Geteilt, wartet auf Prüfung."
+/* [ 22] */ "Der Prüfer hat Fragen. Bitte beantworten Sie sie unten."
+/* [ 23] */ "Angenommen. Das angepasste Skript ist im Issue."
+/* [ 24] */ "Abgelehnt. Das Issue nennt den Grund."
+/* [ 25] */ "Ihre Antwort wurde gesendet."
+/* [ 26] */ "Ihre Antwort konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+/* [ 27] */ "Danke, Ihre Bestätigung wurde gesendet."
+/* [ 28] */ "Ihre Bestätigung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut."
+/* [ 29] */ "Datei"
+/* [ 30] */ "Geteilt"
+/* [ 31] */ "Status"
+/* [ 32] */ "Python-Skript"
+}
+
+'STR#' ID_PALETTE_FAVOURITE_STRINGS "Tapir Palette Favourite Strings" {
+/* [  1] */ "Zu Favoriten hinzufügen"
+/* [  2] */ "Aus Favoriten entfernen"
+}
+
+'STR#' ID_PALETTE_EDIT_STRINGS "Tapir Palette Edit Strings" {
+/* [  1] */ "Skript bearbeiten (in VS Code, wenn installiert)"
+/* [  2] */ "Nur Ihre eigenen Skripte können hier bearbeitet werden: dieses stammt aus einem Repository und wird bei dessen Update ersetzt"
+}
+
+'STR#' ID_LOCAL_SCRIPT_STRINGS "Tapir Script Manager Scripts Tab Strings" {
+/* [  1] */ "Integriert"
+/* [  2] */ "Marketplace"
+/* [  3] */ "Persönlich"
+/* [  4] */ "Von %T"
+/* [  5] */ "Version %T"
+/* [  6] */ "uv installieren"
+/* [  7] */ "Erneut versuchen"
+/* [  8] */ "Problem melden"
+/* [  9] */ "Läuft..."
+/* [ 10] */ "Fertig"
+/* [ 11] */ "Gestoppt"
+/* [ 12] */ "uv ist nicht installiert, daher kann das Skript nicht laufen."
+/* [ 13] */ "Das Skript konnte nicht gestartet werden."
+/* [ 14] */ "Archicad hat nicht geantwortet. Es ist möglicherweise beschäftigt."
+/* [ 15] */ "Das Skript ist fehlgeschlagen (Exit-Code %d)."
+/* [ 16] */ "Tapir-Skriptausgabe"
+/* [ 17] */ "Die letzten Zeilen von %T:"
+/* [ 18] */ "Das Skript hat nichts ausgegeben."
+/* [ 19] */ "Skriptfehler: %T"
+/* [ 20] */ "The script **%T** failed when run from the Tapir Palette.\n\n- Tapir: %T\n- Archicad: %d\n\nThe last lines of its output:\n\n```\n%T\n```\n\nWhat I did before it failed:\n"
+/* [ 21] */ "Ausführen"
+/* [ 22] */ "Stopp"
+/* [ 23] */ "Tastenkürzel zuweisen..."
+/* [ 24] */ "Bearbeiten"
+/* [ 25] */ "Im Ordner zeigen"
+/* [ 26] */ "Auf GitHub öffnen"
+/* [ 27] */ "Entfernen"
+/* [ 28] */ "Tastenkürzel zuweisen... (%T)"
+/* [ 29] */ "Über GitHub Sponsors unterstützen"
+/* [ 30] */ "Die GitHub-Sponsors-Seite von %T im Browser öffnen"
+/* [ 31] */ "Büro"
+/* [ 32] */ "%T (%T)"
+}
+
+'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
+/* [  1] */ "Tapir-Update"
+/* [  2] */ "Sie verwenden Tapir-Version %s. Eine neue Version %T ist verfügbar."
+/* [  3] */ "Archicad lädt Add-Ons nur beim Start. Installieren Sie das Update beim Schließen von Archicad, ohne Ihre Arbeit zu unterbrechen, oder starten Sie Archicad jetzt neu."
+/* [  4] */ "Aktualisieren und Archicad neu starten"
+/* [  5] */ "Mit dieser Version fortfahren"
+/* [  6] */ "Tapir-Update"
+/* [  7] */ "Sie verwenden die neueste Tapir-Version %s."
+/* [  8] */ "OK"
+/* [  9] */ "Nach Updates suchen"
+/* [ 10] */ "Auf %T aktualisieren"
+/* [ 11] */ "Tapir auf %T aktualisieren..."
+/* [ 12] */ "%s"
+/* [ 13] */ "Tapir-Update"
+/* [ 14] */ "OK"
+/* [ 15] */ "Tapir sucht noch auf GitHub nach der neuesten Version."
+/* [ 16] */ "Bitte versuchen Sie es gleich noch einmal."
+/* [ 17] */ "Tapir %T ist verfügbar, aber noch nicht für Archicad %d."
+/* [ 18] */ "Sie verwenden Tapir %s."
+/* [ 19] */ "Der Tapir-Installer fehlt in der neuesten Version."
+/* [ 20] */ "Laden Sie das Update von https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest herunter"
+/* [ 21] */ "Der Tapir-Installer konnte nicht heruntergeladen werden."
+/* [ 22] */ "Tapir-Installer wird heruntergeladen..."
+/* [ 23] */ "Sie können die neue Version auch von https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest herunterladen und das Add-On manuell ersetzen."
+/* [ 24] */ "Das Update wurde abgebrochen."
+/* [ 25] */ "Das Tapir-Add-On liegt in einem Ordner, den nur ein Administrator ändern kann."
+/* [ 26] */ "Der Tapir-Installer konnte nicht gestartet werden."
+/* [ 27] */ "Ungültige Download-URL: %T"
+/* [ 28] */ "Weiterleitung ohne Ziel von %T"
+/* [ 29] */ "HTTP-Status %d von %T"
+/* [ 30] */ "%T kann nicht geschrieben werden"
+/* [ 31] */ "Die heruntergeladene Datei konnte nicht geschrieben werden."
+/* [ 32] */ "Der Download ist unvollständig."
+/* [ 33] */ "Die heruntergeladene Datei ist leer."
+/* [ 34] */ "Zu viele Weiterleitungen."
+/* [ 35] */ "Unerwarteter Fehler beim Herunterladen."
+/* [ 36] */ "Windows-Fehlercode %T"
+/* [ 37] */ "%T konnte nicht entpackt werden"
+/* [ 38] */ "Dieser Tapir-Installer läuft nicht auf Macs mit Intel-Prozessor."
+/* [ 39] */ "%T konnte nicht geöffnet werden"
+/* [ 40] */ "%T kann nicht erstellt werden"
+/* [ 41] */ "Archicad wird neu gestartet, ohne nach dem Sichern des Projekts zu fragen: ungesicherte Änderungen gehen verloren."
+/* [ 42] */ "Sichern Sie das Projekt jetzt, oder brechen Sie ab und sichern Sie es selbst vor dem Update."
+/* [ 43] */ "Sichern und aktualisieren"
+/* [ 44] */ "Abbrechen"
+/* [ 45] */ "Ohne Sichern aktualisieren"
+/* [ 46] */ "Archicad wird neu gestartet, ohne nach dem Senden Ihrer Änderungen zu fragen: nicht an das Teamwork-Projekt gesendete Änderungen gehen verloren."
+/* [ 47] */ "Senden Sie Ihre Änderungen jetzt, oder brechen Sie ab und senden Sie sie selbst vor dem Update."
+/* [ 48] */ "Senden und aktualisieren"
+/* [ 49] */ "Ohne Senden aktualisieren"
+/* [ 50] */ "Archicad wird neu gestartet, ohne nach dem Sichern des Projekts zu fragen: die Änderungen dieses unbenannten Projekts gehen verloren."
+/* [ 51] */ "Wenn es Änderungen zu behalten hat, brechen Sie ab und sichern Sie es mit Ablage > Sichern unter vor dem Update."
+/* [ 52] */ "Das Projekt konnte nicht gesichert werden (Fehler %d). Tapir wurde nicht aktualisiert."
+/* [ 53] */ "Die Änderungen konnten nicht an das Teamwork-Projekt gesendet werden (Fehler %d). Tapir wurde nicht aktualisiert."
+/* [ 54] */ "Beim Schließen von Archicad aktualisieren"
+/* [ 55] */ "Tapir %T wird beim Schließen von Archicad installiert. Ihre Arbeit wird nicht unterbrochen."
+/* [ 56] */ "Tapir %T ist bereit und wird beim Schließen von Archicad installiert (jedes Archicad, das dieses Tapir verwendet)."
+/* [ 57] */ "Sie verwenden Tapir %s."
+/* [ 58] */ "Das Update konnte nicht vorbereitet werden."
+/* [ 59] */ "Tapir sucht nur auf Anfrage nach Updates und kann sich daher nicht selbst aktualisieren."
+/* [ 60] */ "Um automatisch zu aktualisieren, wählen Sie in Tapir > Einstellungen... für Online-Prüfungen eine andere Einstellung als Nur auf Anfrage."
+/* [ 61] */ "Ihre Büro-Richtlinie lässt Tapir nur auf Anfrage nach Updates suchen, daher kann es sich nicht selbst aktualisieren."
+/* [ 62] */ "Tapir %T ist verfügbar. Es wird nicht automatisch installiert, da dieses Tapir in einem Ordner liegt, den nur ein Administrator ändern kann. Wählen Sie Tapir > Tapir auf %T aktualisieren..., um es zu installieren."
+/* [ 63] */ "Tapir %T konnte nicht automatisch installiert werden: %T"
+/* [ 64] */ "Tapir %T konnte in %d Versuchen nicht automatisch installiert werden. Wählen Sie Tapir > Tapir auf %T aktualisieren..., um es zu installieren."
+}
+
+'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
+/* [  1] */ "Alle Kategorien"
+/* [  2] */ "Dokumentation / Layouts"
+/* [  3] */ "Elementdaten / Eigenschaften"
+/* [  4] */ "Modellierung / Geometrie"
+/* [  5] */ "Zonen / Flächen"
+/* [  6] */ "Import / export"
+/* [  7] */ "Qualitätssicherung"
+/* [  8] */ "Mengen / Listen"
+/* [  9] */ "Bibliotheken / Objekte"
+/* [ 10] */ "Navigator / Ansichten"
+/* [ 11] */ "Klassifizierung / Attribute"
+/* [ 12] */ "Stapelautomatisierung"
+/* [ 13] */ "Hilfsprogramme"
+/* [ 14] */ "Marketplace (%d)"
+/* [ 15] */ "Installiert (%d)"
+/* [ 16] */ "Updates (%d)"
+/* [ 17] */ "Katalog geprüft %T"
+/* [ 18] */ "Katalog geprüft %T (offline)"
+/* [ 19] */ "heute %T"
+/* [ 20] */ "Der Katalog konnte nicht geladen werden."
+/* [ 21] */ "Tapir: der Skriptkatalog konnte nicht aus %T gelesen werden: %T"
+/* [ 22] */ "Es ist kein Tapir-Skriptkatalog."
+/* [ 23] */ "Name"
+/* [ 24] */ "Zusammenfassung"
+/* [ 25] */ "Version"
+/* [ 26] */ "von %T - %T verfügbar"
+/* [ 27] */ "%T oder neuer"
+/* [ 28] */ "Neu in %T"
+/* [ 29] */ "von %T - %T installiert - %T verfügbar"
+/* [ 30] */ "%T installiert - nicht mehr im Katalog"
+/* [ 31] */ "Tapir-Skript-Manager"
+/* [ 32] */ "Skripte von %T führen Python-Code auf diesem Computer aus. Skripte von %T zulassen?"
+/* [ 33] */ "Zulassen"
+/* [ 34] */ "Abbrechen"
+/* [ 35] */ "OK"
+/* [ 36] */ "%T konnte nicht installiert werden."
+/* [ 37] */ "Der Katalog hat keinen Download für Version %T."
+/* [ 38] */ "Der Katalog gibt ihm einen Namen, der nicht für eine Datei oder einen Ordner verwendet werden kann: %T"
+/* [ 39] */ "%T konnte nicht heruntergeladen werden: %T"
+/* [ 40] */ "%T stimmt nicht mit dem Katalog überein: sein SHA-256 ist %T, der Katalog sagt %T. Es wurde nichts geschrieben."
+/* [ 41] */ "%T konnte nicht geschrieben werden."
+/* [ 42] */ "%T entfernen?"
+/* [ 43] */ "Seine Dateien werden aus %T gelöscht."
+/* [ 44] */ "Entfernen"
+/* [ 45] */ "%T konnte nicht entfernt werden."
+/* [ 46] */ "Tapir: %T %T wurde in %T installiert"
+/* [ 47] */ "Tapir: %T wurde entfernt"
+/* [ 48] */ "%T: %T"
+/* [ 49] */ "Installiert"
+/* [ 50] */ "Neu"
+/* [ 51] */ "%T konnte nicht aktualisiert werden."
+/* [ 52] */ "Tapir: %T wurde von %T auf %T aktualisiert, in %T"
+/* [ 53] */ "Marketplace"
+/* [ 54] */ "%T (Update verfügbar)"
+/* [ 55] */ "README wird geladen..."
+/* [ 56] */ "Die README konnte nicht geladen werden. Sie ist auch auf https://archicad-api.com/scripts/ zu finden."
+/* [ 57] */ "Screenshots"
+/* [ 58] */ "Installiert (%d)"
+/* [ 59] */ "Source"
+/* [ 60] */ "Source"
+/* [ 61] */ "Datei"
+/* [ 62] */ "Alle Quellen"
+/* [ 63] */ "Nach Name, A-Z"
+/* [ 64] */ "Nach Kategorie"
+/* [ 65] */ "Nach Autor"
+/* [ 66] */ "Kürzlich aktualisiert"
+/* [ 67] */ "Kategorie"
+/* [ 68] */ "Autor"
+/* [ 69] */ "Aktualisiert"
+/* [ 70] */ "Alle installierten Skripte"
+/* [ 71] */ "Updates verfügbar"
+/* [ 72] */ "Ausgeblendet"
+/* [ 73] */ "Neu"
+/* [ 74] */ "Nicht installiert"
+/* [ 75] */ "Status"
+/* [ 76] */ "Auf %T aktualisieren"
+/* [ 77] */ "Bei %T gehalten"
+/* [ 78] */ "%T - %T"
+/* [ 79] */ "%T (neueste)"
+/* [ 80] */ "%T (installiert)"
+/* [ 81] */ "%T (nicht für dieses Archicad)"
+/* [ 82] */ "Auf %T aktualisieren"
+/* [ 83] */ "Zurück zu %T"
+/* [ 84] */ "%T installieren"
+/* [ 85] */ "Deinstallieren"
+/* [ 86] */ "Löschen"
+/* [ 87] */ "Aus der Liste entfernen"
+/* [ 88] */ "Bearbeiten"
+/* [ 89] */ "Kopie bearbeiten"
+/* [ 90] */ "Im Ordner zeigen"
+/* [ 91] */ "Auf GitHub öffnen"
+/* [ 92] */ "Alle aktualisieren (%d)"
+/* [ 93] */ "%T wurde deinstalliert."
+/* [ 94] */ "%T wurde gelöscht."
+/* [ 95] */ "Tapir: %T wurde nach %T verschoben; es bleibt dort, bis Archicad beendet wird"
+/* [ 96] */ "Tapir: eine Kopie von %T wurde nach %T geschrieben"
+/* [ 97] */ "Skriptdatei hinzufügen..."
+/* [ 98] */ "Einen Skriptordner..."
+/* [ 99] */ "Ein GitHub-Repository..."
+/* [100] */ "Ordner der persönlichen Skripte öffnen"
+/* [101] */ "%T aus der Liste entfernen"
+/* [102] */ "%T aus der Liste entfernen?"
+/* [103] */ "Seine Skripte verschwinden aus der Tapir-Palette. Nichts wird gelöscht: nur sein Eintrag in %T entfällt."
+/* [104] */ "Neues Skript"
+/* [105] */ "Der Name des neuen Skripts. Es wird in Documents/Tapir/custom-scripts geschrieben und in Ihrem Editor geöffnet."
+/* [106] */ "%T ist bereits im Ordner custom-scripts."
+/* [107] */ "GitHub-Repository hinzufügen"
+/* [108] */ "Die Adresse des Repositorys, z. B. https://github.com/owner/name oder https://github.com/owner/name/tree/main/scripts. Seine .py-Dateien werden in der Tapir-Palette aufgelistet."
+/* [109] */ "%T ist nicht die Adresse eines GitHub-Repositorys."
+/* [110] */ "Skriptordner wählen"
+/* [111] */ "%T ist bereits in der Liste."
+/* [112] */ "%T konnte nicht geändert werden."
+/* [113] */ "Eine Kopie des integrierten Tapir-Skripts, in dieser Version gehalten"
+/* [114] */ "Tapirs Version verwenden"
+/* [115] */ "%T konnte nicht nach %T kopiert werden."
+/* [116] */ "%T konnte nicht nach %T verschoben werden."
+/* [117] */ "%T %T: "
+/* [118] */ "Script: %T %T\nTapir %T, Archicad %d\n\nWhat happened, and what did you expect?\n"
+/* [119] */ "%T konnte nicht gelesen werden."
+/* [120] */ "Diese Version behalten"
+/* [121] */ "In der Tapir-Palette zeigen"
+/* [122] */ "In der Tapir-Palette ausblenden"
+/* [123] */ "von %T - aus dem Marktplatz"
+/* [124] */ "Gehalten"
+/* [125] */ "Favoriten"
+/* [126] */ "Alle Ersteller"
+/* [127] */ "Nach Status"
+/* [128] */ "Nur die Skripte für Archicad %d und Tapir %T auflisten"
+/* [129] */ "Das Skript läuft nicht"
+/* [130] */ "Das Skript läuft: Stopp hält es an"
+/* [131] */ "Diese Version ist installiert: wählen Sie oben eine andere, um zu aktualisieren oder zurückzugehen"
+/* [132] */ "Der Katalog hat keinen Download für diese Version"
+/* [133] */ "von %T - %T installiert (neueste)"
+/* [134] */ "Installieren / Aktualisieren"
+/* [135] */ "%d installieren"
+/* [136] */ "%d aktualisieren"
+/* [137] */ "%d installieren und %d aktualisieren"
+/* [138] */ "%d deinstallieren"
+/* [139] */ "%d Skripte deinstallieren?"
+/* [140] */ "- %T"
+/* [141] */ "Wählen Sie nicht installierte Skripte oder Skripte mit Update, um sie zu installieren oder zu aktualisieren"
+/* [142] */ "Wählen Sie installierte Skripte, um sie zu deinstallieren"
+/* [143] */ "Integriert vor Tapir 2.2"
+/* [144] */ "Spalten zurücksetzen"
+/* [145] */ "von %T (%d Skripte)"
+/* [146] */ "von %T (1 Skript)"
+/* [147] */ "%T verfügbar"
+/* [148] */ "%T installiert - %T verfügbar"
+/* [149] */ "%T installiert (neueste)"
+/* [150] */ "%T (%d scripts)"
+/* [151] */ "%T (1 script)"
+/* [152] */ "%T %T (dies ist Archicad %d)"
+/* [153] */ "%T %T (dies ist %T)"
+/* [154] */ "%T %T (dies ist %T): nach neuerem Tapir suchen"
+/* [155] */ "Nur die Skripte von %T zeigen"
+/* [156] */ "Nur die Skripte dieser Kategorie zeigen"
+/* [157] */ "Die %T-Lizenz öffnen: %T"
+/* [158] */ "%T %T (dies ist %T): Tapir %T hat es"
+/* [159] */ "%T %T (dies ist %T): das neueste Tapir, %T, ist noch nicht neu genug"
+/* [160] */ "%T %T (dies ist %T): Tapir %T gibt es noch nicht für Archicad %d"
+/* [161] */ "%T %T (dies ist %T): Tapir %T wird beim Schließen von Archicad installiert"
+/* [162] */ "Tapir auf %T aktualisieren"
+/* [163] */ "Nach Tapir-Updates suchen"
+/* [164] */ "Diese Version benötigt Tapir %T oder neuer. Aktualisieren Sie zuerst Tapir und installieren Sie sie dann."
+/* [165] */ "Alle Status"
+/* [166] */ "Tastenkürzel"
+/* [167] */ "Keines"
+/* [168] */ "%d (%T)"
+/* [169] */ "%d - %T"
+/* [170] */ "Katalog wird geladen..."
+/* [171] */ "Erneut versuchen"
+/* [172] */ "%T (durch die Büro-Richtlinie festgelegt)"
+/* [173] */ "%T (marketplaceCatalogueUrl in config.json)"
+/* [174] */ "%T (Standardadresse von Tapir)"
+/* [175] */ "Keine Skripte entsprechen diesen Filtern"
+/* [176] */ "Filter löschen"
+/* [177] */ "Ziehen Sie eine Zeile an ihrem Griff, um sie zu verschieben."
+/* [178] */ "Doppelklicken Sie auf einen Ordner, um ihn umzubenennen."
+/* [179] */ "Klicken Sie auf ein Auge, um ein Skript in der Palette auszublenden."
+/* [180] */ "Rechtsklicken Sie auf ein Skript für weitere Aktionen."
+/* [181] */ "%T auf Skripte, um mehrere auf einmal zu installieren."
+/* [182] */ "%T auf Filter, um sie zu kombinieren."
+/* [183] */ "Strg-Klick"
+/* [184] */ "Cmd-Klick"
+/* [185] */ "heute"
+/* [186] */ "gestern"
+/* [187] */ "vor %d Tagen"
+/* [188] */ "vor %d Wochen"
+/* [189] */ "vor %d Monat"
+/* [190] */ "vor %d Monaten"
+/* [191] */ "vor %d Jahren"
+/* [192] */ "Skripte suchen"
+/* [193] */ "Palette"
+/* [194] */ "Marketplace"
+/* [195] */ "Installiert"
+/* [196] */ "Einstellungen"
+/* [197] */ "Skripte hinzufügen..."
+/* [198] */ "Aktualisieren"
+/* [199] */ "Ordnername:"
+/* [200] */ "Neuer Ordner"
+/* [201] */ "Ordner umbenennen"
+/* [202] */ "Ordner löschen"
+/* [203] */ "Nach oben"
+/* [204] */ "Nach unten"
+/* [205] */ "Verschieben nach:"
+/* [206] */ "Reihenfolge zurücksetzen..."
+/* [207] */ "Anzeigename"
+/* [208] */ "Problem melden"
+/* [209] */ "Filter"
+/* [210] */ "Tapir GitHub"
+/* [211] */ "Alle aktualisieren"
+/* [212] */ "Keine Kategorie"
+/* [213] */ "Sichtbar"
+/* [214] */ "Alle Autoren"
+/* [215] */ "Alle Verfügbarkeiten"
+/* [216] */ "Kompatibel"
+/* [217] */ "Inkompatibel"
+/* [218] */ "Erstellt"
+/* [219] */ "%d von %d Skripten"
+/* [220] */ "%d script"
+/* [221] */ "%d scripts"
+/* [222] */ "Updates nicht geprüft"
+/* [223] */ "alles aktuell"
+/* [224] */ "%d Update verfügbar"
+/* [225] */ "%d Updates verfügbar"
+/* [226] */ "Aktualisieren"
+/* [227] */ "Tapir: "
+/* [228] */ "Im Menü: %T"
+/* [229] */ "Taste in Arbeitsumgebung > Tastenkürzel festlegen"
+/* [230] */ "Wählen Sie eine Nummer, um es aus dem Archicad-Menü auszuführen."
+/* [231] */ "\"%T\" löschen?"
+/* [232] */ "Die Datei kommt in Tapirs Ordner für entfernte Skripte; Rückgängig holt sie zurück."
+/* [233] */ "Wird aktualisiert..."
+/* [234] */ "Aktualisiert"
+/* [235] */ "Filter (%d)"
+/* [236] */ "Die Zeilen ordnen das Auswahlmenü der Palette unter den Favoriten. Ein unter einen Ordner gezogenes Skript kommt hinein; ein Ordner wird mit seinen Skripten verschoben; das Dreieck eines Ordners klappt ihn auf oder zu. Eine Suche oder ein Filter graut die ausgeschlossenen Skripte aus, die an ihrem Platz bleiben. Ausgeblendete Skripte werden nicht aufgelistet. Ein Skript ohne Ordner, später hinzugefügt oder aus einem gelöschten Ordner, kommt in den Ordner \"Scripts\", der bei Bedarf neu angelegt wird."
+/* [237] */ "Updates nicht geprüft: der Marktplatz-Katalog konnte nicht gelesen werden."
+/* [238] */ "Tastenkürzel %d dieses Skripts. Klicken, um es freizugeben."
+/* [239] */ "Tastenkürzel %d: von %T verwendet. Klicken, um es diesem Skript zu geben."
+/* [240] */ "Tastenkürzel %d: frei. Klicken, um es diesem Skript zu geben."
+/* [241] */ "Diese Version behalten, auch wenn Tapir aktualisiert wird"
+/* [242] */ "Neues Skript oder Skriptdatei hinzufügen"
+/* [243] */ "Aktualisiert %T, erste Version %T"
+/* [244] */ "Originalname"
+/* [245] */ "Alle Ordner"
+/* [246] */ "Umbenannt"
+/* [247] */ "Mit Tastenkürzel"
+/* [248] */ "in %d Ordner"
+/* [249] */ "in %d Ordnern"
+/* [250] */ "In Ordner verschieben..."
+/* [251] */ "Neuer Ordner %d"
+/* [252] */ "Reihenfolge der Palette zurücksetzen?"
+/* [253] */ "Ihre Ordner und die Reihenfolge der Skripte werden durch die eigenen Abschnitte der Palette ersetzt. Anzeigenamen und Tastenkürzel bleiben."
+/* [254] */ "Zurücksetzen"
+/* [255] */ "Seine Taste: %T, in der Arbeitsumgebung festgelegt"
+/* [256] */ "Eigenen Namen des Skripts verwenden"
+/* [257] */ "%d Skripte aktualisieren"
+/* [258] */ "%d Skripte in der Tapir-Palette zeigen"
+/* [259] */ "%d Skripte in der Tapir-Palette ausblenden"
+/* [260] */ "%d Skripte zu den Favoriten hinzufügen"
+/* [261] */ "%d Skripte aus den Favoriten entfernen"
+/* [262] */ "%d Skripte entfernen..."
+/* [263] */ "%d Skripte entfernen?"
+/* [264] */ "Deinstallierte und gelöschte Skripte kommen in Tapirs Ordner für entfernte Skripte; Rückgängig holt sie alle zurück. Ein aus der Liste entferntes Skript bleibt, wo es ist."
+/* [265] */ "- %T: %T"
+/* [266] */ "%d Skripte wurden entfernt."
+/* [267] */ "Keines der ausgewählten Skripte hat ein Update"
+/* [268] */ "%d Skripte ausgewählt"
+/* [269] */ "Was Sie hier tun, gilt für alle."
+/* [270] */ "Ausgewählt"
+/* [271] */ "Aktuell"
+/* [272] */ "Auf %T aktualisieren"
+/* [273] */ "Skript hinzufügen..."
+/* [274] */ "Einstellungen..."
+/* [275] */ "und %d weitere"
+/* [276] */ "In Palette ausblenden"
+/* [277] */ "In Palette zeigen"
+/* [278] */ "Zu Favoriten hinzufügen"
+/* [279] */ "Aus Favoriten entfernen"
+/* [280] */ "Mehr Details"
+/* [281] */ "Weniger Details"
+/* [282] */ "Auf das Tapir-Logo minimieren"
+/* [283] */ "Skript-Manager öffnen; ziehen zum Verschieben"
+/* [284] */ "Filter ausblenden"
+/* [285] */ "Filter zeigen"
+/* [286] */ "Details ausblenden"
+/* [287] */ "Details zeigen"
+/* [288] */ "Teilen..."
+/* [289] */ "Dieses Skript mit anderen Tapir-Benutzern teilen"
+/* [290] */ "Skripte durchsuchen"
+/* [291] */ "Neuer Ordner..."
+/* [292] */ "Vorhandenen Ordner hinzufügen..."
+/* [293] */ "Einen Skriptordner als Registerkarte hinzufügen"
+/* [294] */ "Neuer Skriptordner"
+/* [295] */ "Name des Ordners:"
+/* [296] */ "Der Ordner %T konnte nicht erstellt werden."
+/* [297] */ "Diesen Ordner öffnen"
+/* [298] */ "Diese Registerkarte entfernen"
+/* [299] */ "Skript hinzufügen... legt ein Skript in diesen Ordner."
+/* [300] */ "Bildschirm füllen"
+/* [301] */ "Zurück zur eigenen Größe"
+}
+
+'STR#' ID_UV_STRINGS "Tapir uv Strings" {
+/* [  1] */ "Tapir hat eine gültige 'uv'-Programmdatei gefunden: %T (Version: %T)"
+/* [  2] */ "Tapir hat ein veraltetes 'uv' gefunden: %T (Version: %T). Wird ignoriert."
+/* [  3] */ "Tapir konnte keine 'uv'-Installation mit Version 0.7.0 oder neuer finden."
+/* [  4] */ "Konfigurierte 'uv'-Programmdatei ungültig"
+/* [  5] */ "Der in Tapir > Einstellungen... festgelegte Pfad zur 'uv'-Programmdatei ist ungültig oder verweist auf eine veraltete Version:\n\n%T\n\nTapir versucht, automatisch eine gültige 'uv'-Installation zu finden."
+/* [  6] */ "OK"
+/* [  7] */ "Fehlende Abhängigkeit: 'uv'"
+/* [  8] */ "'uv' (Version 0.7.0 oder neuer) wird zum Ausführen von Python-Skripten benötigt, wurde aber auf Ihrem System nicht gefunden."
+/* [  9] */ "Wie möchten Sie fortfahren?"
+/* [ 10] */ "Für mich installieren"
+/* [ 11] */ "Anleitung öffnen"
+/* [ 12] */ "Abbrechen"
+/* [ 13] */ "Konfigurierter Python-Interpreter nicht gefunden"
+/* [ 14] */ "Der in Tapir > Einstellungen... festgelegte Pfad zum Python-Interpreter existiert nicht:\n\n%T\n\n'uv' wählt automatisch einen Python-Interpreter."
+/* [ 15] */ "Tapir führt Python-Skripte mit dem konfigurierten Interpreter aus: %T"
+/* [ 16] */ "Das offizielle uv-Installationsskript von uv %s wird ausgeführt..."
+/* [ 17] */ "Das uv-Installationsskript wurde erfolgreich beendet."
+/* [ 18] */ "Installation erfolgreich"
+/* [ 19] */ "'uv' wurde installiert und ist einsatzbereit."
+/* [ 20] */ "Installation erfordert möglicherweise einen Neustart"
+/* [ 21] */ "'uv' wurde installiert, ist aber noch nicht im PATH des Systems verfügbar.\n\nBitte starten Sie Archicad neu, damit die Änderungen wirksam werden."
+/* [ 22] */ "Das uv-Installationsskript ist mit Exit-Code %d fehlgeschlagen"
+/* [ 23] */ "Installation fehlgeschlagen"
+/* [ 24] */ "Die automatische Installation ist fehlgeschlagen. Details finden Sie im Fenster Bericht.\n\nSie können versuchen, es manuell von der offiziellen Website zu installieren."
+/* [ 25] */ "Zur uv-Website"
+/* [ 26] */ "'uv' wurde abgebrochen (Exit-Code 134). Wenn die Ausgabe oben \"macOS ... or later required\" sagt, braucht dieser 'uv'-Build ein neueres macOS als das laufende. Installieren Sie eine uv-Version, die auf diesem macOS läuft, z. B.\ncurl -LsSf https://astral.sh/uv/%s/install.sh | sh\nund verweisen Sie Tapir mit uv-Speicherort in Tapir > Einstellungen... darauf, z. B. /Users/<you>/.local/bin/uv"
+}
+
+/* What Tapir did in the model: the count while it works, its summary, and the menu of the Tapir logo in the palette */
+'STR#' ID_ACTIVITY_STRINGS "Tapir Activity Strings" {
+/* [  1] */ "%d erstellt"
+/* [  2] */ "%d geändert"
+/* [  3] */ "%d gelöscht"
+/* [  4] */ ", nichts geändert"
+/* [  5] */ " (nicht mehr im Modell)"
+/* [  6] */ "klicken zum Zeigen"
+/* [  7] */ "Tapir hat in diesem Projekt noch nichts getan"
+/* [  8] */ "Von Tapir Geändertes hervorheben"
+/* [  9] */ "Symbolleisten ans Fenster anpassen"
+}
+
+'STR#' ID_REPORT_STRINGS "Tapir Report Window Strings" {
+/* [  1] */ "----- Tapir-Skriptausführungsbericht -----"
+/* [  2] */ "FEHLER:"
+/* [  3] */ "WARNUNG:"
+/* [  4] */ "INFO:"
+/* [  5] */ "Tapir: %T/%T konnte auf GitHub nicht aufgelistet werden: %T"
+/* [  6] */ "Tapir: %T/%T konnte auf GitHub nicht aufgelistet werden."
+/* [  7] */ "Tapir: uvProject darf das Repository oder den Ordner nicht verlassen, wird ignoriert: %T"
+/* [  8] */ "Tapir lädt Inhalte aus dem GitHub-Repository herunter: %T/%T"
+/* [  9] */ "Download von %T wegen Ausschlussmuster übersprungen"
+/* [ 10] */ "Tapir: %T konnte nicht heruntergeladen werden: %T"
+/* [ 11] */ "Tapir: %T konnte nicht heruntergeladen werden"
+/* [ 12] */ "%T heruntergeladen"
+/* [ 13] */ "Verwendung von %T wegen Ausschlussmuster übersprungen"
+/* [ 14] */ "Verwendung von %T wegen Einschlussmuster übersprungen"
+/* [ 15] */ "Zum Auswahlmenü hinzugefügt: %T"
+/* [ 16] */ "Tapir: lokaler Skriptordner nicht gefunden, wird übersprungen: %T"
+/* [ 17] */ "Tapir lädt Skripte aus dem lokalen Ordner: %T"
+/* [ 18] */ "Zum Auswahlmenü hinzugefügt: %T (%T)"
+/* [ 19] */ "Tapir::Config: Konfigurationsdatei konnte nicht geladen werden: %T"
+/* [ 20] */ "Tapir::Config: Konfigurationsdatei konnte nicht gespeichert werden: %T"
+/* [ 21] */ "Tapir: der Befehl %s konnte nicht registriert werden (Fehler %d)."
+/* [ 22] */ "Tapir: %T/%T konnte auf GitHub nicht aufgelistet werden: HTTP-Status %d"
+/* [ 23] */ "Tapir: die zuvor heruntergeladenen Skripte von %T/%T werden verwendet."
+/* [ 24] */ "Tapir: %T konnte nicht heruntergeladen werden: HTTP-Status %d"
+/* [ 25] */ "Tapir: %T von %T ist kein regulärer Ausdruck und wird ignoriert: %T (%T). Für alle .py-Dateien schreiben Sie .*[.]py, nicht *.py"
+}
+
+'GDLG' ID_ABOUT_DIALOG Modal     40   40  280  237  "Tapir" {
+/* [  1] */ Button                     10  204  260   23    LargePlain "OK"
+/* [  2] */ Icon                       76   10  128  128    ID_TAPIR_LOGO
+/* [  3] */ CenterText                 10  148  260   23    LargeBold vCenter "Tapir Archicad Automation"
+/* [  4] */ CenterText                 10  171  260   23    LargePlain vCenter "Version: %T, Port: %T"
+}
+
+'DLGH' ID_ABOUT_DIALOG Tapir_About_Dialog {
+1    ""        OkButton
+2    ""        TapirLogo
+3    ""        TapirText
+4    ""        VersionText
+}
+
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  446  30  "Tapir-Palette"  {
+/* [  1] */ IconButton                 0   1  28  28    ID_TAPIR_LOGO_MINI noFrame
+/* [  2] */ UserControl               28   0 270  30    263
+/* [  3] */ IconButton               298   1  28  28    ID_RUN_BUTTON_ICON noFrame
+/* [  4] */ IconButton               326   1  28  28    ID_STAR_BUTTON_ICON noFrame
+/* [  5] */ IconButton               382   1  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  6] */ IconButton               354   1  28  28    ID_EDIT_BUTTON_ICON noFrame
+/* [  7] */ UserItem                  28   0 270  30
+/* [  8] */ UserItem                 298   1  28  28
+/* [  9] */ UserItem                 438   0   8  30
+/* [ 10] */ IconButton               410   1  28  28    ID_MORE_BUTTON_ICON noFrame
+}
+
+'DLGH' ID_PALETTE Tapir_Palette {
+1    "Tapir-Website öffnen"  TapirButton
+2    ""        ScriptSelection
+3    "Skript ausführen"          RunButton
+4    ""        FavouriteButton
+5    "Skript-Manager"                  ScriptManagerButton
+6    ""        EditButton
+7    ""        ProgressText
+8    ""        ProgressStop
+9    "Ziehen, um die Palette breiter oder schmaler zu machen"        ResizeHandle
+10   "Was Tapir getan hat"                  MoreButton
+}
+
+'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir-Skript-Manager"  {
+/* [  1] */ TextEdit                  58  10 172  22    LargePlain  128
+/* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Marketplace"
+/* [  3] */ Button                   640 400 143  24    LargePlain  "Kopie bearbeiten"
+/* [  4] */ CheckBox                 640 190 290  18    LargePlain  "Diese Version behalten"
+/* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""
+/* [  6] */ Button                   830   9 100  24    LargePlain  "Aktualisieren"
+/* [  7] */ MultiSelList              10  44 200 446    LargePlain  PartialItems  18
+/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Nur kompatible Skripte"
+/* [  9] */ MultiSelList             220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
+/* [ 10] */ LeftText                 640  44 290  20    LargeBold   vCenter  ""
+/* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
+/* [ 12] */ LeftText                 640 100 290  64    SmallPlain  ""
+/* [ 13] */ LeftText                 640 152 100  18    SmallPlain  vCenter  "Was es ändert"
+/* [ 14] */ LeftText                 745 152 185  18    SmallBold   vCenter  ""
+/* [ 15] */ LeftText                 640 172 100  18    SmallPlain  vCenter  "Archicad"
+/* [ 16] */ LeftText                 745 172 185  18    SmallPlain  vCenter  ""
+/* [ 17] */ LeftText                 640 192 100  18    SmallPlain  vCenter  "Benötigtes Tapir"
+/* [ 18] */ LeftText                 745 192 185  18    SmallPlain  vCenter  ""
+/* [ 19] */ LeftText                 640 212 100  18    SmallPlain  vCenter  "Licence"
+/* [ 20] */ LeftText                 745 212 185  18    SmallPlain  vCenter  ""
+/* [ 21] */ LeftText                 640 238 290  18    LargeBold   vCenter  ""
+/* [ 22] */ LeftText                 640 258 290  48    SmallPlain  ""
+/* [ 23] */ Button                    10 500 140  24    LargePlain  "Skript teilen..."
+/* [ 24] */ Button                   160 500 200  24    LargePlain  "Skriptseite öffnen"
+/* [ 25] */ Button                   830 500 100  24    LargePlain  "Schließen"
+/* [ 26] */ CheckBox                 640 444 290  18    LargePlain  "In der Tapir-Palette zeigen"
+/* [ 27] */ Button                   830 466 100  24    LargePlain  "Installieren"
+/* [ 28] */ Button                   830 466 100  24    LargePlain  "Entfernen"
+/* [ 29] */ Button                   720 466 100  24    LargePlain  "Aktualisieren"
+/* [ 30] */ Button                   510 500 120  24    LargePlain  "Alle aktualisieren"
+/* [ 31] */ Browser                  640 312 290 126
+/* [ 32] */ RadioButton              240  12 140  18    LargePlain  1  "Installiert"
+/* [ 33] */ LeftText                 640 444 290  18    SmallPlain  vCenter  ""
+/* [ 34] */ Button                   640 466  64  24    LargePlain  "Ausführen"
+/* [ 35] */ Button                   708 466  64  24    LargePlain  "Stopp"
+/* [ 36] */ Button                   776 466  70  24    LargePlain  "Details"
+/* [ 37] */ Button                   640 500 170  24    LargePlain  "Problem melden"
+/* [ 38] */ Button                   510 500 120  24    LargePlain  "Skripte hinzufügen..."
+/* [ 39] */ PopupControl               10  62 270  22    80  3
+/* [ 40] */ Button                    10 500 110  24    LargePlain  "Neues Skript..."
+/* [ 41] */ PopupControl              745 166 185  22    80  3
+/* [ 42] */ LeftText                  10  12  46  18    LargePlain  vCenter  "Suchen"
+/* [ 43] */ PopupControl              440  42 190  22    80  3
+/* [ 44] */ LeftText                 640 168 100  18    SmallPlain  vCenter  "Version"
+/* [ 45] */ Button                   640 466 143  24    LargePlain  "Im Ordner zeigen"
+/* [ 46] */ Button                   787 466 143  24    LargePlain  "Problem melden"
+/* [ 47] */ LeftText                 220  44 260  18    SmallPlain  vCenter  ""
+/* [ 48] */ Button                   484  41  70  24    LargePlain  "Rückgängig"
+/* [ 49] */ MultiSelList              10 330 200 160    LargePlain  PartialItems  18
+/* [ 50] */ PopupControl              180 456 170  22    80  3
+/* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Folgen"
+/* [ 52] */ Button                   496 500 170  24    LargePlain  "Installieren / Aktualisieren"
+/* [ 53] */ Button                   402 500  90  24    LargePlain  "Deinstallieren"
+/* [ 54] */ LeftText                 640 132 100  18    SmallPlain  vCenter  "Kategorie"
+/* [ 55] */ LeftText                 745 132 185  18    SmallPlain  vCenter  ""
+/* [ 56] */ LeftText                 640  84 290  16    SmallPlain  vCenter  ""
+/* [ 57] */ LeftText                 640 392 100  18    SmallPlain  vCenter  "Tastenkürzel"
+/* [ 58] */ PopupControl              745 390 185  22    80  3
+/* [ 59] */ LeftText                 640 418 100  18    SmallPlain  vCenter  "Menüname"
+/* [ 60] */ TextEdit                 745 416 185  22    SmallPlain  60
+}
+
+'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
+1    "Namen, Funktion der Skripte, ihre Tags und Autoren durchsuchen"      SearchEdit
+2    "Von Tapir-Benutzern geteilte Skripte: installieren Sie sie, um sie zur Tapir-Palette hinzuzufügen"   AvailableTab
+3    ""                                CopyButton
+4    "Für diese Version wird kein Update angeboten" KeepCheckBox
+5    ""                                CatalogueTimeText
+6    "Katalog abrufen und Skriptordner neu einlesen"       RefreshButton
+7    "Strg-Klick (Cmd-Klick auf dem Mac), um einen Filter hinzuzufügen oder zu entfernen, Umschalt-Klick für einen Bereich innerhalb einer Gruppe"   CategoryList
+8    "Nur die Skripte für dieses Archicad und Tapir auflisten" FitsCheckBox
+9    ""                                ScriptList
+10   ""                                NameText
+11   ""                                BylineText
+12   ""                                SummaryText
+13   ""                                ChangesLabel
+14   ""                                ChangesValue
+15   ""                                ArchicadLabel
+16   ""                                ArchicadValue
+17   ""                                TapirLabel
+18   ""                                TapirValue
+19   ""                                LicenceLabel
+20   ""                                LicenceValue
+21   ""                                WhatIsNewTitle
+22   ""                                ChangelogText
+23   "Ein Skript auf archicad-api.com teilen" ShareButton
+24   "https://archicad-api.com/scripts/ öffnen" ScriptsPageButton
+25   ""                                CloseButton
+26   "Abwählen, um das Skript aus der Liste der Tapir-Palette herauszunehmen; es bleibt hier und sein Tastenkürzel führt es weiterhin aus" EnabledCheckBox
+27   "Die oben gewählte Version herunterladen, prüfen und installieren" InstallButton
+28   ""                                RemoveButton
+29   "Die oben gewählte Version herunterladen, prüfen und die installierte ersetzen" UpdateButton
+30   "Jedes Skript mit Update aktualisieren" UpdateAllButton
+31   ""                                ReadmeBrowser
+32   "Die Skripte Ihrer Tapir-Palette: ausführen, aktualisieren, ausblenden, eigene erstellen"   ScriptsTab
+33   ""                                ResultText
+34   "Das ausgewählte Skript ausführen"         RunButton
+35   "Das ausgewählte Skript und die von ihm gestarteten Prozesse stoppen"   StopButton
+36   "Die letzten Zeilen der Skriptausgabe zeigen"              OutputButton
+37   ""                                FixButton
+38   "Eine Skriptdatei, einen Skriptordner oder ein GitHub-Repository zur Liste hinzufügen"   AddScriptButton
+39   "Die Skripte einer Quelle oder Kategorie zeigen"   CategoryPopUp
+40   "Ein neues Skript in Documents/Tapir/custom-scripts schreiben und im Editor öffnen"   NewScriptButton
+41   "Die Versionen des Skripts: wählen Sie eine, um sie zu installieren, darauf zu aktualisieren oder zu ihr zurückzukehren"   VersionPopUp
+42   ""                                SearchLabel
+43   "Die Reihenfolge der Liste: die Sortierungen der Skriptseite auf archicad-api.com"   SortPopUp
+44   ""                                VersionLabel
+45   ""                                FolderButton
+46   "Ein neues Issue zu diesem Skript auf GitHub öffnen"   ReportButton
+47   ""                                UndoText
+48   "Das Skript zurücklegen"             UndoButton
+49   "Die Skripte eines Erstellers zeigen, oder mehrerer mit Strg-Klick (Cmd-Klick auf dem Mac); die Ersteller, denen Sie folgen, stehen zuerst"   CreatorList
+50   "Die Skripte eines Erstellers zeigen"   CreatorPopUp
+51   "Diesem Ersteller folgen: er steht zuerst in der Erstellerliste, und ein später veröffentlichtes Skript ist Neu, bis Sie es auswählen"   FollowCheckBox
+52   "Die neueste Version der ausgewählten, nicht installierten Skripte installieren und die mit Update aktualisieren"   ApplyButton
+53   "Die ausgewählten installierten Skripte deinstallieren"   DiscardButton
+54   ""                                CategoryLabel
+55   ""                                CategoryValue
+56   ""                                VersionStateText
+57   ""                                ShortcutLabel
+58   "Der Platz, der dieses Skript aus dem Tapir-Menü ausführt, auch mit der Taste aus der Arbeitsumgebung. Ein von einem anderen Skript belegter Platz wechselt zu diesem"   ShortcutPopUp
+59   ""                                MenuNameLabel
+60   "Der Name des Eintrags im Tapir-Menü; leer lassen für Skript-Tastenkürzel und seine Nummer"   MenuNameEdit
+}
+
+'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {
+/* [  1] */ Button                   240  90  90  24    LargePlain  "OK"
+/* [  2] */ Button                   340  90  90  24    LargePlain  "Abbrechen"
+/* [  3] */ LeftText                  10  10 420  44    LargePlain  ""
+/* [  4] */ TextEdit                  10  60 420  22    LargePlain  512
+}
+
+'DLGH' ID_SCRIPT_MANAGER_INPUT_DIALOG Tapir_Script_Manager_Input {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        PromptText
+4    ""        InputEdit
+}
+
+'GDLG' ID_SCRIPTUI_PALETTE Palette | topCaption | close | grow    0   0  600  450  "Tapir-Skript-UI"  {
+/* [  1] */ Browser                     0   0  600  450
+}
+
+'DLGH' ID_SCRIPTUI_PALETTE Tapir_ScriptUI_Palette {
+1    ""        BrowserItem
+}
+
+'GDLG' ID_ATTRIBUTE_PICKER_DIALOG Modal | noGrow    40   40  380  100  "Attribut wählen" {
+/* [  1] */ Button       180   66   90   24    LargePlain  "OK"
+/* [  2] */ Button       280   66   90   24    LargePlain  "Abbrechen"
+/* [  3] */ LeftText      10   14  150   28    LargePlain  vCenter  "Attribut:"
+/* [  4] */ PushCheck    170   14  200   28    LargePlain  ""
+}
+
+'DLGH' ID_ATTRIBUTE_PICKER_DIALOG Tapir_Attribute_Picker_Dialog {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        PickerLabel
+4    ""        PickerPushCheck
+}
+
+'GDLG' ID_QUICK_PICK_DIALOG Modal | noGrow    60   60  480  420  "Schnellauswahl" {
+/* [  1] */ Button          280  386   90   24    LargePlain  "OK"
+/* [  2] */ Button          380  386   90   24    LargePlain  "Abbrechen"
+/* [  3] */ LeftText         10   10  460   18    LargePlain  vCenter  ""
+/* [  4] */ TextEdit         10   32  460   22    LargePlain  256
+/* [  5] */ SingleSelList    10   62  460  314    LargePlain  PartialItems  20
+/* [  6] */ MultiSelList     10   62  460  314    LargePlain  PartialItems  20
+/* [  7] */ LeftText         10  388  260   20    LargePlain  vCenter  ""
+}
+
+'DLGH' ID_QUICK_PICK_DIALOG Tapir_Quick_Pick_Dialog {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        PromptText
+4    "Tippen, um die Liste zu filtern; Auf und Ab bewegen, Enter wählt, Esc bricht ab"        SearchEdit
+5    ""        SingleList
+6    "Strg (Befehl auf dem Mac) oder Umschalt-Klick, um mehrere zu wählen"        MultiList
+7    ""        CountText
+}
+
+/* The script's text is shown above the name field in a read-only MultiLineEdit that ShareDialog.cpp creates
+   (10, 32, 630, 330). The only thing asked is the name the script is credited under, and it is optional. The file is
+   posted as it is in a public GitHub issue before the bot adapts it, so the dialog says so, and Share stays off until
+   the person confirms it holds nothing confidential. */
+'GDLG' ID_SHARE_DIALOG Modal | noGrow    60   60  640  560  "Skript teilen" {
+/* [  1] */ Button       545  526   85   24    LargePlain  "Teilen"
+/* [  2] */ Button       450  526   85   24    LargePlain  "Abbrechen"
+/* [  3] */ LeftText      10   10  620   18    LargePlain  vCenter  "Genau das wird gesendet:"
+/* [  4] */ LeftText      10  344  190   22    LargePlain  vCenter  "Nennen Sie mich als (optional)"
+/* [  5] */ TextEdit     205  344  425   22    LargePlain  100
+/* [  6] */ LeftText     205  368  425   18    SmallPlain  vCenter  "Ihr Name oder @ und Ihr GitHub-Benutzername. Leer: anonym geteilt."
+/* [  7] */ LeftText      10  394  620   54    LargePlain  "Die Datei wird unverändert in einem öffentlichen GitHub-Issue veröffentlicht, wo jeder sie lesen kann, bevor sie angepasst wird. Entfernen Sie vorher Kunden-, Projekt- und Büronamen, Marken, Logos, interne Pfade und alles andere Vertrauliche."
+/* [  8] */ LeftText      10  480  620   40    LargePlain  ""
+/* [  9] */ Button        10  526  150   24    LargePlain  "Issue öffnen"
+/* [ 10] */ Button       170  526  150   24    LargePlain  "Ihre geteilten Skripte"
+/* [ 11] */ CheckBox      10  452  620   22    LargePlain  "Es enthält nichts Vertrauliches und darf unter der MIT-Lizenz veröffentlicht werden"
+}
+
+'DLGH' ID_SHARE_DIALOG Tapir_Share_Dialog {
+1    ""        ShareButton
+2    ""        CancelButton
+3    ""        ContentLabel
+4    ""        CreditNameLabel
+5    "Ihr Name oder @ und Ihr GitHub-Benutzername (@octocat), um als dieser Benutzer genannt zu werden; leer lassen, um anonym zu teilen"        CreditNameEdit
+6    ""        CreditNameHint
+7    ""        PublicNotice
+8    ""        StatusText
+9    ""        OpenIssueButton
+10   ""        YourSharesButton
+11   "Teilen bleibt deaktiviert, bis Sie dies bestätigen"        ConfidentialCheck
+}
+
+/* The reviewer's questions (10, 228, 630, 318) and the answer box (10, 350, 630, 400) are MultiLineEdits that
+   ShareDialog.cpp creates. */
+'GDLG' ID_YOUR_SHARES_DIALOG Modal | noGrow    60   60  640  500  "Ihre geteilten Skripte" {
+/* [  1] */ Button        545  466   85   24    LargePlain  "Schließen"
+/* [  2] */ SingleSelList  10   10  620  158    LargePlain  PartialItems  18  HasHeader  20
+/* [  3] */ LeftText       10  176  620   22    LargePlain  vCenter  ""
+/* [  4] */ Button         10  466  140   24    LargePlain  "Issue öffnen"
+/* [  5] */ Button        160  466  140   24    LargePlain  "Eintrag öffnen"
+/* [  6] */ Button        310  466  100   24    LargePlain  "Aktualisieren"
+/* [  7] */ LeftText       10  204  620   20    LargePlain  vCenter  "Fragen des Prüfers:"
+/* [  8] */ LeftText       10  326  620   20    LargePlain  vCenter  "Ihre Antwort:"
+/* [  9] */ Button        505  408  125   24    LargePlain  "Antwort senden"
+/* [ 10] */ LeftText       10  408  485   24    LargePlain  vCenter  ""
+/* [ 11] */ LeftText       10  436  485   24    LargePlain  vCenter  "Bestätigen Sie, dass das angepasste Skript noch tut, was Sie meinten."
+/* [ 12] */ Button        505  436  125   24    LargePlain  "Bestätigen"
+}
+
+'DLGH' ID_YOUR_SHARES_DIALOG Tapir_Your_Shares_Dialog {
+1    ""        CloseButton
+2    ""        SharesList
+3    ""        DetailsText
+4    ""        OpenIssueButton
+5    ""        OpenListingButton
+6    "Den Status aller geteilten Skripte neu lesen"        RefreshButton
+7    ""        QuestionsLabel
+8    ""        AnswerLabel
+9    ""        SendAnswerButton
+10   ""        MessageText
+11   ""        ConfirmText
+12   "Das angepasste Skript tut noch, was ich meinte"        ConfirmButton
+}
+
+/* Tapir > Settings... (SettingsDialog.cpp): the settings of Documents/Tapir/config.json. */
+'GDLG' ID_SETTINGS_DIALOG Modal | grow    80   80  740  512  "Tapir-Einstellungen" {
+/* [  1] */ Button       552  478   85   24    LargePlain  "OK"
+/* [  2] */ Button       645  478   85   24    LargePlain  "Abbrechen"
+/* [  3] */ LeftText      10  214  140   20    LargePlain  vCenter  "Online prüfen"
+/* [  4] */ PopupControl 160  213  300   22    80  3
+/* [  5] */ CheckBox     160  286  570   18    LargePlain  "Vor dem Ausführen eines Skripts nach Tapir-Update fragen"
+/* [  6] */ LeftText      10  396  140   20    LargePlain  vCenter  "uv-Speicherort"
+/* [  7] */ TextEdit     160  395  486   22    LargePlain  1024
+/* [  8] */ Button       656  394   74   24    LargePlain  "Durchsuchen..."
+/* [  9] */ LeftText      10  428  140   20    LargePlain  vCenter  "Python-Speicherort"
+/* [ 10] */ TextEdit     160  427  486   22    LargePlain  1024
+/* [ 11] */ Button       656  426   74   24    LargePlain  "Durchsuchen..."
+/* [ 12] */ LeftText     160  454  486   18    SmallPlain  "Leer: automatisch (Tapir findet oder installiert uv). Python nimmt auch eine Version an, z. B. 3.12."
+/* [ 13] */ LeftText     160  240  570   18    SmallPlain  vCenter  "Sucht nach einem neuen Tapir und lädt Ihre GitHub-Repositories herunter."
+/* [ 14] */ CheckBox     160  264  570   18    LargePlain  "Beim Start von Archicad nach Tapir-Update fragen"
+/* [ 15] */ LeftText      10   14  140   20    LargeBold   vCenter  "Skriptquellen"
+/* [ 16] */ SingleSelList 160  14  570  112    LargePlain  PartialItems  20  HasHeader  20
+/* [ 17] */ Button       160  134  110   24    LargePlain  "Ordner hinzufügen..."
+/* [ 18] */ Button       276  134  170   24    LargePlain  "GitHub-Repository hinzufügen..."
+/* [ 19] */ Button       642  134   88   24    LargePlain  "Entfernen"
+/* [ 20] */ Button       602  134   32   24    LargePlain  ""
+/* [ 21] */ CheckBox     460  478   20   18    LargePlain  "Integrierte Tapir-Skripte zeigen"
+/* [ 22] */ LeftText      10  186  140   20    LargeBold   vCenter  "Updates"
+/* [ 23] */ LeftText      10  332  140   20    LargeBold   vCenter  "Erweitert"
+/* [ 24] */ LeftText      10  364  140   20    LargePlain  vCenter  "Sprache"
+/* [ 25] */ PopupControl 160  363  300   22    80  3
+/* [ 26] */ LeftText     470  364  260   20    SmallPlain  vCenter  "Gilt beim nächsten Start von Archicad."
+}
+
+'DLGH' ID_SETTINGS_DIALOG Tapir_Settings_Dialog {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        OnlineChecksLabel
+4    "Wann Tapir selbst nach Updates sucht und Ihre Skript-Repositories herunterlädt. Nach Updates suchen, Skripte neu laden und der Skript-Manager gehen immer online."        OnlineChecksPopUp
+5    "Vor dem Ausführen eines Palettenskripts fragen, ob Tapir aktualisiert werden soll, wenn eine Online-Prüfung eine neuere Version gefunden hat. Nicht verfügbar, solange Online prüfen auf Nur auf Anfrage steht."        AskUpdateCheckBox
+6    ""        UvLocationLabel
+7    "Das uv-Programm, mit dem die Palette Skripte ausführt; leer: Tapir findet oder installiert es"        UvLocationEdit
+8    ""        UvBrowseButton
+9    ""        PythonLocationLabel
+10   "Der Python-Interpreter, mit dem uv Skripte ausführt; leer: uv wählt"        PythonLocationEdit
+11   ""        PythonBrowseButton
+12   ""        LocationsHint
+13   ""        UpdateFoundLabel
+14   "Einmal fragen, ob Tapir aktualisiert werden soll, wenn die Online-Prüfung beim Start von Archicad eine neuere Version findet. Die Update-Schaltfläche der Palette und der Menüeintrag Tapir aktualisieren zeigen es in jedem Fall."        AskUpdateAtStartCheckBox
+15   ""        SourcesLabel
+16   "Die Ordner und GitHub-Repositories, aus denen die Palette Skripte auflistet, neben dem Marktplatz und Ihren eigenen Skripten"        SourcesList
+17   "Die Skripte eines Ordners auf diesem Computer oder einem Netzlaufwerk auflisten; der Ordner bleibt, wo er ist"        AddFolderButton
+18   "Die Skripte eines GitHub-Repositorys auflisten; Tapir lädt sie herunter"        AddRepositoryButton
+19   "Die Skripte der ausgewählten Quelle nicht mehr auflisten; nichts wird gelöscht"        RemoveSourceButton
+20   "Den Ordner der ausgewählten Quelle öffnen (bei einem GitHub-Repository: seine Seite)"        OpenScriptsFolderButton
+21   ""        BuiltInCheckBox
+22   ""        UpdatesHeader
+23   ""        AdvancedHeader
+24   ""        LanguageLabel
+25   "Die Sprache der Fenster und Texte von Tapir; Automatisch: die Sprache von Archicad. Als language in config.json gespeichert."        LanguagePopUp
+26   ""        LanguageHint
+}
+
+'STR#' ID_SETTINGS_STRINGS "Settings Dialog Strings" {
+/* [  1] */        "Bei jedem Start von Archicad"
+/* [  2] */        "Einmal am Tag"
+/* [  3] */        "Nur auf Anfrage"
+/* [  4] */        "uv-Programm auswählen"
+/* [  5] */        "Python-Interpreter auswählen"
+/* [  6] */        "Auswählen"
+/* [  7] */        "Tapir-Einstellungen"
+/* [  8] */        "Die Einstellungen konnten nicht gespeichert werden: %T konnte nicht gelesen oder geschrieben werden. Prüfen Sie, ob es gültiges JSON und nicht schreibgeschützt ist."
+/* [  9] */        "OK"
+/* [ 10] */        "Name"
+/* [ 11] */        "Speicherort"
+/* [ 12] */        "Umbenennen..."
+/* [ 13] */        "In Tapir enthalten"
+/* [ 14] */        "Integrierte Skripte"
+/* [ 15] */        "Quelle umbenennen"
+/* [ 16] */        "Angezeigter Name dieser Quelle (leer: Standardname):"
+/* [ 17] */        "Eine andere Quelle heißt bereits \"%T\". Wählen Sie einen anderen Namen: Palette und Skript-Manager könnten sie nicht unterscheiden."
+/* [ 18] */        "Die integrierten Skripte gehören zu Tapir und können nicht entfernt werden. Klicken Sie auf ihr Auge, um sie auszublenden."
+/* [ 19] */        "Persönlich, Documents/Tapir/custom-scripts, wird immer aufgelistet und kann nicht entfernt werden."
+/* [ 20] */        "Automatisch (Sprache von Archicad)"
+}
+

@@ -5,6 +5,7 @@
 // a timer turns the ring, and ends the spinner a moment after the last command.
 
 #include "TapirPalette.hpp"
+#include "AddOnLanguage.hpp"
 #include "ModelActivity.hpp"
 #include "SystemInput.hpp"
 #include "DGNativeContexts.hpp"
@@ -76,12 +77,12 @@ const FrameColors& Frame ()
 
 GS::UniString ActivityString (Int32 index)
 {
-    return RSGetIndString (ID_ACTIVITY_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_ACTIVITY_STRINGS, index);
 }
 
 GS::UniString PaletteString (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_STRINGS, index);
 }
 
 // "Archicad is busy, about 12 s", from how long the command took the last time.

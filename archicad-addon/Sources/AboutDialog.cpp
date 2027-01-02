@@ -1,4 +1,5 @@
 #include "AboutDialog.hpp"
+#include "AddOnLanguage.hpp"
 
 #include "AddOnVersion.hpp"
 #include "AddOnBuildCommit.hpp"
@@ -8,7 +9,7 @@
 #include "ACAPinc.h"
 
 AboutDialog::AboutDialog () :
-    DG::ModalDialog (ACAPI_GetOwnResModule (), ID_ABOUT_DIALOG, ACAPI_GetOwnResModule ()),
+    DG::ModalDialog (GetLocalizedResModule (), ID_ABOUT_DIALOG, ACAPI_GetOwnResModule ()),
     okButton (GetReference (), 1),
     versionText (GetReference (), 4)
 {

@@ -93,6 +93,7 @@
 #define ID_SHARE_STRINGS_COLUMN_FILE             29
 #define ID_SHARE_STRINGS_COLUMN_DATE             30
 #define ID_SHARE_STRINGS_COLUMN_STATUS           31
+#define ID_SHARE_STRINGS_PYTHON_FILE_TYPE        32
 
 #define ID_ADDON_MENU_FOR_SHARE              32132
 #define ID_ADDON_MENU_SHARE                       1
@@ -140,6 +141,9 @@
 #define ID_SETTINGS_DIALOG_BUILT_IN_CHECK        21
 #define ID_SETTINGS_DIALOG_UPDATES_HEADER        22
 #define ID_SETTINGS_DIALOG_ADVANCED_HEADER       23
+#define ID_SETTINGS_DIALOG_LANGUAGE_LABEL        24
+#define ID_SETTINGS_DIALOG_LANGUAGE_POPUP        25
+#define ID_SETTINGS_DIALOG_LANGUAGE_HINT         26
 
 #define ID_ADDON_MENU_FOR_SETTINGS           32138
 #define ID_ADDON_MENU_SETTINGS                    1
@@ -164,6 +168,7 @@
 #define ID_SETTINGS_STRINGS_NAME_TAKEN           17
 #define ID_SETTINGS_STRINGS_BUILT_IN_NOT_REMOVABLE 18
 #define ID_SETTINGS_STRINGS_MY_SCRIPTS_NOT_REMOVABLE 19
+#define ID_SETTINGS_STRINGS_LANGUAGE_AUTOMATIC   20
 
 // The texts of the office policy (OfficePolicy.hpp, #3040): the palette's notes, the Script Manager's and the Report window's
 #define ID_OFFICE_POLICY_STRINGS             32137
@@ -921,3 +926,4 @@
 #define ID_COMMON_SCHEMA_DEFINITIONS_FILE 32001
 #define ID_ACLIB_INIT_PY_FILE             32000
 #define ID_BUILTIN_SCRIPTS_FILE           32002   // builtin-scripts/, packed (Tools/PackBuiltInScripts.py)
+#define ID_LANGUAGES_FILE                 32003   // the other languages' resource modules, packed (AddOnLanguage.hpp)

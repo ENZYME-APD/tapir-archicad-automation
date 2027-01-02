@@ -1,4 +1,5 @@
 #include "TapirPalette.hpp"
+#include "AddOnLanguage.hpp"
 #include "ToolbarReflow.hpp"
 #include <set>
 #include "UvManager.hpp" 
@@ -92,33 +93,33 @@ static constexpr int RepositoryRequestTimeoutMs = 15 * 1000;
 // The texts of the user interface, from the localized resources (RINT/AddOn.grc, see LOCALIZATION.md)
 static GS::UniString PaletteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_STRINGS, index);
 }
 
 // The Marketplace section's texts are the Script Manager's, so ID_PALETTE_STRINGS stays as it is.
 static GS::UniString MarketplaceText (Int32 index)
 {
-    return RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_SCRIPT_MANAGER_STRINGS, index);
 }
 
 static GS::UniString FavouriteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_FAVOURITE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_FAVOURITE_STRINGS, index);
 }
 
 static GS::UniString EditText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_EDIT_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_EDIT_STRINGS, index);
 }
 
 static GS::UniString UpdateText (Int32 index)
 {
-    return RSGetIndString (ID_AUTOUPDATE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_AUTOUPDATE_STRINGS, index);
 }
 
 static GS::UniString ReportText (Int32 index)
 {
-    return RSGetIndString (ID_REPORT_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_REPORT_STRINGS, index);
 }
 
 // A filter of config.json (includePattern, excludePattern, excludeFromDownloadPattern) as FilterPattern reads it.
@@ -654,7 +655,7 @@ static GitHubListing ListGitHubFolder (
 }
 
 TapirPalette::TapirPalette ()
-    : DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), paletteGuid)
+    : DG::Palette (GetLocalizedResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), paletteGuid)
     , tapirButton (GetReference (), 1)
     , scriptSelectionPopUp (GetReference (), 2)
     , runScriptButton (GetReference (), 3)
@@ -1008,7 +1009,7 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 void TapirPalette::ShowMoreMenu ()
 {
     enum : ULong { NothingYet = 1, LightUp = 2, FitToolbars = 3, FirstLine = 100 };
-    const auto text = [] (Int32 index) { return RSGetIndString (ID_ACTIVITY_STRINGS, index, ACAPI_GetOwnResModule ()); };
+    const auto text = [] (Int32 index) { return GetLocalizedString (ID_ACTIVITY_STRINGS, index); };
 
     std::vector<std::pair<ULong, GS::UniString>> items;
     const std::vector<ModelActivity::ListLine> list = ModelActivity::List ();
@@ -1057,10 +1058,10 @@ void TapirPalette::ShowMoreMenu ()
             return true;
         });
         if (!saved) {
-            DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
-                GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+            DGAlert (DG_ERROR, GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE),
+                GS::UniString::Printf (GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT),
                     Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
-                GS::EmptyUniString, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_OK, ACAPI_GetOwnResModule ()));
+                GS::EmptyUniString, GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_OK));
         } else if (turnOn) {
             ToolbarReflow::ArrangeNow ();
         }
@@ -1289,7 +1290,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         }
         if (policyNote != 0) {
             VisibleItem note (VisibleItem::Kind::Heading);
-            note.headingText = RSGetIndString (ID_OFFICE_POLICY_STRINGS, policyNote, ACAPI_GetOwnResModule ());
+            note.headingText = GetLocalizedString (ID_OFFICE_POLICY_STRINGS, policyNote);
             items.Push (note);
         }
     }
@@ -2433,7 +2434,7 @@ void TapirPalette::ApplyPolicyShortcuts ()
             const OfficePolicy::NamedSource* source = policy.FindSource (setting->source);
             GS::UniString scriptName;
             if (source == nullptr) {
-                next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NO_SOURCE, ACAPI_GetOwnResModule ()),
+                next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NO_SOURCE),
                     (int) (slot + 1), setting->source.ToPrintf ());
             } else {
                 for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
@@ -2460,15 +2461,15 @@ void TapirPalette::ApplyPolicyShortcuts ()
                 if (next.location.IsEmpty ()) {
                     switch (source->kind) {
                         case OfficePolicy::NamedSource::Kind::Folder:
-                            next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_IN_FOLDER, ACAPI_GetOwnResModule ()),
+                            next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_IN_FOLDER),
                                 (int) (slot + 1), setting->script.ToPrintf (), source->name.ToPrintf (), source->folderPath.ToPrintf ());
                             break;
                         case OfficePolicy::NamedSource::Kind::BuiltIn:
-                            next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_BUILT_IN, ACAPI_GetOwnResModule ()),
+                            next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_BUILT_IN),
                                 (int) (slot + 1), setting->script.ToPrintf ());
                             break;
                         case OfficePolicy::NamedSource::Kind::Marketplace:
-                            next.problem = GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_INSTALLED, ACAPI_GetOwnResModule ()),
+                            next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_INSTALLED),
                                 (int) (slot + 1), setting->script.ToPrintf ());
                             break;
                     }
@@ -4049,7 +4050,7 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
         // "updates": "manual" in the office policy: only Reload scripts... downloads (#3040).
         if (OfficePolicy::Current ().manualUpdates) {
             atStart.scriptDownloadOnline = false;
-            ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES, ACAPI_GetOwnResModule ()), false);
+            ACAPI_WriteReport (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES), false);
             return;
         }
     }
@@ -4609,7 +4610,7 @@ void TapirPalette::LoadScriptsToPopUp ()
     // installed marketplace scripts are held back until it is.
     ReadOfficeCatalogue (true);
     if (!policy.catalogueUrl.IsEmpty () && !policy.marketplaceHidden && !officeCatalogueKnown && !MarketplaceInstalls::Load ().scripts.empty ()) {
-        ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN, ACAPI_GetOwnResModule ()), false, policy.catalogueUrl.ToPrintf ());
+        ACAPI_WriteReport (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN), false, policy.catalogueUrl.ToPrintf ());
     }
 
     AddScriptsFromCustomScriptsFolder ();
@@ -4766,8 +4767,8 @@ void TapirPalette::CheckForUpdates ()
     if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
         // The office installs Tapir (#4398): nothing is looked up.
         DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
-            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()),
-            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES),
+            GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION), GS::UniString (ADDON_VERSION).ToPrintf ()),
             UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
     }
@@ -6023,7 +6024,7 @@ void TapirPalette::ToggleAutomaticUpdates ()
     const AutomaticUpdateState state = GetAutomaticUpdateState ();
     if (!state.officeAllows) {
         tell (OfficePolicy::Current ().addOnUpdates == OfficePolicy::AddOnUpdates::Office ?
-            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()) :
+            GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES) :
             UpdateText (ID_AUTOUPDATE_AUTO_OFFICE_ON_REQUEST), GS::EmptyUniString);
         return;
     }
@@ -6042,8 +6043,8 @@ void TapirPalette::ToggleAutomaticUpdates ()
         return true;
     });
     if (!saved) {
-        DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
-            GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+        DGAlert (DG_ERROR, GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE),
+            GS::UniString::Printf (GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT),
                 Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
             GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
@@ -6337,9 +6338,10 @@ bool TapirPalette::AddNewScript ()
     if (!OfficePolicy::Current ().AllowsAddScripts ()) {
         return false;
     }
+    const std::string pythonTypeName = GetPythonFileTypeName ();
     FTM::FileTypeManager	ftMan ("Python Script");
-    FTM::GroupID			gid = ftMan.AddGroup ("Python Script");
-    ftMan.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), gid);
+    FTM::GroupID			gid = ftMan.AddGroup (pythonTypeName.c_str ());
+    ftMan.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), gid);
     DG::FileDialog dlg (DG::FileDialog::OpenMultiFile);
     dlg.AddFilter (gid);
     dlg.SetHeader (PaletteText (ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE));

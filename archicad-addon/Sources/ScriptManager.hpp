@@ -572,6 +572,7 @@ private:
     void LayoutPaletteTab ();
     short TopTabWidth (const DG::CenterText& tab) const;
     bool HasListBar () const;           // Marketplace and Palette have buttons above their list
+    short TextButtonWidth (const DG::Item& item, const GS::UniString& text, short room) const;
     void LayoutBottomLine ();           // the count, the updates, Undo, Refresh and Settings under the three parts
     void RefreshSeveralDetails ();      // the details of several selected scripts
     std::unique_ptr<ScriptManagerLogo> minimisedLogo;   // in place of the window while it is minimised
