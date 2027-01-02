@@ -1939,6 +1939,7 @@ ScriptManager::ScriptManager ()
     , tabLine (GetReference (), DG::Rect (0, 0, 48, 3))
     , folderIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , reportIcon (GetReference (), DG::Rect (0, 0, 16, 16))
+    , moreLink (GetReference (), DG::Rect (0, 0, 110, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , folderLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , addButton (GetReference (), DG::Rect (0, 0, 110, 24))
     , severalHideButton (GetReference (), DG::Rect (0, 0, 120, 24))
@@ -2148,6 +2149,9 @@ ScriptManager::ScriptManager ()
     plusButton.Attach (*this);
     reportLink.Attach (*this);
     folderLink.Attach (*this);
+    moreLink.Attach (*this);
+    SetLinkStyle (moreLink, true);
+    moreLink.Hide ();
     folderIcon.Attach (*this);
     reportIcon.Attach (*this);
     folderIcon.Hide ();
@@ -2301,6 +2305,7 @@ ScriptManager::~ScriptManager ()
     plusButton.Detach (*this);
     reportLink.Detach (*this);
     folderLink.Detach (*this);
+    moreLink.Detach (*this);
     folderIcon.Detach (*this);
     reportIcon.Detach (*this);
     addButton.Detach (*this);
@@ -4170,6 +4175,25 @@ void ScriptManager::ApplyNarrowVisibility ()
             &railLineBottom
         };
         for (DG::Item* item : detailItems) {
+            if (item->IsVisible ()) {
+                item->Hide ();
+            }
+        }
+        paletteNameClear->Hide ();
+        for (short slot = 0; slot < ShortcutBoxCount; ++slot) {
+            shortcutBoxes[slot]->Hide ();
+        }
+    }
+    // The small window shows the list, and of the details the name, what the script does and the buttons. The rest opens
+    // with More details, so everything stays reachable (#4449)
+    if (AreDetailsFolded ()) {
+        DG::Item* const folded[] = {
+            &bylineText, &followCheckBox, &sponsorLink, &versionLabel, &versionPopUp, &versionStateText, &keepCheckBox, &changesLabel, &changesValue,
+            &categoryLabel, &categoryValue, &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue,
+            &whatIsNewTitle, &changelogText, &readmeBrowser, &paletteNameLabel, &paletteNameEdit, &shortcutLabel, &shortcutPopUp, &shortcutInfoText,
+            &menuNameLabel, &menuNameEdit
+        };
+        for (DG::Item* item : folded) {
             if (item->IsVisible ()) {
                 item->Hide ();
             }
@@ -7185,7 +7209,7 @@ void ScriptManager::LayoutDetails ()
     // The README (a marketplace script's page with its pictures, a long description) under the rows when there is room
     // for it: the list keeps five rows, or 40% of what is left, and the page takes the rest, at least 120 pixels
     bool readmeShown = false;
-    if (readmeWanted) {
+    if (readmeWanted && !AreDetailsFolded ()) {
         const short listShare = static_cast<short> (listHeight * 40 / 100 > fiveRows ? listHeight * 40 / 100 : fiveRows);
         if (listHeight - listShare - Spacing >= 120) {
             listHeight = listShare;
@@ -7210,6 +7234,10 @@ void ScriptManager::LayoutDetails ()
 // from the bottom up; the README fills what is left between them. Gives where the rows above and below end.
 void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomStart)
 {
+    const bool anythingShown = nameText.IsVisible () && !nameText.GetText ().IsEmpty ();
+    moreLink.Invalidate ();
+    moreLink.SetText (ManagerText (detailsUnfolded ? ID_SCRIPT_MANAGER_STRINGS_FEWER_DETAILS : ID_SCRIPT_MANAGER_STRINGS_MORE_DETAILS));
+    moreLink.SetVisibility (detailsBelow && anythingShown);
     folderIcon.SetVisibility (folderLink.IsVisible ());
     reportIcon.SetVisibility (reportLink.IsVisible ());
     SetIconWhenEnabled (updateButton, ID_SCRIPTMANAGER_SMALL_UPDATE_ICON);
@@ -7420,6 +7448,9 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
             shareRow ({ &fixButton });
             shareRow ({ &runButton, &stopButton });   // Run, or Stop while it runs (ShowRunResultRows)
         }
+        if (resultText.GetText ().IsEmpty ()) {
+            resultText.Hide ();
+        }
         if (resultText.IsVisible () || outputButton.IsVisible ()) {
             const short r = nextRow (24);
             PlaceItem (resultText, x, static_cast<short> (r + 3), static_cast<short> (w - 70 - ButtonGap), 18);
@@ -7432,7 +7463,7 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
             PlaceItem (shortcutInfoText, x, r, w, infoHeight);
             shortcutInfoText.Invalidate ();
         }
-        if (shortcutRowShown || shortcutPopUp.IsVisible ()) {
+        if (!AreDetailsFolded () && (shortcutRowShown || shortcutPopUp.IsVisible ())) {
             const short r = nextRow (24);
             PlaceItem (shortcutLabel, x, static_cast<short> (r + 3), 100, 18);
             PlaceItem (shortcutPopUp, valueX, static_cast<short> (r + 1), valueWidth, 22);
@@ -7448,7 +7479,18 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
             PlacePaletteName (valueX, static_cast<short> (r + 1), valueWidth);
         }
         railLineBottom.Hide ();
-        if (reportLink.IsVisible () || folderLink.IsVisible ()) {
+        if (moreLink.IsVisible () && !severalShown) {
+            // Three in a row: Show in folder, Report a problem, More details
+            const short r = nextRow (18);
+            const short third = static_cast<short> (w / 3);
+            PlaceItem (folderIcon, x, static_cast<short> (r + 1), 16, 16);
+            PlaceItem (folderLink, static_cast<short> (x + 22), r, static_cast<short> (third - 24), 18);
+            PlaceItem (reportIcon, static_cast<short> (x + third), static_cast<short> (r + 1), 16, 16);
+            PlaceItem (reportLink, static_cast<short> (x + third + 22), r, static_cast<short> (third - 24), 18);
+            PlaceItem (moreLink, static_cast<short> (x + 2 * third + 22), r, static_cast<short> (w - 2 * third - 22), 18);
+        } else if (moreLink.IsVisible ()) {
+            PlaceItem (moreLink, x, nextRow (18), 110, 18);
+        } else if (reportLink.IsVisible () || folderLink.IsVisible ()) {
             const short r = nextRow (18);
             reportLink.Invalidate ();
             folderLink.Invalidate ();
@@ -7473,6 +7515,12 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
     if (GetCurrentTab () != Tab::Mine) {
         railLineBottom.Invalidate ();   // the line above Display name is Installed's and the Palette's only
         railLineBottom.Hide ();
+    }
+    if (GetCurrentTab () != Tab::Mine && moreLink.IsVisible ()) {
+        PlaceItem (moreLink, x, static_cast<short> (bottomTop - 18), 110, 18);
+        if (!reportLink.IsVisible ()) {
+            bottomTop = static_cast<short> (bottomTop - 18 - RowGap + Spacing);
+        }
     }
     if (GetCurrentTab () != Tab::Mine && reportLink.IsVisible ()) {
         // Marketplace: the link under the README
@@ -9075,6 +9123,7 @@ void ScriptManager::PlaceFiltersInDetails (short top)
 {
     folderIcon.Hide ();
     reportIcon.Hide ();
+    moreLink.Hide ();
     const short x = DetailsLeft ();
     const short w = GetDetailsWidth ();
     const short bottom = PaneBottom (GetClientHeight ());
@@ -9301,6 +9350,11 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
         OpenUrl (linkedLicenceUrl);
     } else if (ev.GetSource () == &sponsorLink && !linkedSponsorUrl.IsEmpty ()) {
         OpenUrl (linkedSponsorUrl);
+    } else if (ev.GetSource () == &moreLink) {
+        detailsUnfolded = !detailsUnfolded;
+        const DrawFreeze drawFreeze (*this, drawFreezeDepth);
+        RefreshDetails ();   // shows the rows again, folded or not
+        LayoutItems ();
     } else if (ev.GetSource () == &folderLink || ev.GetSource () == &reportLink) {
         ClickDetailsLink (ev.GetSource () == &folderLink);
     }

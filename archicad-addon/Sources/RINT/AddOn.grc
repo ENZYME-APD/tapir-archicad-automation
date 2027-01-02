@@ -591,6 +591,8 @@
 /* [277] */ "Show in palette"
 /* [278] */ "Add to favourites"
 /* [279] */ "Remove favourites"
+/* [280] */ "More details"
+/* [281] */ "Fewer details"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

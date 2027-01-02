@@ -304,6 +304,7 @@ private:
     DG::IconItem         tabLine;      // the green line under the chosen tab
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
+    DG::LeftText         moreLink;     // small window: More details, Fewer details
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
     DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
     DG::Button           severalHideButton;        // several scripts selected: in the palette or not,
@@ -568,6 +569,8 @@ private:
     bool HasListBar () const;           // Marketplace and Palette have buttons above their list
     void LayoutBottomLine ();           // the count, the updates, Undo, Refresh and Settings under the three parts
     void RefreshSeveralDetails ();      // the details of several selected scripts
+    bool                     detailsUnfolded = false;   // small window: every row of the details, else the name, the description and the buttons
+    bool AreDetailsFolded () const { return detailsBelow && !detailsUnfolded; }
     bool                     severalShown = false;      // the details show several scripts
     bool                     severalHides = true;       // severalHideButton hides them (else shows them)
     bool                     severalStars = true;       // severalFavouriteButton adds them (else removes them)
