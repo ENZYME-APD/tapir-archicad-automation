@@ -311,7 +311,6 @@ private:
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
     DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
-    DG::LeftText         moreLink;     // small window: More details, Fewer details
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
     DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
     DG::Button           severalHideButton;        // several scripts selected: in the palette or not,
@@ -319,11 +318,7 @@ private:
     DG::LeftText         sponsorLink;  // the author's GitHub Sponsors page, under the author line, when they have one
     DG::LeftText         shortcutInfoText;
     DG::LeftText         recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
-    // Medium and Fine: the button that opens and closes the filter list, the title and Clear
-    // filters over the list when it takes the details' place, and the chosen filters' names with their x in the bar
-    DG::PushCheck        filtersToggle;
-    DG::LeftText         filtersTitle;
-    DG::LeftText         clearFiltersLink;
+    // The filters folded: the chosen ones' names with their x in the bottom line
     DG::RightText        activeFiltersText;   // right-aligned, just before its x
     DG::CenterText       clearFiltersCross;
     short                drawFreezeDepth = 0;
@@ -431,19 +426,9 @@ private:
     GS::UniString            licenceLabelText;  // the Licence label's own text
     GS::UniString            installLabelText;  // Install, the Install button's own text
     GS::UniString            keepLabelText;     // Keep this version, the check box's own text
-    // Three layouts. Wide: the rail with the pages' names, the filter list, the list and the
-    // details; Medium: the rail's icons only and the filters in a pop-up beside the search; Fine: as Medium, with the
-    // details under the list. The same items and the same code in all three, only placed otherwise.
-    enum class LayoutMode { Wide, Medium, Fine };
-    LayoutMode               layoutMode = LayoutMode::Wide;
-    bool                     filtersAsMenu = false;   // Medium and Fine
-    bool                     detailsBelow = false;    // Fine
-    // Fine: the rows a window too low leaves out (Licence, then Tapir needed, then Archicad), one bit each
+    // The rows a window too low leaves out (Licence, then Tapir needed, then Archicad), one bit each
     unsigned                 fineRowsLeftOut = 0;
     bool                     readmeWanted = false;   // the details have a README or a long description to show
-    bool                     filtersOpen = false;            // Medium and Fine: the filter list is shown (not saved)
-    bool                     filtersColumnLeft = false;      // Medium: open in a column left of the list
-    bool                     filtersReplaceDetails = false;  // open in the details' place (Fine, or Medium too narrow)
     bool                     filterClickCommand = false;     // the click on the filter list had Ctrl (Cmd) down
     bool                     noMatchRowShown = false;        // Marketplace's list shows "No scripts match these filters"
     // What Marketplace's empty list says: the catalogue being loaded, or why it could not be
@@ -571,8 +556,6 @@ private:
     void EnforcePaletteTab ();   // hides again what the other tabs' refreshes showed while the Palette tab is shown
     void LayoutPaletteTab ();
     short TopTabWidth (const DG::CenterText& tab) const;
-    short TopTabsRight () const;        // where the tabs of the top bar end
-    bool SearchInTopBar () const;       // the search (and Filters) beside the tabs, else in a row of their own
     bool HasListBar () const;           // Marketplace and Palette have buttons above their list
     void LayoutBottomLine ();           // the count, the updates, Undo, Refresh and Settings under the three parts
     void RefreshSeveralDetails ();      // the details of several selected scripts
@@ -585,14 +568,14 @@ private:
     bool changedWhileHidden = false;   // the scripts, while only the logo showed
     std::function<void ()>   minimise = [this] () { Minimise (); };
     bool                     minimiseInTitleBar = false;   // Windows: beside the x; else minimiseButton in the top bar
-    bool                     filtersFolded = false;    // by its button, in the wide window; narrower ones have Filters
-    bool                     detailsFolded = false;    // by its button, in every window
-    bool                     detailsHidden = false;    // folded, and not giving their place to the filters
+    bool                     filtersFolded = false;    // by its button
+    bool                     detailsFolded = false;    // by its button
     // The search and Add script... are above the filters; the filters folded, icon buttons in a strip at the left of the list
-    bool HasFiltersStrip () const { return filtersAsMenu && layoutMode == LayoutMode::Wide; }
     void RefreshSearchStripButton ();
-    bool HasFiltersButton () const { return filtersAsMenu && layoutMode != LayoutMode::Wide; }
+    // Folding one makes the window narrower, opening it wider: the list keeps its width
     void FoldSideBar (bool filters);
+    short LeastClientWidth () const;   // with the side bars that are open
+    void KeepLeastWidth ();
     // The details folded: what is used most stays as a strip of icon buttons at the right of the list
     bool HasDetailsStrip () const;
     void LayoutDetailsStrip ();
@@ -602,19 +585,15 @@ private:
     void ShowColumnMenu ();
     void ToggleColumn (short column);
     bool IsMouseOnColumnCross (short column);
-    bool                     detailsUnfolded = false;   // small window: every row of the details, else the name, the description and the buttons
-    bool AreDetailsFolded () const { return detailsBelow && !detailsUnfolded; }
     bool                     severalShown = false;      // the details show several scripts
     bool                     severalHides = true;       // severalHideButton hides them (else shows them)
     bool                     severalStars = true;       // severalFavouriteButton adds them (else removes them)
-    short StripWidth () const;   // the left strip of tabs: with their names (Wide) or their icons only
     // Where the list and the details are in this layout
     short ListLeft () const;
     short ListRight () const;
     short ListTop () const;
     short BarTop () const;       // the buttons' row above the list
     short DetailsLeft () const;
-    LayoutMode ChooseLayoutMode (short width) const;
     void PlaceDetails (short firstTop, short& topEnd, short& bottomStart);
     void PlaceTopBar ();
     int FilterRowGroup (DGUserData code) const;
@@ -622,12 +601,10 @@ private:
     void ClearFilters ();
     GS::UniString ActiveFilterNames () const;
     void RefreshFiltersToggle ();
-    void SetFiltersOpen (bool open);
     void EnforceStateVisibility ();
     void BackfillInstallDates ();
     bool IsPaletteRowOut (short row) const;
     bool PlaceActiveFilters (short left, short right, short textTop);
-    void PlaceFiltersInDetails (short top);
     std::vector<DG::Item*> GetPaletteHiddenItems ();
     void StartPaletteInlineRename ();
     void AddPaletteFolderAfter (short row);

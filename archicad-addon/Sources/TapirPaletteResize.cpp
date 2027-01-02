@@ -421,6 +421,31 @@ bool RepaintWindowAgain (void* window)
 #endif
 }
 
+// Moves a window that grew past its screen's edge back, and makes it no wider than the screen. Elsewhere than on Windows
+// it does nothing.
+bool KeepWindowOnScreen (void* window)
+{
+#if defined (WINDOWS)
+    const HWND hwnd = static_cast<HWND> (window);
+    RECT rect = {};
+    MONITORINFO screen = {};
+    screen.cbSize = sizeof (screen);
+    const HMONITOR monitor = hwnd == nullptr ? nullptr : ::MonitorFromWindow (hwnd, MONITOR_DEFAULTTONULL);
+    if (monitor == nullptr || !::GetWindowRect (hwnd, &rect) || !::GetMonitorInfoW (monitor, &screen)) {
+        return false;
+    }
+    const LONG width = std::min (rect.right - rect.left, screen.rcWork.right - screen.rcWork.left);
+    const LONG left = std::max (screen.rcWork.left, std::min (rect.left, screen.rcWork.right - width));
+    if (rect.right <= screen.rcWork.right || (left == rect.left && width == rect.right - rect.left)) {
+        return false;
+    }
+    return ::SetWindowPos (hwnd, nullptr, left, rect.top, width, rect.bottom - rect.top, SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
+#else
+    (void) window;
+    return false;
+#endif
+}
+
 // Where the mouse is from the left of a dialog item, in the dialog's units
 bool GetMouseXInItem (short dialId, short itemId, double resolutionFactor, short& x)
 {
