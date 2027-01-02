@@ -6744,8 +6744,13 @@ void ScriptManager::LayoutItems ()
     // Down to the window's bottom margin
     PlaceItem (scriptList, listLeft, listTop, listWidth, static_cast<short> (paneBottom - listTop));
     // The list's buttons in the row above it: Install / Update and Uninstall, Update all (the Palette tab its own)
-    PlaceItem (applyButton, listLeft, barTop, MarketButtonWidth, 24);
-    PlaceItem (discardButton, static_cast<short> (listLeft + MarketButtonWidth + ButtonGap), barTop, 96, 24);
+    {
+        // At least their English widths, wider for a longer text (a translation, the counts): the icon, the text, margins
+        const short applyWidth = std::max (MarketButtonWidth, TextButtonWidth (applyButton, applyButton.GetText (), 34));
+        const short discardWidth = std::max (static_cast<short> (96), TextButtonWidth (discardButton, discardButton.GetText (), 34));
+        PlaceItem (applyButton, listLeft, barTop, applyWidth, 24);
+        PlaceItem (discardButton, static_cast<short> (listLeft + applyWidth + ButtonGap), barTop, discardWidth, 24);
+    }
     // In the gap between the list and the details, from their top to their bottom (#4399)
     PlaceItem (detailsSplitter, static_cast<short> (x - Spacing / 2 - 3), PaneTop, 6, static_cast<short> (paneBottom - PaneTop));
     detailsSplitter.SetVisibility (!detailsFolded);
@@ -7034,6 +7039,12 @@ bool ScriptManager::HasListBar () const
 // The line along the window's bottom, the same on every page: the chosen filters (when the filters are behind their
 // button) or the count, Update all, Undo; at the right when the catalogue was read, Refresh and Settings. With less room
 // the time goes first, then the undo's text.
+// The width a button, link or pop-up needs for its text in its own font: the text and the room given for the icon and margins
+short ScriptManager::TextButtonWidth (const DG::Item& item, const GS::UniString& text, short room) const
+{
+    return static_cast<short> (MeasureDialogItemText (GetId (), item.GetId (), scriptList.GetResolutionFactor (), text, false) + room);
+}
+
 void ScriptManager::LayoutBottomLine ()
 {
     const short width = GetClientWidth ();
@@ -7569,7 +7580,8 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
         if (reportLink.IsVisible () || folderLink.IsVisible ()) {
             // Beside the button that folds the details; in a narrow column in a row of their own
             const short besideHalf = static_cast<short> ((w - StripButtonSize - 2 * ButtonGap) / 2);
-            const bool beside = besideHalf >= 22 + 94;
+            const short linkNeed = std::max (TextButtonWidth (reportLink, reportLink.GetText (), 6), TextButtonWidth (folderLink, folderLink.GetText (), 6));
+            const bool beside = besideHalf >= 22 + std::max (static_cast<short> (94), linkNeed);
             const short r = beside ? static_cast<short> (PaneBottom (height) - StripButtonSize + 7) : nextRow (18);
             const short linkHalf = beside ? besideHalf : half;
             const short reportLeft = static_cast<short> (x + linkHalf + ButtonGap);
@@ -7600,7 +7612,9 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
     if (GetCurrentTab () != Tab::Mine && reportLink.IsVisible ()) {
         // Marketplace: the link under the README, beside the button that folds the details
         reportLink.Invalidate ();
-        PlaceItem (reportLink, static_cast<short> (x + 22), static_cast<short> (PaneBottom (height) - StripButtonSize + 7), 96, 18);
+        const short reportWidth = std::max (static_cast<short> (96), TextButtonWidth (reportLink, reportLink.GetText (), 6));
+        PlaceItem (reportLink, static_cast<short> (x + 22), static_cast<short> (PaneBottom (height) - StripButtonSize + 7),
+            std::min (reportWidth, static_cast<short> (std::max (w - 22, 40))), 18);
         PlaceItem (reportIcon, x, static_cast<short> (PaneBottom (height) - StripButtonSize + 8), 16, 16);
         reportLink.Invalidate ();
     }
@@ -8406,6 +8420,18 @@ void ScriptManager::RefreshBatchButtons ()
     discardButton.SetStatus (uninstallCount > 0);
     SetIconWhenEnabled (applyButton, installCount == 0 && updateCount > 0 ? ID_SCRIPTMANAGER_SMALL_UPDATE_ICON : ID_SCRIPTMANAGER_SMALL_INSTALL_ICON);
     SetIconWhenEnabled (discardButton, ID_SCRIPTMANAGER_TRASH_ICON);
+    if (applyButton.IsVisible ()) {
+        // The counts change the texts between two layouts: the buttons follow them, as the layout places them
+        const DG::Rect applyRect = applyButton.GetRect ();
+        const short applyWidth = std::max (MarketButtonWidth, TextButtonWidth (applyButton, installText, 34));
+        const short discardWidth = std::max (static_cast<short> (96), TextButtonWidth (discardButton, discardButton.GetText (), 34));
+        applyButton.Invalidate ();
+        discardButton.Invalidate ();
+        PlaceItem (applyButton, static_cast<short> (applyRect.GetLeft ()), static_cast<short> (applyRect.GetTop ()), applyWidth, 24);
+        PlaceItem (discardButton, static_cast<short> (applyRect.GetLeft () + applyWidth + ButtonGap), static_cast<short> (applyRect.GetTop ()), discardWidth, 24);
+        applyButton.Invalidate ();
+        discardButton.Invalidate ();
+    }
 }
 
 // By the + at the end of the header, or a right-click beside the rows.
@@ -10083,11 +10109,14 @@ void ScriptManager::LayoutPaletteTab ()
         // The bar above the list, in every layout: the buttons at their own width (Move to folder... at least 140), the
         // count in grey at the right end on the white's edge, left out first when the bar is too short (#4434 remark)
         const short barY = BarTop ();
-        constexpr short newWidth = 90;
-        constexpr short deleteWidth = 96;
+        const short newWidth = std::max (static_cast<short> (90), TextButtonWidth (paletteNewFolderButton, paletteNewFolderButton.GetText (), 16));
+        const short deleteWidth = std::max (static_cast<short> (96), TextButtonWidth (paletteDeleteFolderButton, paletteDeleteFolderButton.GetText (), 16));
+        const short moveNeed = std::max (static_cast<short> (140),
+            TextButtonWidth (paletteMovePopUp, ManagerText (ID_SCRIPT_MANAGER_STRINGS_MOVE_TO_FOLDER), 30));
         const short fixedWidth = static_cast<short> (newWidth + deleteWidth + 2 * ButtonGap);
         short moveWidth = static_cast<short> (listWidth - 16 - fixedWidth - ButtonGap - 130);
-        moveWidth = moveWidth > 160 ? static_cast<short> (160) : moveWidth < 140 ? static_cast<short> (140) : moveWidth;
+        const short moveMost = std::max (static_cast<short> (160), moveNeed);
+        moveWidth = moveWidth > moveMost ? moveMost : moveWidth < moveNeed ? moveNeed : moveWidth;
         moveWidth = std::min (moveWidth, static_cast<short> (listWidth - fixedWidth));   // a side bar open in a small window
         paletteMovePopUp.SetVisibility (moveWidth >= 60);
         moveWidth = std::max (moveWidth, static_cast<short> (60));
