@@ -257,6 +257,14 @@
     "ManagerSmallInstall"
 }
 
+'GICN' ID_SCRIPTMANAGER_SMALL_MAXIMISE_ICON "ManagerSmallMaximise" {
+    "ManagerSmallMaximise"
+}
+
+'GICN' ID_SCRIPTMANAGER_SMALL_OWN_SIZE_ICON "ManagerSmallOwnSize" {
+    "ManagerSmallOwnSize"
+}
+
 'GICN' ID_SCRIPTMANAGER_SMALL_MINIMISE_ICON "ManagerSmallMinimise" {
     "ManagerSmallMinimise"
 }

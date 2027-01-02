@@ -1973,6 +1973,7 @@ ScriptManager::ScriptManager ()
     , searchStripButton (GetReference (), DG::Rect (0, 0, 32, 32))
     , filtersFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , detailsFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
+    , maximiseButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , minimiseButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , folderLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , addButton (GetReference (), DG::Rect (0, 0, 110, 24))
@@ -2195,6 +2196,7 @@ ScriptManager::ScriptManager ()
     reportLink.Attach (*this);
     folderLink.Attach (*this);
     minimiseButton.Attach (*this);
+    maximiseButton.Attach (*this);
     filtersFoldButton.Attach (*this);
     searchStripButton.Attach (*this);
     searchStripButton.Hide ();
@@ -2354,6 +2356,7 @@ ScriptManager::~ScriptManager ()
     reportLink.Detach (*this);
     folderLink.Detach (*this);
     minimiseButton.Detach (*this);
+    maximiseButton.Detach (*this);
     filtersFoldButton.Detach (*this);
     searchStripButton.Detach (*this);
     for (FolderTabItems& tab : folderTabs) {
@@ -2459,6 +2462,9 @@ void ScriptManager::Hide ()
     logoHiddenByArchicad = false;
     if (minimisedLogo != nullptr && minimisedLogo->IsVisible ()) {
         minimisedLogo->Hide ();
+    }
+    if (maximised) {
+        ToggleMaximised ();   // Archicad remembers the size it is closed with
     }
     if (IsWindowMaximised (GetWindow ())) {
         // Archicad remembers the size it is closed with: its own, not the whole screen
@@ -6671,7 +6677,10 @@ void ScriptManager::PanelResized (const DG::PanelResizeEvent&)
     if (settingWidth) {
         return;
     }
-    if (GetClientWidth () < LeastClientWidth () && !IsWindowMaximised (GetWindow ())) {
+    if (maximised) {
+        maximised = false;   // its edge was dragged: this is its own size now
+    }
+    if (GetClientWidth () < LeastClientWidth () && !IsMaximised ()) {
         KeepLeastWidth ();   // from the whole screen back to its own size, with a side bar opened meanwhile
     }
     LayoutItems ();
@@ -7212,11 +7221,66 @@ void ScriptManager::SetWindowWidth (short width)
 {
     settingWidth = true;
     SetMinClientSize (LeastClientWidth (), MinHeight);
-    if (GetClientWidth () != width && !IsWindowMaximised (GetWindow ())) {   // one that fills the screen still does: the list takes the room
+    if (GetClientWidth () != width && !IsMaximised ()) {   // one that fills the screen still does: the list takes the room
         SetClientSize (width, GetClientHeight ());
+#if defined (WINDOWS)
         KeepWindowOnScreen (GetWindow ());
+#else
+        KeepInScreen ();
+#endif
     }
     settingWidth = false;
+}
+
+bool ScriptManager::IsMaximised () const
+{
+    return maximised || IsWindowMaximised (GetWindow ());
+}
+
+// The screen the middle of the window is on, without the menu bar and the Dock (the taskbar)
+DG::NativeRect ScriptManager::UsableScreen () const
+{
+    const DG::NativeRect frame = GetFrameRect ();
+    const auto x = (frame.GetLeft () + frame.GetRight ()) / 2;
+    const auto y = (frame.GetTop () + frame.GetBottom ()) / 2;
+    GS::Array<DG::NativeRect> screens;
+    DG::GetMonitorRects (screens, true);
+    for (const DG::NativeRect& screen : screens) {
+        if (x >= screen.GetLeft () && x < screen.GetRight () && y >= screen.GetTop () && y < screen.GetBottom ()) {
+            return screen;
+        }
+    }
+    return screens.IsEmpty () ? frame : screens[0];
+}
+
+void ScriptManager::ToggleMaximised ()
+{
+    settingWidth = true;
+    if (maximised) {
+        maximised = false;
+        SetClientSize (std::max (ownWidth, LeastClientWidth ()), ownHeight);
+        SetFramePosition (ownPosition);
+    } else {
+        const DG::NativeRect screen = UsableScreen ();
+        const DG::NativeRect frame = GetFrameRect ();
+        ownPosition = DG::NativePoint (frame.GetLeft (), frame.GetTop ());
+        ownWidth = GetClientWidth ();
+        ownHeight = GetClientHeight ();
+        // The screen's units in the window's own: by how much its frame grows with 100 more
+        SetClientSize (static_cast<short> (ownWidth + 100), ownHeight);
+        const DG::NativeRect wider = GetFrameRect ();
+        const double frameWidth = (frame.GetRight () - frame.GetLeft ()).GetValue ();
+        const double frameHeight = (frame.GetBottom () - frame.GetTop ()).GetValue ();
+        const double grown = ((wider.GetRight () - wider.GetLeft ()).GetValue () - frameWidth) / 100.0;
+        const double scale = grown > 0.5 ? grown : 1.0;
+        const double width = ((screen.GetRight () - screen.GetLeft ()).GetValue () - frameWidth) / scale + ownWidth;
+        const double height = ((screen.GetBottom () - screen.GetTop ()).GetValue () - frameHeight) / scale + ownHeight;
+        maximised = true;
+        SetFramePosition (DG::NativePoint (screen.GetLeft (), screen.GetTop ()));
+        SetClientSize (std::max (static_cast<short> (width), LeastClientWidth ()), std::max (static_cast<short> (height), MinHeight));
+    }
+    settingWidth = false;
+    LayoutItems ();
 }
 
 // The details' rows, one under the other from the top, leaving out the hidden ones; the README fills what is left
@@ -7618,6 +7682,8 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
         searchBox.SetFocus ();
     } else if (ev.GetSource () == &filtersFoldButton || ev.GetSource () == &detailsFoldButton) {
         FoldSideBar (ev.GetSource () == &filtersFoldButton);
+    } else if (ev.GetSource () == &maximiseButton) {
+        ToggleMaximised ();
     } else if (ev.GetSource () == &minimiseButton) {
         Minimise ();
     } else if (ev.GetSource () == &severalHideButton) {
@@ -8607,7 +8673,7 @@ void ScriptManager::LayoutRail ()
         LayoutTopTab (*tab.cell, *tab.icon, tab.iconId, tab.offIconId, tab.active, x, tabWidth);
         x = static_cast<short> (x + tabWidth);
     }
-    x = LayoutFolderTabs (x, static_cast<short> (width - Spacing - (minimiseInTitleBar ? 0 : 24 + ButtonGap)));
+    x = LayoutFolderTabs (x, static_cast<short> (width - Spacing - (minimiseInTitleBar ? 0 : 2 * (24 + ButtonGap))));
     tabLine.Show ();
     tabLine.Invalidate ();
     railContourTop.Invalidate ();
@@ -8616,11 +8682,17 @@ void ScriptManager::LayoutRail ()
     railContourTop.Invalidate ();
 
     if (!minimiseInTitleBar) {
+        const short buttonTop = static_cast<short> ((TopBarHeight - 24) / 2);
         minimiseButton.Invalidate ();
-        PlaceItem (minimiseButton, static_cast<short> (width - Spacing - 24), static_cast<short> ((TopBarHeight - 24) / 2), 24, 24);
+        maximiseButton.Invalidate ();
+        maximiseButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), maximised ? ID_SCRIPTMANAGER_SMALL_OWN_SIZE_ICON : ID_SCRIPTMANAGER_SMALL_MAXIMISE_ICON));
+        PlaceItem (maximiseButton, static_cast<short> (width - Spacing - 24), buttonTop, 24, 24);
+        PlaceItem (minimiseButton, static_cast<short> (width - Spacing - 24 - ButtonGap - 24), buttonTop, 24, 24);
         minimiseButton.Invalidate ();
+        maximiseButton.Invalidate ();
     }
     minimiseButton.SetVisibility (!minimiseInTitleBar);
+    maximiseButton.SetVisibility (!minimiseInTitleBar);
 
     // The search and Add script... above the filters, else in the strip that stays when they are folded. Each side bar's
     // fold button is at its bottom, in the same place when it is folded
@@ -9486,6 +9558,10 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
     }
     if (ev.GetSource () == &detailsFoldButton) {
         *toolTipText = ManagerText (detailsFolded ? ID_SCRIPT_MANAGER_STRINGS_TIP_SHOW_DETAILS : ID_SCRIPT_MANAGER_STRINGS_TIP_HIDE_DETAILS);
+        return;
+    }
+    if (ev.GetSource () == &maximiseButton) {
+        *toolTipText = ManagerText (maximised ? ID_SCRIPT_MANAGER_STRINGS_TIP_OWN_SIZE : ID_SCRIPT_MANAGER_STRINGS_TIP_MAXIMISE);
         return;
     }
     if (ev.GetSource () == &minimiseButton) {

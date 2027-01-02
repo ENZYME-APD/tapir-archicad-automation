@@ -611,6 +611,8 @@
 /* [297] */ "Open this folder"
 /* [298] */ "Remove this tab"
 /* [299] */ "Add script... puts a script into this folder."
+/* [300] */ "Fill the screen"
+/* [301] */ "Back to its own size"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

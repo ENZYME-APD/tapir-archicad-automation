@@ -324,6 +324,7 @@ private:
     DG::IconButton       searchStripButton;   // the filters folded: opens them, the cursor in the search
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
+    DG::IconButton       maximiseButton;   // the Mac: fills the screen, or back; beside minimiseButton
     DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
     DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
@@ -603,6 +604,14 @@ private:
     void LayoutTopTab (DG::CenterText& cell, DG::IconItem& icon, short iconId, short offIconId, bool active, short x, short tabWidth);
     short LeastClientWidth () const;   // with the side bars that are open
     void KeepLeastWidth ();
+    // Where the title bar has no maximise (the Mac): the window fills the usable part of its screen, or is as before
+    DG::NativeRect UsableScreen () const;
+    void ToggleMaximised ();
+    bool IsMaximised () const;
+    bool            maximised = false;      // by maximiseButton
+    DG::NativePoint ownPosition;            // the window before that
+    short           ownWidth = 0;
+    short           ownHeight = 0;
     void SetWindowWidth (short width);
     bool settingWidth = false;   // its resize event lays nothing out: the caller does
     // The details folded: what is used most stays as a strip of icon buttons at the right of the list
