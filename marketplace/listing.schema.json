@@ -118,6 +118,26 @@
                     }
                 }
             }
+        },
+        "translations": {
+            "description": "Optional (#4694): the name, summary and changelogs in other languages, by Archicad language code. The Script Manager and the site show the texts of the language chosen in Tapir > Settings > Language, else the English ones above.",
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": { "enum": ["FRA", "GER", "ITA", "SPA", "POR", "NED", "POL", "CZE", "HUN", "RUS", "JPN", "CHI", "KOR"] },
+            "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+                    "summary": { "type": "string", "minLength": 1, "maxLength": 160 },
+                    "changelog": {
+                        "description": "The changelog of listed versions in that language, by version number.",
+                        "type": "object",
+                        "additionalProperties": { "type": "string", "minLength": 1 }
+                    }
+                }
+            }
         }
     }
 }

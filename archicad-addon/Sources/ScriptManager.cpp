@@ -64,6 +64,7 @@ static const char* const HelperFiles[][2] = {
     { "utilities", "__init__.py" },
     { "utilities", "archicad.py" },
     { "utilities", "export.py" },
+    { "utilities", "language.py" },
     { "utilities", "navigator_utils.py" },
     { "utilities", "ui.py" }
 };
@@ -631,6 +632,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
         scriptOS.Get ("entry", script.entry);
         scriptOS.Get ("changes", script.changes);
         scriptOS.Get ("screenshots", script.screenshots);
+        scriptOS.Get ("readmeLanguages", script.readmeLanguages);
 
         GS::Array<GS::ObjectState> versionsOS;
         scriptOS.Get ("versions", versionsOS);
@@ -656,6 +658,29 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
 
         if (script.slug.IsEmpty () || script.versions.empty ()) {
             continue;
+        }
+        // The listing's texts in the language of Tapir > Settings > Language (#4694), where it has them:
+        // "translations": {"FRA": {"name", "summary", "changelog": {"<version>": "..."}}}. The English ones otherwise.
+        const GS::UniString& languageCode = GetAddOnLanguageCode ();
+        GS::ObjectState translationsOS;
+        GS::ObjectState translationOS;
+        if (!languageCode.IsEmpty () && scriptOS.Get ("translations", translationsOS) &&
+            translationsOS.Get (languageCode.ToCStr (CC_UTF8).Get (), translationOS)) {
+            GS::UniString text;
+            if (translationOS.Get ("name", text) && !text.IsEmpty ()) {
+                script.name = text;
+            }
+            if (translationOS.Get ("summary", text) && !text.IsEmpty ()) {
+                script.summary = text;
+            }
+            GS::ObjectState changelogOS;
+            if (translationOS.Get ("changelog", changelogOS)) {
+                for (ScriptManager::ScriptVersion& version : script.versions) {
+                    if (changelogOS.Get (version.version.ToCStr (CC_UTF8).Get (), text) && !text.IsEmpty ()) {
+                        version.changelog = text;
+                    }
+                }
+            }
         }
         if (script.name.IsEmpty ()) {
             script.name = script.slug;
@@ -1237,11 +1262,21 @@ static const char* const ReadmePageHead =
     "img{display:block;max-width:100%;height:auto;margin:0 0 8px 0;border:1px solid #cfd8dc;}"
     "</style></head>";
 
-static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Array<GS::UniString>& screenshots)
+// The README of the add-on's language (#4694), README.<CODE>.md, when the listing has one; else README.md.
+static GS::UniString ReadmeFileName (const GS::Array<GS::UniString>& readmeLanguages)
+{
+    const GS::UniString& languageCode = GetAddOnLanguageCode ();
+    if (!languageCode.IsEmpty () && readmeLanguages.Contains (languageCode)) {
+        return GS::UniString ("README.") + languageCode + ".md";
+    }
+    return GS::UniString ("README.md");
+}
+
+static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::UniString& readmeFile, const GS::Array<GS::UniString>& screenshots)
 {
     // The same folder on the other host (MirrorUrl, which needs a file's address), where the page reads the README and
     // each screenshot from when the first host fails (#4054). Empty when there is none.
-    const GS::UniString readmeName ("/README.md");
+    const GS::UniString readmeName = GS::UniString ("/") + readmeFile;
     const GS::UniString mirrorReadme = MirrorUrl (folder + readmeName);
     const GS::UniString mirrorFolder = mirrorReadme.IsEmpty () ? GS::EmptyUniString :
         GS::UniString (mirrorReadme.GetSubstring (0, mirrorReadme.GetLength () - readmeName.GetLength ()));
@@ -1262,6 +1297,7 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "(function () {"
         "var folder = " + ToJavaScriptString (folder) + ";"
         "var mirror = " + ToJavaScriptString (mirrorFolder) + ";"
+        "var readmeFile = " + ToJavaScriptString (readmeFile) + ";"
         "var screenshots = " + shots + ";"
         "var readme = document.getElementById ('readme');"
         "readme.textContent = " + ToJavaScriptString (ManagerText (ID_SCRIPT_MANAGER_STRINGS_README_LOADING)) + ";"
@@ -1275,7 +1311,7 @@ static GS::UniString BuildReadmePage (const GS::UniString& folder, const GS::Arr
         "    try { renderReadme (readme, request.responseText); } catch (error) { readme.textContent = request.responseText; }"
         "  };"
         "  request.onerror = fail;"
-        "  request.open ('GET', base + '/README.md');"
+        "  request.open ('GET', base + '/' + readmeFile);"
         "  request.send ();"
         "};"
         "load (folder, mirror);"
@@ -4735,9 +4771,15 @@ void ScriptManager::RefreshReadme (const Script* script)
     if (folder.IsEmpty () && script != nullptr && script->inCatalogue && script->versions.front ().url.BeginsWith (GS::UniString ("file://"))) {
         IO::Location readmeLocation = OfficePolicy::LocationOf (script->versions.front ().url);
         readmeLocation.DeleteLastLocalName ();
-        readmeLocation.AppendToLocal (IO::Name ("README.md"));
+        IO::Location folderLocation = readmeLocation;
+        readmeLocation.AppendToLocal (IO::Name (ReadmeFileName (script->readmeLanguages)));
         std::vector<char> markdown;
-        const bool hasReadme = MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown) && !markdown.empty ();
+        bool hasReadme = MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown) && !markdown.empty ();
+        if (!hasReadme) {
+            readmeLocation = folderLocation;
+            readmeLocation.AppendToLocal (IO::Name ("README.md"));
+            hasReadme = MarketplaceInstalls::ReadFileBytes (readmeLocation, markdown) && !markdown.empty ();
+        }
         readmeBrowser.SetVisibility (hasReadme);
         readmeWanted = hasReadme;
         const GS::UniString key = hasReadme ? GS::UniString ("file:") + LocationText (readmeLocation) : GS::EmptyUniString;
@@ -4750,11 +4792,12 @@ void ScriptManager::RefreshReadme (const Script* script)
     readmeBrowser.SetVisibility (!folder.IsEmpty ());
     readmeWanted = !folder.IsEmpty ();
     // The page is only loaded again for another script: the details are refreshed on every key typed in the search.
-    if (folder == shownReadmeFolder) {
+    const GS::UniString readmeFile = script != nullptr ? ReadmeFileName (script->readmeLanguages) : GS::UniString ("README.md");
+    if (folder + "/" + readmeFile == shownReadmeFolder) {
         return;
     }
-    shownReadmeFolder = folder;
-    readmeBrowser.LoadHTML (folder.IsEmpty () ? GS::UniString ("<!DOCTYPE html><html><body></body></html>") : BuildReadmePage (folder, script->screenshots));
+    shownReadmeFolder = folder + "/" + readmeFile;
+    readmeBrowser.LoadHTML (folder.IsEmpty () ? GS::UniString ("<!DOCTYPE html><html><body></body></html>") : BuildReadmePage (folder, readmeFile, script->screenshots));
 }
 
 void ScriptManager::ShowInstallError (const Script& script, bool isUpdate, const GS::UniString& reason) const
@@ -10334,6 +10377,10 @@ void ScriptManager::FitPaletteColumns ()
 // The name the palette's dropdown shows: a marketplace script's name, else its file name without the extension.
 static GS::UniString PaletteRowName (const LocalScript& script)
 {
+    // The title in the language of Tapir > Settings > Language (#4694), a marketplace script's too
+    if (!script.info.localizedTitle.IsEmpty ()) {
+        return script.info.localizedTitle;
+    }
     if (script.kind == LocalScriptKind::Marketplace) {
         return script.name;
     }

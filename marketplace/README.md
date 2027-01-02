@@ -22,6 +22,7 @@ marketplace/<slug>/
   listing.json   name, summary, category, tags, author, licence, entry, versions
   <script>.py    the script, with its # /// script and # /// tapir headers
   README.md      what it does, its settings, its limits, "Original by <author>"
+  README.FRA.md  optional: the README in another language (see Translations)
   screenshots/   optional: up to 5 PNG or JPG files, at most 1 MB each
 ```
 
@@ -43,6 +44,7 @@ The folder holds nothing else: no binaries, no archives, no copies of
 | `license` | The SPDX identifier of an OSI-approved licence. `MIT` unless the author chose another. |
 | `entry` | The `.py` file in the folder that the palette runs. |
 | `versions` | The released versions, newest first. Each has `version` (`MAJOR.MINOR.PATCH` of the script), `archicadVersions` (the Archicad versions it works in, e.g. `[28, 29, 30]`), `minTapirVersion` (the oldest Tapir Add-On with every command it uses) and `changelog` (what changed, in plain words). |
+| `translations` | Optional: the `name`, `summary` and `changelog` in other languages, see [Translations](#translations). |
 
 There is no price field: every listing is free.
 
@@ -152,6 +154,89 @@ A script kept on your own computer or an office share instead (not shared here)
 gets its README as `<script name>.md` next to its `.py` file, with its images
 written in the text and no limit on them: see
 [A README for a script on disk](../builtin-scripts/README.md#a-readme-for-a-script-on-disk).
+
+### Translations
+
+A script is written in English, and can also speak the other languages of
+Tapir > Settings > Language (#4694). Everything here is optional: a text that
+is not translated is shown in English, so translations can be added at any
+time, by anyone, in a pull request of their own, and a new version need not
+wait for them. Languages are Archicad's language codes: `FRA`, `GER`, `SPA`,
+`ITA`, `CHI`, `JPN`, and also `POR`, `NED`, `POL`, `CZE`, `HUN`, `RUS`, `KOR`.
+
+- **The listing**, as the Script Manager shows it: `translations` in
+  `listing.json`, by language, with a `name`, a `summary` (same limits as the
+  English ones) and the `changelog` of versions listed in `versions`:
+
+  ```json
+  "translations": {
+      "FRA": {
+          "name": "Renommage de vues en masse",
+          "summary": "Renomme les vues du Plan de vues ou du Plan de projet en une fois.",
+          "changelog": { "1.3.1": "Une vue avec une espace avant ou après son nom ..." }
+      }
+  }
+  ```
+
+- **The README**: `README.<CODE>.md` next to `README.md`, e.g. `README.FRA.md`,
+  shown in the Script Manager instead of `README.md` in that language. It
+  says the same as the English one; the screenshots are shared.
+- **The palette's title and summary**, which come from the script's
+  docstring: `title.<CODE>` and `summary.<CODE>` in the `# /// tapir` block.
+
+  ```python
+  # /// tapir
+  # category = "navigator-views"
+  # archicad-versions = [25, 26, 27, 28, 29, 30]
+  # min-tapir-version = "1.8.0"
+  # changes = "model"
+  # title.FRA = "Renommage de vues en masse"
+  # summary.FRA = "Renomme les vues du Plan de vues ou du Plan de projet en une fois."
+  # ///
+  ```
+
+- **The script's window**: the palette gives every script it starts the
+  language in the environment variable `TAPIR_LANGUAGE` (`FRA`, ..., `INT` for
+  English). The helper [`utilities/language.py`](../builtin-scripts/utilities/language.py)
+  reads it: the script writes its texts in English with `_()`, and gives each
+  language as a dictionary keyed by the English text. A translation whose
+  `{placeholders}` differ from the English text's is not used.
+
+  ```python
+  from utilities.language import _, add_translations
+
+  add_translations("FRA", {
+      "Rename": "Renommer",
+      "{count} views renamed": "{count} vues renommées",
+  })
+
+  ttk.Button(frame, text=_("Rename"))
+  status.set(_("{count} views renamed", count=len(renamed)))
+  ```
+
+  `utilities/language.py` comes with Tapir 3.2.1 and later, so a script that
+  imports it needs `min-tapir-version = "3.2.1"` at least, or guards the import
+  and stays in English without it:
+
+  ```python
+  try:
+      from utilities.language import _, add_translations
+  except ImportError:
+      def _(text, **values):
+          return text.format(**values) if values else text
+
+      def add_translations(code, texts):
+          pass
+  ```
+
+  A script started from a terminal has no `TAPIR_LANGUAGE` and is in English,
+  unless it calls `set_language()`, e.g. with the `languageCode` of
+  `GetProductInfo`. It has no Language choice of its own: Tapir's setting is
+  the one place to choose.
+
+`python tools/check_marketplace.py` checks the language codes, the
+translations' fields and limits, and that every translated changelog names a
+listed version.
 
 ## A script requested in an issue
 

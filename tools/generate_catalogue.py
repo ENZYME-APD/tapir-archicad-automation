@@ -5,7 +5,7 @@ docs/scripts/scripts.js reads it from the site-data branch (written there by
 
     {"version": 1,
      "scripts": [{"slug", "name", "summary", "category", "tags", "author", "license", "entry",
-                  "changes", "screenshots",
+                  "changes", "screenshots", "translations", "readmeLanguages",
                   "versions": [{"version", "archicadVersions", "minTapirVersion", "changelog",
                                 "commit", "url", "sha256", "date", "time"}, ...]}, ...]}
 
@@ -13,6 +13,8 @@ Each script is a marketplace/<slug>/ folder of the checked-out commit (see marke
   - the listing fields are those of its listing.json;
   - changes: the "changes" of the entry file's # /// tapir header ("model", "files", "read-only");
   - screenshots: the PNG and JPG files in its screenshots/ folder, by name, at most 5;
+  - translations: the listing's optional "translations", as they are (#4694); readmeLanguages: the
+    language codes of its README.<CODE>.md files, sorted, when it has any;
   - per version, commit: the newest commit of the folder at which that version was the newest one
     in listing.json, so the page reads the README, screenshots and code at it; url: the entry file
     on jsDelivr's CDN at that commit (cdn.jsdelivr.net/gh/<repo>@<commit>/...), where the add-on's
@@ -143,6 +145,12 @@ def catalogue_entry (root, path, repo):
     script['changes'] = header['changes']
     if screenshots:
         script['screenshots'] = screenshots[:check_marketplace.MAX_SCREENSHOTS]
+    if listing.get ('translations'):
+        script['translations'] = listing['translations']
+    readme_languages = sorted (match.group (1) for match in map (check_marketplace.README_PATTERN.match, os.listdir (path))
+                               if match and match.group (1) in check_marketplace.LANGUAGES)
+    if readme_languages:
+        script['readmeLanguages'] = readme_languages
     script['versions'] = versions
     return script
 
@@ -216,7 +224,10 @@ def self_test ():
         run ('commit', '-q', '-m', 'First version')
         first = git (work, 'rev-parse', 'HEAD').strip ()
 
-        write ('marketplace/area-check/listing.json', listing ('area-check', [version ('1.1.0', '1.8.1'), version ('1.0.0')]))
+        translated = json.loads (listing ('area-check', [version ('1.1.0', '1.8.1'), version ('1.0.0')]))
+        translated['translations'] = {'FRA': {'name': 'Contrôle des surfaces', 'changelog': {'1.1.0': 'Version 1.1.0.'}}}
+        write ('marketplace/area-check/listing.json', json.dumps (translated, indent=4, ensure_ascii=False))
+        write ('marketplace/area-check/README.FRA.md', 'Contrôle les surfaces des zones.\n')
         write ('marketplace/area-check/area_check.py', SAMPLE_SCRIPT.format (tapir='1.8.1', text='two'))
         run ('add', '-A')
         run ('commit', '-q', '-m', 'Second version')
@@ -236,6 +247,8 @@ def self_test ():
         script = catalogue['scripts'][0]
         assert script['changes'] == 'read-only', script
         assert script['screenshots'] == ['window.png'], script
+        assert script['translations'] == {'FRA': {'name': 'Contrôle des surfaces', 'changelog': {'1.1.0': 'Version 1.1.0.'}}}, script
+        assert script['readmeLanguages'] == ['FRA'], script
         newest, oldest = script['versions']
         assert newest['version'] == '1.1.0' and newest['commit'] == third, newest
         assert oldest['version'] == '1.0.0' and oldest['commit'] == first, oldest
@@ -254,6 +267,10 @@ def self_test ():
         assert newest['time'] == moment (second) and oldest['time'] == moment (first), (newest, oldest)
         assert newest['time'].startswith (newest['date']), newest
         assert check_marketplace.check_folder (os.path.join (work, 'marketplace', 'wrong-slug')), 'the wrong slug passed'
+        assert not check_marketplace.check_folder (os.path.join (work, 'marketplace', 'area-check')), \
+            check_marketplace.check_folder (os.path.join (work, 'marketplace', 'area-check'))
+        bad = dict (translated, translations={'XYZ': {'name': 'x'}, 'FRA': {'changelog': {'9.9.9': 'x'}}})
+        assert len (check_marketplace.check_listing (bad)) == 2, check_marketplace.check_listing (bad)
     finally:
         shutil.rmtree (work, ignore_errors=True)
     print ('The catalogue self-test passed.')

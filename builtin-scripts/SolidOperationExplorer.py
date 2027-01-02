@@ -6,6 +6,8 @@
 # /// tapir
 # category = "modeling-geometry"
 # changes = "model"
+# title.FRA = "Explorateur d'opérations sur éléments solides"
+# summary.FRA = "Liste les liens d'opérations sur éléments solides (cible, opération, opérateur) des éléments, surligne les cibles et les opérateurs, et trouve les liens qui n'ont plus d'effet parce que les deux éléments ne se touchent plus. Les liens choisis peuvent être supprimés."
 # ///
 
 """

@@ -6,7 +6,10 @@ For each folder it checks:
   - the entry file: it exists and starts with the # /// script block, an empty line and the
     # /// tapir block, whose category, archicad-versions and min-tapir-version are those of the
     newest version in listing.json, and whose changes is model, files or read-only;
-  - README.md exists;
+  - the optional translations of the listing (#4694): "translations" maps Archicad language codes
+    (LANGUAGES) to a name, a summary and changelogs of listed versions, and a title.<CODE> or
+    summary.<CODE> key of the # /// tapir block is a text of such a language;
+  - README.md exists, and a README.<CODE>.md only for such a language;
   - the folder holds nothing else: no other files, no folders but screenshots/, which holds at
     most 5 PNG or JPG files of at most 1 MB each.
 
@@ -40,9 +43,15 @@ CATEGORIES = {
 }
 CHANGES = {'model', 'files', 'read-only'}
 LISTING_KEYS = {'slug', 'name', 'summary', 'category', 'tags', 'author', 'license', 'entry', 'versions'}
+OPTIONAL_LISTING_KEYS = {'translations'}
 AUTHOR_KEYS = {'name', 'github', 'discord'}
 VERSION_KEYS = {'version', 'archicadVersions', 'minTapirVersion', 'changelog'}
 FOLDER_FILES = {'listing.json', 'README.md'}
+# The Archicad language codes a script may be translated into (#4694): those of Tapir > Settings > Language
+# (archicad-addon/Sources/AddOnLanguage.cpp names them), English being the listing's own texts.
+LANGUAGES = {'FRA', 'GER', 'ITA', 'SPA', 'POR', 'NED', 'POL', 'CZE', 'HUN', 'RUS', 'JPN', 'CHI', 'KOR'}
+TRANSLATION_KEYS = {'name', 'summary', 'changelog'}
+README_PATTERN = re.compile (r'^README\.([A-Z]{3})\.md$')
 MAX_SCREENSHOTS = 5
 MAX_SCREENSHOT_BYTES = 1024 * 1024
 
@@ -62,7 +71,7 @@ def check_listing (listing):
     errors = []
     for key in sorted (LISTING_KEYS - set (listing)):
         errors.append (f'listing.json: "{key}" is missing')
-    for key in sorted (set (listing) - LISTING_KEYS):
+    for key in sorted (set (listing) - LISTING_KEYS - OPTIONAL_LISTING_KEYS):
         errors.append (f'listing.json: "{key}" is not a listing field')
 
     if 'slug' in listing and not (isinstance (listing['slug'], str) and SLUG_PATTERN.match (listing['slug']) and len (listing['slug']) <= 60):
@@ -129,6 +138,43 @@ def check_listing (listing):
                     errors.append ('listing.json: a version is listed twice')
                 elif keys != sorted (keys, reverse=True):
                     errors.append ('listing.json: "versions" must be listed newest first')
+    if 'translations' in listing:
+        errors.extend (check_translations (listing))
+    return errors
+
+
+def check_translations (listing):
+    """The errors of a listing's optional "translations" (#4694)."""
+    translations = listing['translations']
+    if not isinstance (translations, dict) or not translations:
+        return ['listing.json: "translations" must map Archicad language codes (FRA, GER, ...) to translated texts']
+    errors = []
+    versions = listing.get ('versions') if isinstance (listing.get ('versions'), list) else []
+    numbers = {version.get ('version') for version in versions if isinstance (version, dict)}
+    for code, texts in translations.items ():
+        where = f'listing.json: translations.{code}'
+        if code not in LANGUAGES:
+            errors.append (f'{where}: "{code}" is not a language Tapir has, one of {", ".join (sorted (LANGUAGES))}')
+            continue
+        if not isinstance (texts, dict) or not texts:
+            errors.append (f'{where} must be an object with "name", "summary" or "changelog"')
+            continue
+        for key in sorted (set (texts) - TRANSLATION_KEYS):
+            errors.append (f'{where}: "{key}" is not a translated field')
+        if 'name' in texts and not is_text (texts['name'], 60):
+            errors.append (f'{where}: "name" must be a text of at most 60 characters')
+        if 'summary' in texts and not is_text (texts['summary'], 160):
+            errors.append (f'{where}: "summary" must be a text of at most 160 characters')
+        if 'changelog' in texts:
+            changelog = texts['changelog']
+            if not isinstance (changelog, dict):
+                errors.append (f'{where}: "changelog" must map versions of "versions" to their translated changelog')
+            else:
+                for number, text in changelog.items ():
+                    if number not in numbers:
+                        errors.append (f'{where}: changelog "{number}" is not a version of "versions"')
+                    elif not is_text (text):
+                        errors.append (f'{where}: changelog "{number}" must say what changed')
     return errors
 
 
@@ -177,6 +223,19 @@ def check_header (header, listing):
         errors.append ('# /// tapir: "archicad-versions" must be the archicadVersions of the newest version in listing.json')
     if header.get ('min-tapir-version') != newest.get ('minTapirVersion'):
         errors.append ('# /// tapir: "min-tapir-version" must be the minTapirVersion of the newest version in listing.json')
+    for key in ('title', 'summary'):
+        # title.FRA = "..." reads as {"title": {"FRA": "..."}} (#4694)
+        if key not in header:
+            continue
+        texts = header[key]
+        if not isinstance (texts, dict) or not texts:
+            errors.append (f'# /// tapir: "{key}" takes one text per language, written {key}.FRA = "..."')
+            continue
+        for code, text in texts.items ():
+            if code not in LANGUAGES:
+                errors.append (f'# /// tapir: "{key}.{code}": "{code}" is not a language Tapir has, one of {", ".join (sorted (LANGUAGES))}')
+            elif not is_text (text, 80 if key == 'title' else 600):
+                errors.append (f'# /// tapir: "{key}.{code}" must be a text of at most {80 if key == "title" else 600} characters')
     return errors
 
 
@@ -232,8 +291,11 @@ def check_folder (folder):
                     errors.append (f'screenshots/{shot}: at most 1 MB')
         elif os.path.isdir (path):
             errors.append (f'{name}/: a marketplace folder holds no folders but screenshots/ (no copies of aclib or utilities)')
+        elif README_PATTERN.match (name):
+            if README_PATTERN.match (name).group (1) not in LANGUAGES:
+                errors.append (f'{name}: a translated README is README.<CODE>.md for a language Tapir has, one of {", ".join (sorted (LANGUAGES))}')
         elif name not in allowed:
-            errors.append (f'{name}: a marketplace folder holds only listing.json, the script, README.md and screenshots/')
+            errors.append (f'{name}: a marketplace folder holds only listing.json, the script, README.md, its translations README.<CODE>.md and screenshots/')
     return errors
 
 

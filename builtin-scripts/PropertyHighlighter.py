@@ -6,6 +6,8 @@
 # /// tapir
 # category = "element-data-properties"
 # changes = "read-only"
+# title.FRA = "Coloration par propriété"
+# summary.FRA = "Colore les éléments du modèle selon la valeur d'une propriété choisie, avec une légende des valeurs et du nombre d'éléments. Les textes reçoivent une couleur chacun ; les nombres peuvent aussi être groupés en plages avec un dégradé. Sélectionnez des valeurs dans la légende pour ne surligner qu'elles, double-cliquez sur une valeur pour sélectionner ses éléments dans Archicad."
 # ///
 
 """

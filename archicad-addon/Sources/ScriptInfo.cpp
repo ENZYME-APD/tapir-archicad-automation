@@ -1,4 +1,5 @@
 #include "ScriptInfo.hpp"
+#include "AddOnLanguage.hpp"
 #include "File.hpp"
 #include "MigrationHelper.hpp"
 
@@ -229,6 +230,8 @@ bool ParseHeader (const std::vector<std::string>& lines, ScriptInfo& info)
             return false;
         }
 
+        // The add-on's language (#4694), e.g. "FRA"; empty for English, which is the docstring's.
+        const std::string languageKey = GetAddOnLanguageCode ().ToCStr (CC_UTF8).Get ();
         for (size_t k = 0; k < content.size (); ++k) {
             const std::string line = Trim (content[k]);
             if (line.empty () || line[0] == '#') {
@@ -269,6 +272,14 @@ bool ParseHeader (const std::vector<std::string>& lines, ScriptInfo& info)
             } else if (key == "version") {
                 if (ParseTomlString (value, text)) {
                     info.version = ToUniString (Shorten (Trim (text), MaxTitleLength));
+                }
+            } else if (!languageKey.empty () && key == "title." + languageKey) {
+                if (ParseTomlString (value, text) && !Trim (text).empty ()) {
+                    info.localizedTitle = ToUniString (Shorten (Trim (text), MaxTitleLength));
+                }
+            } else if (!languageKey.empty () && key == "summary." + languageKey) {
+                if (ParseTomlString (value, text) && !Trim (text).empty ()) {
+                    info.localizedSummary = ToUniString (Shorten (Trim (text), MaxSummaryLength));
                 }
             }
         }
@@ -405,6 +416,12 @@ ScriptInfo ParseScriptInfo (const std::string& utf8Text)
     std::string docstring;
     if (FindDocstring (lines, docstring)) {
         ParseDocstring (docstring, info);
+    }
+    if (!info.localizedTitle.IsEmpty ()) {
+        info.title = info.localizedTitle;
+    }
+    if (!info.localizedSummary.IsEmpty ()) {
+        info.summary = info.localizedSummary;
     }
     return info;
 }
