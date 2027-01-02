@@ -11,10 +11,10 @@
       "stopOnFail": true
     },
     {
-      "id": "node 1 joins its top rails with a gooseneck connection, not the connection type of the template's railing (none in some templates, which places no connection)",
+      "id": "node 1 joins its top rails with a direct connection, not the connection type of the template's railing (none in some templates, which places no connection); a gooseneck is no choice here, as both top rails are at the same height (Archicad 26 kept Direct for it)",
       "command": "ModifyRailings",
       "creates": false,
-      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "nodes": [{"index": 1, "toprailConnection": {"connectionType": "GooseneckRailConnection"}}]}] },
+      "params": { "railingsWithDetails": [{"elementId": {"guid": "${r}"}, "nodes": [{"index": 1, "toprailConnection": {"connectionType": "DirectRailConnection"}}]}] },
       "expect": [{"path": "executionResults[0].success", "eq": true, "name": "top rail connection type of node 1 written"}],
       "stopOnFail": true
     },
@@ -23,7 +23,7 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [{"elementId": {"guid": "${r}"}}] },
-      "expect": [{"path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "GooseneckRailConnection", "name": "node 1 top rail connection type Gooseneck"}]
+      "expect": [{"path": "detailsOfElements[0].details.nodes[1].toprailConnection.connectionType", "eq": "DirectRailConnection", "name": "node 1 top rail connection type Direct"}]
     },
     {
       "id": "the components of the railing",
