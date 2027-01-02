@@ -1715,6 +1715,10 @@ GSErrCode Initialize (void)
             elementCommands, "2.0.1",
             "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile, its nominal and stretch zone sizes and the value of each profile modifier (one item per Profile wall, one per Profile segment of a beam or column). They are read from the element's own properties, as the element's settings in Archicad show them. A width or height Archicad has no property for is measured on the stretched profile of the element, or, when Archicad returns no profile of a beam or column segment, on the profile attribute (measuredOnProfileAttribute). SetProfileValuesOfElements changes the values."
         );
+        err |= RegisterCommand<GetSurfaceElevationsAtPointsCommand> (
+            elementCommands, "2.0.2",
+            "Samples the upward-facing surfaces of explicit elements at XY coordinates in project metres, using their generated 3D bodies. Returns all distinct elevations above project zero with their element IDs, including several levels of one element, without sending the body geometry. Hole interiors and points outside the surfaces have no hits. Reports unreadable elements separately. Pass subelement IDs for a hierarchy whose bodies belong to its parts."
+        );
         err |= RegisterCommand<GetRenovationStatusOfElementsCommand> (
             elementCommands, "3.1.0",
             "Gets the renovation status (Existing, New, Demolished) of the given elements, read from the element header, so it works for every element type, dimensions and morphs included. The status is given by its language-independent name as GetRenovationStatusNames lists them, not by a localized category value as GetCategoryValuesOfElements gives it. An element that is not found gets an error item."
