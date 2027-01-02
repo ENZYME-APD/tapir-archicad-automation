@@ -1425,11 +1425,25 @@ def FindAddOnsFolder (installPath):
         if os.path.isdir (entryPath) and not entryName.endswith ('.app'):
             folderPaths.append (entryPath)
     knownNames = [NormalizeFolderName (folderName) for folderName in LOCALIZED_ADDONS_FOLDER_NAMES]
-    for folderPath in folderPaths:
-        if NormalizeFolderName (os.path.basename (folderPath)) in knownNames:
-            return folderPath
-    # Links are not followed by the marker search, so it cannot wander out
-    # of the installation folder.
+    knownFolderPaths = [folderPath for folderPath in folderPaths if NormalizeFolderName (os.path.basename (folderPath)) in knownNames]
+    if len (knownFolderPaths) == 1:
+        return knownFolderPaths[0]
+    # Two folders with known names, such as an English Add-Ons folder that
+    # another vendor's installer made next to the Dodatki folder of a Polish
+    # Archicad (#4093): the one that holds Graphisoft's marker file is the one
+    # Archicad loads. Without a marker in any of them the first one is used.
+    markedFolderPath = FindFolderWithMarkerFile (knownFolderPaths)
+    if markedFolderPath is not None:
+        return markedFolderPath
+    if len (knownFolderPaths) > 0:
+        return knownFolderPaths[0]
+    return FindFolderWithMarkerFile (folderPaths)
+
+
+def FindFolderWithMarkerFile (folderPaths):
+    # The folder whose marker file is the least deep, the first of them when
+    # several are as deep. Links are not followed by the marker search, so it
+    # cannot wander out of the installation folder.
     bestFolderPath = None
     bestDepth = None
     for folderPath in folderPaths:

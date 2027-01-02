@@ -2090,6 +2090,48 @@ class UpdateAvailableTests (unittest.TestCase):
         self.assertEqual (tapir_installer.GetReleaseVersionText ('latest'), 'latest')
 
 
+class FindAddOnsFolderTests (unittest.TestCase):
+    def setUp (self):
+        temporaryFolder = tempfile.TemporaryDirectory ()
+        self.addCleanup (temporaryFolder.cleanup)
+        self.installPath = temporaryFolder.name
+
+    def MakeFolder (self, name, withMarker = False):
+        folderPath = os.path.join (self.installPath, name)
+        os.makedirs (os.path.join (folderPath, 'Import-Export'), exist_ok = True)
+        if withMarker:
+            with open (os.path.join (folderPath, 'Import-Export', tapir_installer.ADDONS_FOLDER_MARKER_FILE_NAME), 'w') as markerFile:
+                markerFile.write ('')
+        return folderPath
+
+    def testKnownNameIsUsed (self):
+        dodatkiPath = self.MakeFolder ('Dodatki')
+        self.MakeFolder ('Help')
+        self.assertEqual (tapir_installer.FindAddOnsFolder (self.installPath), dodatkiPath)
+
+    def testUnknownNameIsFoundByItsMarker (self):
+        self.MakeFolder ('Help')
+        addOnsPath = self.MakeFolder ('Zusatzprogramme', withMarker = True)
+        self.assertEqual (tapir_installer.FindAddOnsFolder (self.installPath), addOnsPath)
+
+    def testLocalizedFolderWithMarkerWinsOverAnotherVendorsAddOnsFolder (self):
+        # A Polish Archicad with an English Add-Ons folder another vendor's
+        # installer made next to its Dodatki folder (#4093).
+        self.MakeFolder ('Add-Ons')
+        dodatkiPath = self.MakeFolder ('Dodatki', withMarker = True)
+        self.assertEqual (tapir_installer.FindAddOnsFolder (self.installPath), dodatkiPath)
+
+    def testAddOnsFolderWithMarkerWinsOverAnotherVendorsLocalizedFolder (self):
+        addOnsPath = self.MakeFolder ('Add-Ons', withMarker = True)
+        self.MakeFolder ('Extensions')
+        self.assertEqual (tapir_installer.FindAddOnsFolder (self.installPath), addOnsPath)
+
+    def testFirstKnownFolderIsUsedWithoutAMarker (self):
+        addOnsPath = self.MakeFolder ('Add-Ons')
+        self.MakeFolder ('Dodatki')
+        self.assertEqual (tapir_installer.FindAddOnsFolder (self.installPath), addOnsPath)
+
+
 class LanguageTests (unittest.TestCase):
     def setUp (self):
         patcher = unittest.mock.patch.object (tapir_installer, 'LANGUAGE', tapir_installer.DEFAULT_LANGUAGE)
