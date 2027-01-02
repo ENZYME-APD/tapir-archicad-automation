@@ -122,3 +122,40 @@ void ScriptManagerLogo::ItemToolTipRequested (const DG::ItemHelpEvent&, GS::UniS
         *toolTipText = RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, ID_SCRIPT_MANAGER_STRINGS_TIP_LOGO, ACAPI_GetOwnResModule ());
     }
 }
+
+#if defined (WINDOWS)
+static LRESULT CALLBACK TitleBarProc (HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR data)
+{
+    if (message == WM_SYSCOMMAND && (wParam & 0xFFF0) == SC_MINIMIZE) {
+        (*reinterpret_cast<const std::function<void ()>*> (data)) ();
+        return 0;
+    }
+    if (message == WM_NCDESTROY) {
+        ::RemoveWindowSubclass (hwnd, TitleBarProc, id);
+    }
+    return ::DefSubclassProc (hwnd, message, wParam, lParam);
+}
+#endif
+
+bool UseTitleBarMinimise (void* window, const std::function<void ()>* minimise)
+{
+#if defined (WINDOWS)
+    const HWND hwnd = static_cast<HWND> (window);
+    if (hwnd == nullptr) {
+        return false;
+    }
+    const LONG_PTR style = ::GetWindowLongPtrW (hwnd, GWL_STYLE);
+    if ((style & WS_CAPTION) != WS_CAPTION) {
+        return false;
+    }
+    if ((style & WS_MINIMIZEBOX) == 0) {
+        ::SetWindowLongPtrW (hwnd, GWL_STYLE, style | WS_MINIMIZEBOX);
+        ::SetWindowPos (hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+    return ::SetWindowSubclass (hwnd, TitleBarProc, 2, reinterpret_cast<DWORD_PTR> (minimise)) != FALSE;
+#else
+    (void) window;
+    (void) minimise;
+    return false;
+#endif
+}

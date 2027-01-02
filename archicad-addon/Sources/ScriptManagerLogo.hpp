@@ -28,3 +28,7 @@ private:
     std::function<void ()> restore;
     bool                   placed = false;
 };
+
+// Windows: the minimise button of the window's own title bar, beside the x, calls minimise in place of what Windows does.
+// False where there is none (the Mac), so the window shows a button of its own.
+bool UseTitleBarMinimise (void* window, const std::function<void ()>* minimise);

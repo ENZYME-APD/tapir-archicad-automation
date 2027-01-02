@@ -2379,6 +2379,7 @@ void ScriptManager::Show ()
         return;
     }
     DG::Palette::Show ();
+    minimiseInTitleBar = UseTitleBarMinimise (GetWindow (), &minimise);
     // Archicad gives the window the size it had when it was last closed, which sends no resize event
     LayoutItems ();
     LocalScriptsChanged ();
@@ -8429,7 +8430,7 @@ short ScriptManager::TopTabsRight () const
 
 bool ScriptManager::SearchInTopBar () const
 {
-    const short others = static_cast<short> (24 + ButtonGap + 28 + ButtonGap + (filtersAsMenu ? 90 + ButtonGap : 0));   // the + button and Filters
+    const short others = static_cast<short> ((minimiseInTitleBar ? 0 : 24 + ButtonGap) + 28 + ButtonGap + (filtersAsMenu ? 90 + ButtonGap : 0));   // the + button and Filters
     return GetClientWidth () - TopTabsRight () - 2 * Spacing - others >= 150;
 }
 
@@ -8496,11 +8497,13 @@ void ScriptManager::LayoutRail ()
     // From the right: Add script... (the + alone when its words do not fit), the search, Filters
     const short rowTop = static_cast<short> ((TopBarHeight - 24) / 2);
     short right = static_cast<short> (width - (filtersAsMenu ? 13 : Spacing));
-    minimiseButton.Invalidate ();
-    PlaceItem (minimiseButton, static_cast<short> (right - 24), rowTop, 24, 24);
-    minimiseButton.Show ();
-    minimiseButton.Invalidate ();
-    right = static_cast<short> (right - 24 - ButtonGap);
+    minimiseButton.SetVisibility (!minimiseInTitleBar);
+    if (!minimiseInTitleBar) {
+        minimiseButton.Invalidate ();
+        PlaceItem (minimiseButton, static_cast<short> (right - 24), rowTop, 24, 24);
+        minimiseButton.Invalidate ();
+        right = static_cast<short> (right - 24 - ButtonGap);
+    }
     const bool canAdd = HasAddMenu ();
     const bool searchHere = SearchInTopBar ();
     const short filtersRoom = filtersAsMenu ? static_cast<short> (90 + ButtonGap) : static_cast<short> (0);

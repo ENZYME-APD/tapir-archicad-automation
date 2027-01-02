@@ -574,6 +574,8 @@ private:
     std::unique_ptr<ScriptManagerLogo> minimisedLogo;   // in place of the window while it is minimised
     bool                     logoHiddenByArchicad = false;
     void Minimise ();
+    std::function<void ()>   minimise = [this] () { Minimise (); };
+    bool                     minimiseInTitleBar = false;   // Windows: beside the x; else minimiseButton in the top bar
     bool                     detailsUnfolded = false;   // small window: every row of the details, else the name, the description and the buttons
     bool AreDetailsFolded () const { return detailsBelow && !detailsUnfolded; }
     bool                     severalShown = false;      // the details show several scripts
