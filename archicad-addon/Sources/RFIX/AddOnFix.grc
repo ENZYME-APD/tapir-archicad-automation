@@ -249,6 +249,10 @@
     "ManagerSmallInstall"
 }
 
+'GICN' ID_SCRIPTMANAGER_SMALL_MINIMISE_ICON "ManagerSmallMinimise" {
+    "ManagerSmallMinimise"
+}
+
 'GICN' ID_SCRIPTMANAGER_SMALL_UPDATE_ICON "ManagerSmallUpdate" {
     "ManagerSmallUpdate"
 }

@@ -1,0 +1,124 @@
+#include "ScriptManagerLogo.hpp"
+#include "ACAPinc.h"
+#include "ResourceIds.hpp"
+
+#if defined (WINDOWS)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <commctrl.h>
+#include <dwmapi.h>
+#pragma comment (lib, "comctl32.lib")
+#pragma comment (lib, "dwmapi.lib")
+#endif
+
+static const GS::Guid logoGuid ("{5D2E9A71-3C64-4B0F-9E58-1A7C40D6B2F3}");
+static constexpr short LogoWindowSize = 52;
+static constexpr short LogoSize = 40;
+
+#if defined (WINDOWS)
+// The logo is dragged as a title bar would be. Windows moves the window until the button is let go; when it is where it
+// was, the press was a click.
+static LRESULT CALLBACK LogoProc (HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR data)
+{
+    switch (message) {
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONDBLCLK: {
+            const HWND window = ::GetAncestor (hwnd, GA_ROOT);
+            RECT before = {};
+            RECT after = {};
+            ::GetWindowRect (window, &before);
+            ::ReleaseCapture ();
+            ::SendMessageW (window, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+            ::GetWindowRect (window, &after);
+            if (before.left == after.left && before.top == after.top) {
+                reinterpret_cast<ScriptManagerLogo*> (data)->Click ();
+            }
+            return 0;
+        }
+        case WM_LBUTTONUP:
+            return 0;
+        case WM_SETCURSOR:
+            ::SetCursor (::LoadCursorW (nullptr, MAKEINTRESOURCEW (32649)));   // the hand
+            return TRUE;
+        case WM_NCDESTROY:
+            ::RemoveWindowSubclass (hwnd, LogoProc, id);
+            break;
+        default:
+            break;
+    }
+    return ::DefSubclassProc (hwnd, message, wParam, lParam);
+}
+#endif
+
+ScriptManagerLogo::ScriptManagerLogo (const std::function<void ()>& restore)
+#if defined (WINDOWS)
+    : DG::Palette (DG::NativePoint (), LogoWindowSize, LogoWindowSize, logoGuid, NoGrow, NoClose, NoCaption, NoFrame)
+#else
+    : DG::Palette (DG::NativePoint (), LogoWindowSize, LogoWindowSize, logoGuid, NoGrow, NoClose, TopCaption, NormalFrame)
+#endif
+    , logo (GetReference (), DG::Rect ((LogoWindowSize - LogoSize) / 2, (LogoWindowSize - LogoSize) / 2, (LogoWindowSize + LogoSize) / 2, (LogoWindowSize + LogoSize) / 2))
+    , restore (restore)
+{
+    logo.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_RAIL_LOGO));
+    logo.Show ();
+    Attach (*this);
+    logo.Attach (*this);
+#if defined (WINDOWS)
+    const HWND window = static_cast<HWND> (GetWindow ());
+    if (window != nullptr) {
+        // Rounded corners and a shadow, from Windows 11 on; before, the corners are square
+        const int rounded = 2;   // DWMWCP_ROUND
+        ::DwmSetWindowAttribute (window, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &rounded, sizeof (rounded));
+        ::SetWindowSubclass (window, LogoProc, 1, reinterpret_cast<DWORD_PTR> (this));
+        for (HWND child = ::GetWindow (window, GW_CHILD); child != nullptr; child = ::GetWindow (child, GW_HWNDNEXT)) {
+            ::SetWindowSubclass (child, LogoProc, 1, reinterpret_cast<DWORD_PTR> (this));
+        }
+    }
+#endif
+}
+
+ScriptManagerLogo::~ScriptManagerLogo ()
+{
+    logo.Detach (*this);
+    Detach (*this);
+}
+
+void ScriptManagerLogo::ShowFor (const DG::Palette& window)
+{
+    if (!placed) {
+        placed = true;
+        const DG::NativeRect frame = window.GetFrameRect ();
+        SetFramePosition (DG::NativePoint (frame.GetRight () - GetFrameWidth (), frame.GetTop ()));
+    }
+#if defined (WINDOWS)
+    // Dragged to a screen that is no longer there: back to the window's corner next time
+    const HWND logoWindow = static_cast<HWND> (GetWindow ());
+    if (logoWindow != nullptr && ::MonitorFromWindow (logoWindow, MONITOR_DEFAULTTONULL) == nullptr) {
+        const DG::NativeRect frame = window.GetFrameRect ();
+        SetFramePosition (DG::NativePoint (frame.GetRight () - GetFrameWidth (), frame.GetTop ()));
+    }
+#endif
+    Show ();
+    BringToFront ();
+}
+
+void ScriptManagerLogo::Click ()
+{
+    restore ();
+}
+
+void ScriptManagerLogo::ImageClicked (const DG::ImageClickEvent&)
+{
+#if !defined (WINDOWS)
+    Click ();
+#endif
+}
+
+void ScriptManagerLogo::ItemToolTipRequested (const DG::ItemHelpEvent&, GS::UniString* toolTipText)
+{
+    if (toolTipText != nullptr) {
+        *toolTipText = RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, ID_SCRIPT_MANAGER_STRINGS_TIP_LOGO, ACAPI_GetOwnResModule ());
+    }
+}

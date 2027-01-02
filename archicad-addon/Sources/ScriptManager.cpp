@@ -1939,6 +1939,7 @@ ScriptManager::ScriptManager ()
     , tabLine (GetReference (), DG::Rect (0, 0, 48, 3))
     , folderIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , reportIcon (GetReference (), DG::Rect (0, 0, 16, 16))
+    , minimiseButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , moreLink (GetReference (), DG::Rect (0, 0, 110, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , folderLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , addButton (GetReference (), DG::Rect (0, 0, 110, 24))
@@ -2150,6 +2151,8 @@ ScriptManager::ScriptManager ()
     reportLink.Attach (*this);
     folderLink.Attach (*this);
     moreLink.Attach (*this);
+    minimiseButton.Attach (*this);
+    minimiseButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_MINIMISE_ICON));
     SetLinkStyle (moreLink, true);
     moreLink.Hide ();
     folderIcon.Attach (*this);
@@ -2306,6 +2309,7 @@ ScriptManager::~ScriptManager ()
     reportLink.Detach (*this);
     folderLink.Detach (*this);
     moreLink.Detach (*this);
+    minimiseButton.Detach (*this);
     folderIcon.Detach (*this);
     reportIcon.Detach (*this);
     addButton.Detach (*this);
@@ -2363,6 +2367,10 @@ ScriptManager& ScriptManager::Instance ()
 void ScriptManager::Show ()
 {
     hiddenByArchicad = false;
+    logoHiddenByArchicad = false;
+    if (minimisedLogo != nullptr && minimisedLogo->IsVisible ()) {
+        minimisedLogo->Hide ();   // from the menu or by a click on the logo
+    }
     if (IsVisible ()) {
         BringToFront ();
         if (!catalogueTried) {
@@ -2388,6 +2396,22 @@ void ScriptManager::ShowPaletteTab ()
 
 void ScriptManager::Hide ()
 {
+    hiddenByArchicad = false;
+    logoHiddenByArchicad = false;
+    if (minimisedLogo != nullptr && minimisedLogo->IsVisible ()) {
+        minimisedLogo->Hide ();
+    }
+    DG::Palette::Hide ();
+}
+
+// The window gives its place to Tapir's logo; a click on the logo, or the menu, brings it back as it was. A script keeps
+// running meanwhile.
+void ScriptManager::Minimise ()
+{
+    if (minimisedLogo == nullptr) {
+        minimisedLogo.reset (new ScriptManagerLogo ([this] () { Show (); }));
+    }
+    minimisedLogo->ShowFor (*this);
     hiddenByArchicad = false;
     DG::Palette::Hide ();
 }
@@ -7597,6 +7621,8 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
         if (CanMakeNewScript ()) {
             NewScript ();
         }
+    } else if (ev.GetSource () == &minimiseButton) {
+        Minimise ();
     } else if (ev.GetSource () == &severalHideButton) {
         ShowInPalette (GetSelectedLocalScripts (), !severalHides);
     } else if (ev.GetSource () == &severalFavouriteButton) {
@@ -8403,7 +8429,7 @@ short ScriptManager::TopTabsRight () const
 
 bool ScriptManager::SearchInTopBar () const
 {
-    const short others = static_cast<short> (28 + ButtonGap + (filtersAsMenu ? 90 + ButtonGap : 0));   // the + button and Filters
+    const short others = static_cast<short> (24 + ButtonGap + 28 + ButtonGap + (filtersAsMenu ? 90 + ButtonGap : 0));   // the + button and Filters
     return GetClientWidth () - TopTabsRight () - 2 * Spacing - others >= 150;
 }
 
@@ -8470,6 +8496,11 @@ void ScriptManager::LayoutRail ()
     // From the right: Add script... (the + alone when its words do not fit), the search, Filters
     const short rowTop = static_cast<short> ((TopBarHeight - 24) / 2);
     short right = static_cast<short> (width - (filtersAsMenu ? 13 : Spacing));
+    minimiseButton.Invalidate ();
+    PlaceItem (minimiseButton, static_cast<short> (right - 24), rowTop, 24, 24);
+    minimiseButton.Show ();
+    minimiseButton.Invalidate ();
+    right = static_cast<short> (right - 24 - ButtonGap);
     const bool canAdd = HasAddMenu ();
     const bool searchHere = SearchInTopBar ();
     const short filtersRoom = filtersAsMenu ? static_cast<short> (90 + ButtonGap) : static_cast<short> (0);
@@ -9151,6 +9182,10 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_PALETTE_LIST);
         return;
     }
+    if (ev.GetSource () == &minimiseButton) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_MINIMISE);
+        return;
+    }
     // The rail's tabs say their name and count, as the radio buttons do; Medium and Fine, the shown page's
     // also says the help the filters' column has in the wide layout
     const auto withHint = [&] (const GS::UniString& name, bool shown) {
@@ -9439,9 +9474,17 @@ GSErrCode ScriptManager::PaletteControlCallBack (Int32, API_PaletteMessageID mes
                 Instance ().DG::Palette::Hide ();
                 Instance ().hiddenByArchicad = true;
             }
+            if (HasInstance () && Instance ().minimisedLogo != nullptr && Instance ().minimisedLogo->IsVisible ()) {
+                Instance ().minimisedLogo->Hide ();
+                Instance ().logoHiddenByArchicad = true;
+            }
             break;
 
         case APIPalMsg_HidePalette_End:
+            if (HasInstance () && Instance ().logoHiddenByArchicad) {
+                Instance ().logoHiddenByArchicad = false;
+                Instance ().minimisedLogo->ShowFor (Instance ());
+            }
             if (HasInstance () && Instance ().hiddenByArchicad) {
                 Instance ().hiddenByArchicad = false;
                 if (!Instance ().IsVisible ()) {

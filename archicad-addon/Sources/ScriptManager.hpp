@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ScriptManagerLogo.hpp"
 #include <memory>
 #include <chrono>
 #include "APIEnvir.h"
@@ -304,6 +305,7 @@ private:
     DG::IconItem         tabLine;      // the green line under the chosen tab
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
+    DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
     DG::LeftText         moreLink;     // small window: More details, Fewer details
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
     DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
@@ -569,6 +571,9 @@ private:
     bool HasListBar () const;           // Marketplace and Palette have buttons above their list
     void LayoutBottomLine ();           // the count, the updates, Undo, Refresh and Settings under the three parts
     void RefreshSeveralDetails ();      // the details of several selected scripts
+    std::unique_ptr<ScriptManagerLogo> minimisedLogo;   // in place of the window while it is minimised
+    bool                     logoHiddenByArchicad = false;
+    void Minimise ();
     bool                     detailsUnfolded = false;   // small window: every row of the details, else the name, the description and the buttons
     bool AreDetailsFolded () const { return detailsBelow && !detailsUnfolded; }
     bool                     severalShown = false;      // the details show several scripts

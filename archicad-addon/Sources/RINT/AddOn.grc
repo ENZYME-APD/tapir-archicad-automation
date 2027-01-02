@@ -593,6 +593,8 @@
 /* [279] */ "Remove favourites"
 /* [280] */ "More details"
 /* [281] */ "Fewer details"
+/* [282] */ "Minimise to Tapir's logo"
+/* [283] */ "Open the Script Manager; drag to move"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
