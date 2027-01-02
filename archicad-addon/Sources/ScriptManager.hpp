@@ -301,6 +301,9 @@ private:
     DG::IconItem         railLogo;   // Tapir's logo, at the bottom of the rail
     DG::IconButton       plusButton;   // New script and Add a script file, on Installed
     DG::LeftText         reportLink;   // Report a problem as a link
+    DG::IconItem         tabLine;      // the green line under the chosen tab
+    DG::IconItem         folderIcon;   // beside the two links
+    DG::IconItem         reportIcon;
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
     DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
     DG::Button           severalHideButton;        // several scripts selected: in the palette or not,
@@ -341,6 +344,7 @@ private:
     GS::UniString        removeTipText;
     GS::UniString        folderTipText;
     void LayoutRail ();
+    void ClickDetailsLink (bool isFolder);   // Show in folder or Report a problem
     void ClickRail (const DG::Item* source);   // a cell or an icon of the rail
     void TabChanged ();
     GS::UniString        paletteNameKey;      // the arrangementKey of the script the field was filled for

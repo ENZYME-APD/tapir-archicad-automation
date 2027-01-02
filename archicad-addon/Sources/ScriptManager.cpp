@@ -787,6 +787,12 @@ static short BottomRowY (short height)      // the 24 pixels of the line along t
 }
 static constexpr short PaletteHeaderHeight = 20;
 
+// A button's icon goes while the button cannot be used: with an icon DG draws it as if it could
+static void SetIconWhenEnabled (DG::Button& button, short iconId)
+{
+    button.SetIcon (button.IsEnabled () ? DG::Icon (ACAPI_GetOwnResModule (), iconId) : DG::Icon ());
+}
+
 // The colours of the details (#4426): a link in Archicad's link colour, a requirement this machine does not meet in a
 // warning colour, each readable in Archicad's dark mode too.
 static Gfx::Color LinkTextColor ()
@@ -1930,6 +1936,9 @@ ScriptManager::ScriptManager ()
     , railLogo (GetReference (), DG::Rect (0, 0, 40, 40))
     , plusButton (GetReference (), DG::Rect (0, 0, 28, 24))
     , reportLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
+    , tabLine (GetReference (), DG::Rect (0, 0, 48, 3))
+    , folderIcon (GetReference (), DG::Rect (0, 0, 16, 16))
+    , reportIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , folderLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , addButton (GetReference (), DG::Rect (0, 0, 110, 24))
     , severalHideButton (GetReference (), DG::Rect (0, 0, 120, 24))
@@ -2000,9 +2009,9 @@ ScriptManager::ScriptManager ()
         paletteTab.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_PAGE_PALETTE));
         railMarketplaceIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_TAB_MARKETPLACE_ICON));
         railPaletteIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_TAB_PALETTE_ICON));
-        railSettingsIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_TAB_SETTINGS_ICON));
+        railSettingsIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_SETTINGS_ICON));
         railAddIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_ADD_SCRIPT_ICON));
-        railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_REFRESH_ICON));
+        railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REFRESH_ICON));
         railLogo.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_RAIL_LOGO));
         plusButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_PLUS_ICON));
         // The rows of the scripts' tables a little apart
@@ -2021,7 +2030,10 @@ ScriptManager::ScriptManager ()
         }
         railSettingsCell.SetTextColor (LinkTextColor ());
         railRefreshCell.SetTextColor (LinkTextColor ());
-        railInstalledIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_TAB_LINE));   // the green line under the chosen tab
+        tabLine.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_TAB_LINE));
+        folderIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_FOLDER_ICON));
+        reportIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REPORT_ICON));
+        addButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_ADD_ICON));
         paletteFolderLabel.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FOLDER_NAME));
         paletteNewFolderButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_FOLDER));
         paletteRenameButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_RENAME_FOLDER));
@@ -2136,6 +2148,10 @@ ScriptManager::ScriptManager ()
     plusButton.Attach (*this);
     reportLink.Attach (*this);
     folderLink.Attach (*this);
+    folderIcon.Attach (*this);
+    reportIcon.Attach (*this);
+    folderIcon.Hide ();
+    reportIcon.Hide ();
     SetLinkStyle (folderLink, true);
     folderLink.Hide ();
     addButton.Attach (*this);
@@ -2285,6 +2301,8 @@ ScriptManager::~ScriptManager ()
     plusButton.Detach (*this);
     reportLink.Detach (*this);
     folderLink.Detach (*this);
+    folderIcon.Detach (*this);
+    reportIcon.Detach (*this);
     addButton.Detach (*this);
     severalHideButton.Detach (*this);
     severalFavouriteButton.Detach (*this);
@@ -2550,7 +2568,7 @@ void ScriptManager::LoadCatalogue ()
         RefreshScriptList ();
         scriptList.Redraw ();
     }
-    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_REFRESH_OFF_ICON));
+    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REFRESH_ICON));
     railRefreshIcon.Redraw ();
     const bool refreshWasEnabled = railRefreshCell.IsEnabled ();
     railRefreshCell.Disable ();
@@ -2599,7 +2617,7 @@ void ScriptManager::LoadCatalogue ()
     }
 
     catalogueLoading = false;
-    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_REFRESH_ICON));
+    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REFRESH_ICON));
     if (refreshWasEnabled) {
         railRefreshCell.Enable ();
     }
@@ -3126,6 +3144,7 @@ void ScriptManager::RefreshTabTexts ()
     addScriptButton.SetStatus (officePolicy.personalScripts);
     plusButton.SetStatus (officePolicy.personalScripts);
     addButton.SetStatus (officePolicy.personalScripts);
+    SetIconWhenEnabled (addButton, ID_SCRIPTMANAGER_SMALL_ADD_ICON);
     shareButton.SetStatus (officePolicy.allowShare);
     const GS::UniString search = ToLowerCased (searchBox.GetText ());
     const bool onlyFitting = fitsCheckBox.IsChecked ();
@@ -3164,6 +3183,7 @@ void ScriptManager::RefreshTabTexts ()
     updateAllButton.SetText (updateCount > 0 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_ALL_COUNT), updateCount) : ManagerText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_ALL));
     updateAllButton.SetVisibility (tab == Tab::Mine && updateCount > 0);   // in the bottom line, beside the count
     updateAllButton.SetStatus (updateCount > 0);
+    SetIconWhenEnabled (updateAllButton, ID_SCRIPTMANAGER_SMALL_UPDATE_ICON);
     shownUpdateCount = updateCount;
     undoText.SetVisibility (tab == Tab::Mine && hasUndo);
     undoButton.SetVisibility (tab == Tab::Mine && hasUndo);
@@ -5675,6 +5695,8 @@ void ScriptManager::RefreshSeveralDetails ()
     severalStars = favouriteCount < count;
     severalHideButton.SetText (ManagerText (severalHides ? ID_SCRIPT_MANAGER_STRINGS_SEVERAL_HIDE_BUTTON : ID_SCRIPT_MANAGER_STRINGS_SEVERAL_SHOW_BUTTON));
     severalFavouriteButton.SetText (ManagerText (severalStars ? ID_SCRIPT_MANAGER_STRINGS_SEVERAL_STAR_BUTTON : ID_SCRIPT_MANAGER_STRINGS_SEVERAL_UNSTAR_BUTTON));
+    severalHideButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), severalHides ? ID_SCRIPTMANAGER_SMALL_EYE_HIDDEN_ICON : ID_SCRIPTMANAGER_SMALL_EYE_ICON));
+    severalFavouriteButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_STAR_ICON));
     severalHideButton.SetStatus (localActions.setHidden != nullptr);
     severalFavouriteButton.SetStatus (localActions.setFavourite != nullptr);
 }
@@ -7005,14 +7027,18 @@ void ScriptManager::LayoutBottomLine ()
     railContourBottom.Show ();
 
     short right = static_cast<short> (width - margin);
-    DG::CenterText* const actions[] = { &railSettingsCell, &railRefreshCell };
-    for (DG::CenterText* action : actions) {
-        const short actionWidth = static_cast<short> (widthOf (*action, action->GetText ()) + 4);
-        action->Invalidate ();
-        PlaceItem (*action, static_cast<short> (right - actionWidth), static_cast<short> (y + 3), actionWidth, 18);
-        action->Show ();
-        action->Invalidate ();
-        right = static_cast<short> (right - actionWidth - ButtonGap);
+    const std::pair<DG::CenterText*, DG::IconItem*> actions[] = { { &railSettingsCell, &railSettingsIcon }, { &railRefreshCell, &railRefreshIcon } };
+    for (const auto& action : actions) {
+        const short actionWidth = static_cast<short> (widthOf (*action.first, action.first->GetText ()) + 4);
+        action.first->Invalidate ();
+        action.second->Invalidate ();
+        PlaceItem (*action.first, static_cast<short> (right - actionWidth), static_cast<short> (y + 3), actionWidth, 18);
+        PlaceItem (*action.second, static_cast<short> (right - actionWidth - 16), static_cast<short> (y + 4), 16, 16);
+        action.first->Show ();
+        action.second->Show ();
+        action.first->Invalidate ();
+        action.second->Invalidate ();
+        right = static_cast<short> (right - actionWidth - 16 - ButtonGap);
     }
 
     // The buttons always have their place (#4449): the texts share what they leave
@@ -7183,6 +7209,11 @@ void ScriptManager::LayoutDetails ()
 // from the bottom up; the README fills what is left between them. Gives where the rows above and below end.
 void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomStart)
 {
+    folderIcon.SetVisibility (folderLink.IsVisible ());
+    reportIcon.SetVisibility (reportLink.IsVisible ());
+    SetIconWhenEnabled (updateButton, ID_SCRIPTMANAGER_SMALL_UPDATE_ICON);
+    SetIconWhenEnabled (copyButton, ID_SCRIPTMANAGER_SMALL_EDIT_ICON);
+    SetIconWhenEnabled (removeButton, ID_SCRIPTMANAGER_TRASH_ICON);
     const short height = GetClientHeight ();
     // DG does not repaint what a moved item leaves behind (the details drew over themselves until the window
     // was resized): the old places are invalidated before the moves and the new ones after
@@ -7420,8 +7451,14 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
             const short r = nextRow (18);
             reportLink.Invalidate ();
             folderLink.Invalidate ();
-            PlaceItem (folderLink, x, r, half, 18);
-            PlaceItem (reportLink, secondX, r, static_cast<short> (w - half - ButtonGap), 18);
+            folderIcon.Invalidate ();
+            reportIcon.Invalidate ();
+            PlaceItem (folderIcon, x, static_cast<short> (r + 1), 16, 16);
+            PlaceItem (folderLink, static_cast<short> (x + 22), r, static_cast<short> (half - 22), 18);
+            PlaceItem (reportIcon, secondX, static_cast<short> (r + 1), 16, 16);
+            PlaceItem (reportLink, static_cast<short> (secondX + 22), r, static_cast<short> (w - half - ButtonGap - 22), 18);
+            folderIcon.Invalidate ();
+            reportIcon.Invalidate ();
             reportLink.Invalidate ();
             folderLink.Invalidate ();
         }
@@ -7440,6 +7477,7 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
         // Marketplace: the link under the README
         reportLink.Invalidate ();
         PlaceItem (reportLink, static_cast<short> (x + w - 96), static_cast<short> (bottomTop - 18), 96, 18);
+        PlaceItem (reportIcon, static_cast<short> (x + w - 96 - 22), static_cast<short> (bottomTop - 17), 16, 16);
         reportLink.Invalidate ();
         bottomTop = static_cast<short> (bottomTop - 18 - RowGap + Spacing);
     }
@@ -8227,6 +8265,8 @@ void ScriptManager::RefreshBatchButtons ()
     discardButton.SetText (uninstallCount > 0 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BATCH_UNINSTALL), uninstallCount) :
         ManagerText (ID_SCRIPT_MANAGER_STRINGS_UNINSTALL));
     discardButton.SetStatus (uninstallCount > 0);
+    SetIconWhenEnabled (applyButton, installCount == 0 && updateCount > 0 ? ID_SCRIPTMANAGER_SMALL_UPDATE_ICON : ID_SCRIPTMANAGER_SMALL_INSTALL_ICON);
+    SetIconWhenEnabled (discardButton, ID_SCRIPTMANAGER_TRASH_ICON);
 }
 
 // A click on a column's header orders the list by it, a second click on the same header reverses the order (#3480).
@@ -8294,9 +8334,11 @@ void BringDialogItemToFront (short dialId, short itemId);   // TapirPaletteResiz
 
 // The top bar: Tapir's logo, the pages as tabs (the chosen one bold, with a green line under it), then at the right the
 // search, Filters (when the filters are behind a button) and Add script... .
+static constexpr short TabIconRoom = 30;   // a tab's icon (24) before its name
+
 short ScriptManager::TopTabWidth (const DG::CenterText& tab) const
 {
-    return static_cast<short> (MeasureDialogItemText (GetId (), tab.GetId (), scriptList.GetResolutionFactor (), tab.GetText (), true) + 24);
+    return static_cast<short> (MeasureDialogItemText (GetId (), tab.GetId (), scriptList.GetResolutionFactor (), tab.GetText (), true) + 14 + TabIconRoom);
 }
 
 static constexpr short TopLogoSize = 28;
@@ -8319,8 +8361,7 @@ bool ScriptManager::SearchInTopBar () const
 void ScriptManager::LayoutRail ()
 {
     DG::Item* const unused[] = {
-        &railAddCell, &railAddIcon, &railRefreshIcon, &railMarketplaceIcon, &railBackground, &railPaletteIcon, &railSettingsIcon,
-        &railAccent, &railLineTop
+        &railAddCell, &railAddIcon, &railBackground, &railAccent, &railLineTop
     };
     for (DG::Item* item : unused) {
         item->Hide ();
@@ -8333,18 +8374,22 @@ void ScriptManager::LayoutRail ()
 
     struct TopTab {
         DG::CenterText* cell;
+        DG::IconItem*   icon;
+        short           iconId;
+        short           offIconId;
         bool            shown;
         bool            active;
     };
     const TopTab tabs[] = {
-        { &railInstalledCell, true, !isOnPaletteTab && scriptsTab.IsSelected () },
-        { &railMarketplaceCell, !OfficePolicy::Current ().marketplaceHidden, !isOnPaletteTab && availableTab.IsSelected () },
-        { &railPaletteCell, true, isOnPaletteTab }
+        { &railInstalledCell, &railInstalledIcon, ID_SCRIPTMANAGER_TAB_INSTALLED_ICON, ID_SCRIPTMANAGER_TAB_INSTALLED_OFF_ICON, true, !isOnPaletteTab && scriptsTab.IsSelected () },
+        { &railMarketplaceCell, &railMarketplaceIcon, ID_SCRIPTMANAGER_TAB_MARKETPLACE_ICON, ID_SCRIPTMANAGER_TAB_MARKETPLACE_OFF_ICON, !OfficePolicy::Current ().marketplaceHidden, !isOnPaletteTab && availableTab.IsSelected () },
+        { &railPaletteCell, &railPaletteIcon, ID_SCRIPTMANAGER_TAB_PALETTE_ICON, ID_SCRIPTMANAGER_TAB_PALETTE_OFF_ICON, true, isOnPaletteTab }
     };
     short x = static_cast<short> (Spacing + TopLogoSize + 12);
-    railInstalledIcon.Invalidate ();
+    tabLine.Invalidate ();
     for (const TopTab& tab : tabs) {
         tab.cell->SetVisibility (tab.shown);
+        tab.icon->SetVisibility (tab.shown);
         if (!tab.shown) {
             continue;
         }
@@ -8353,16 +8398,21 @@ void ScriptManager::LayoutRail ()
         tab.cell->SetFontStyle (tab.active ? DG::Font::Bold : DG::Font::Plain);
         if (tab.active) {
             tab.cell->ResetDefaultTextColor ();
-            PlaceItem (railInstalledIcon, static_cast<short> (x + (tabWidth - 48) / 2), static_cast<short> (TopBarHeight - 3), 48, 3);
+            PlaceItem (tabLine, static_cast<short> (x + (tabWidth - 48) / 2), static_cast<short> (TopBarHeight - 3), 48, 3);
         } else {
             tab.cell->SetTextColor (Gfx::Color (0x8C, 0x94, 0x97));
         }
-        PlaceItem (*tab.cell, x, static_cast<short> ((TopBarHeight - 24) / 2), tabWidth, 24);
+        // The icon, then the name: both open the page
+        tab.icon->Invalidate ();
+        tab.icon->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), tab.active ? tab.iconId : tab.offIconId));
+        PlaceItem (*tab.icon, static_cast<short> (x + 7), static_cast<short> ((TopBarHeight - 24) / 2), 24, 24);
+        tab.icon->Invalidate ();
+        PlaceItem (*tab.cell, static_cast<short> (x + TabIconRoom + 2), static_cast<short> ((TopBarHeight - 24) / 2), static_cast<short> (tabWidth - TabIconRoom - 4), 24);
         tab.cell->Invalidate ();
         x = static_cast<short> (x + tabWidth);
     }
-    railInstalledIcon.Show ();
-    railInstalledIcon.Invalidate ();
+    tabLine.Show ();
+    tabLine.Invalidate ();
     railContourTop.Invalidate ();
     PlaceItem (railContourTop, 0, TopBarHeight, width, 2);
     railContourTop.Show ();
@@ -8737,13 +8787,13 @@ void ScriptManager::RefreshEverything ()
     // The rail says it works, then that it is done, for a few seconds (PanelIdle)
     railRefreshCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REFRESHING));
     railRefreshCell.SetTextColor (Gfx::Color (0x80, 0x80, 0x80));
-    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_REFRESH_OFF_ICON));
+    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REFRESH_ICON));
     railRefreshCell.Redraw ();
     railRefreshIcon.Redraw ();
     LoadCatalogue ();
     localActions.reload (false);   // refills the palette's list, and with it this one
     railRefreshCell.SetTextColor (LinkTextColor ());
-    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_REFRESH_ICON));
+    railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REFRESH_ICON));
     railRefreshCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REFRESHED) + GS::UniString (" \xE2\x9C\x93", CC_UTF8));
     railRefreshCell.Redraw ();
     refreshDoneAt = std::chrono::steady_clock::now ();
@@ -8783,6 +8833,10 @@ void ScriptManager::ClickRail (const DG::Item* source)
 
 void ScriptManager::ImageClicked (const DG::ImageClickEvent& ev)
 {
+    if (ev.GetSource () == &folderIcon || ev.GetSource () == &reportIcon) {
+        ClickDetailsLink (ev.GetSource () == &folderIcon);
+        return;
+    }
     ClickRail (ev.GetSource ());
 }
 
@@ -9018,6 +9072,8 @@ bool ScriptManager::PlaceActiveFilters (short left, short right, short textTop)
 // The filter list in the details' place, under its title and Clear filters (Fine under the list, Medium on the right)
 void ScriptManager::PlaceFiltersInDetails (short top)
 {
+    folderIcon.Hide ();
+    reportIcon.Hide ();
     const short x = DetailsLeft ();
     const short w = GetDetailsWidth ();
     const short bottom = PaneBottom (GetClientHeight ());
@@ -9244,7 +9300,15 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
         OpenUrl (linkedLicenceUrl);
     } else if (ev.GetSource () == &sponsorLink && !linkedSponsorUrl.IsEmpty ()) {
         OpenUrl (linkedSponsorUrl);
-    } else if (ev.GetSource () == &folderLink) {
+    } else if (ev.GetSource () == &folderLink || ev.GetSource () == &reportLink) {
+        ClickDetailsLink (ev.GetSource () == &folderLink);
+    }
+}
+
+// Show in folder (Open on GitHub) or Report a problem, by the words or by the icon beside them
+void ScriptManager::ClickDetailsLink (bool isFolder)
+{
+    if (isFolder) {
         const LocalScript* local = GetSelectedLocalScript ();
         if (local != nullptr) {
             if (local->webUrl.IsEmpty ()) {
@@ -9253,7 +9317,7 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
                 localActions.openWebpage (local->webUrl);
             }
         }
-    } else if (ev.GetSource () == &reportLink) {
+    } else {
         if (GetCurrentTab () == Tab::Mine) {
             const LocalScript* local = GetSelectedLocalScript ();
             if (local != nullptr) {
