@@ -399,15 +399,26 @@ bool RepaintWindowNow (void* window)
         if (::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW) == FALSE) {
             return false;
         }
-        // A list's header takes its new columns a moment later, after this paint: everything is drawn once more then,
-        // over what is there, without erasing it first (or the header kept a blank where its columns had moved)
-        ::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN);
         return true;
     }
 #else
     (void) window;
 #endif
     return false;
+}
+
+// Draws the window and everything in it once more, over what is there, before it returns. For a moment later: a list's
+// header takes its new columns only after the drawing above. Left to Windows (without RDW_UPDATENOW), the window drew its
+// background at once and its items whenever there was time, so the tabs and buttons were missing until then.
+bool RepaintWindowAgain (void* window)
+{
+#if defined (WINDOWS)
+    return window != nullptr &&
+        ::RedrawWindow (static_cast<HWND> (window), nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN | RDW_UPDATENOW) != FALSE;
+#else
+    (void) window;
+    return false;
+#endif
 }
 
 // Draws a dialog item and its parts (a list's header) again, over what is there, once the pending messages are handled.

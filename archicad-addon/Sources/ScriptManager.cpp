@@ -4085,8 +4085,9 @@ const ScriptManager::Script* ScriptManager::GetDetailsScript () const
 // layout's text and frames stayed on screen ("a", "Pa" in the rail, a pop-up's frame behind the buttons)
 bool RepaintWindowNow (void* window);   // TapirPaletteResize.cpp
 
-// Items made or shown during such a drawing could still be missing in it (the shortcut boxes, Filters after a resize): the
-// window is drawn once more, over what is there, when Archicad is next idle (PanelIdle)
+// A list's header takes its new columns a moment after the drawing: the window is drawn once more, over what is there,
+// when Archicad is next idle (PanelIdle)
+bool RepaintWindowAgain (void* window);   // TapirPaletteResize.cpp
 static bool drawAgainWhenIdle = false;
 
 class DrawFreeze {
@@ -10705,7 +10706,7 @@ void ScriptManager::PanelIdle (const DG::PanelIdleEvent&)
     if (drawAgainWhenIdle && drawFreezeDepth == 0) {
         drawAgainWhenIdle = false;
         if (IsVisible ()) {
-            RepaintWindowNow (GetWindow ());
+            RepaintWindowAgain (GetWindow ());
         }
     }
     if (refreshFeedbackShown && std::chrono::steady_clock::now () - refreshDoneAt > std::chrono::seconds (3)) {
