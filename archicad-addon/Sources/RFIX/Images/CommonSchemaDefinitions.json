@@ -26447,6 +26447,10 @@
                 "type": "boolean",
                 "description": "If true, the zone stamp angle remains fixed when the element is rotated."
             },
+            "stampLibraryPartIndex": {
+                "type": "integer",
+                "description": "The library part of the zone stamp, by its index in the loaded libraries (API_ZoneType::libInd; the index GetLibraryPartTypeDetails and GetAvailableLibraryParts use). ChangeLibraryPartOfElements changes it. 0 or less when the zone has no stamp."
+            },
             "isManual": {
                 "type": "boolean",
                 "description": "Is the coordinates of the zone manually placed?"
