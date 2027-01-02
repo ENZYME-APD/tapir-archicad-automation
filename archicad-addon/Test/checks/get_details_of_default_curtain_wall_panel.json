@@ -18,6 +18,94 @@
       ]
     },
     {
+      "id": "a classification system of the check",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": {
+              "name": "Tapir check curtain wall panel system",
+              "description": "",
+              "source": "",
+              "version": "1",
+              "date": "2026-01-01"
+            },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": {
+        "sys": "classificationSystemIds[0].classificationSystemId.guid"
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "system created"
+        }
+      ]
+    },
+    {
+      "id": "an item for the panels",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "newClassificationItems": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            },
+            "classificationItemDetails": {
+              "id": "P1",
+              "name": "Tapir check panel item",
+              "description": ""
+            }
+          }
+        ]
+      },
+      "save": {
+        "item": "classificationItemIds[0].classificationItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "item created"
+        }
+      ]
+    },
+    {
+      "id": "new curtain wall panels get that item",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elementDefaultClassifications": [
+          {
+            "elementType": "CurtainWallPanel",
+            "classificationId": {
+              "classificationSystemId": {
+                "guid": "${sys}"
+              },
+              "classificationItemId": {
+                "guid": "${item}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the panel default is set"
+        }
+      ]
+    },
+    {
       "id": "a curtain wall",
       "command": "CreateCurtainWalls",
       "stopOnFail": true,
@@ -69,17 +157,15 @@
       ]
     },
     {
-      "id": "the project's first classification system",
+      "id": "the check's classification system is in the project",
       "command": "API.GetAllClassificationSystems",
       "creates": false,
       "params": {},
-      "save": {
-        "first": "classificationSystems[0].classificationSystemId.guid"
-      },
       "expect": [
         {
-          "path": "classificationSystems[0].classificationSystemId.guid",
-          "exists": true
+          "path": "classificationSystems[*].classificationSystemId.guid",
+          "contains": "${sys}",
+          "name": "the system is listed"
         }
       ]
     },
@@ -99,7 +185,7 @@
         "classificationSystemIds": [
           {
             "classificationSystemId": {
-              "guid": "${first}"
+              "guid": "${sys}"
             }
           }
         ]
@@ -110,8 +196,8 @@
       "expect": [
         {
           "path": "elementClassifications[0].classificationIds[0].classificationItemId.guid",
-          "exists": true,
-          "name": "the template classifies panels"
+          "eq": "${item}",
+          "name": "the new panel has the default item"
         }
       ]
     },
@@ -159,6 +245,35 @@
           "name": "the default panel is one of them"
         }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetClassificationsOfElementDefaults",
+      "params": {
+        "elementDefaultClassifications": [
+          {
+            "elementType": "CurtainWallPanel",
+            "classificationId": {
+              "classificationSystemId": {
+                "guid": "${sys}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteClassificationSystems",
+      "params": {
+        "classificationSystemIds": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            }
+          }
+        ]
+      }
     }
   ]
 }
