@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ScriptManagerLogo.hpp"
+#include <map>
 #include <memory>
 #include <chrono>
 #include "APIEnvir.h"
@@ -583,6 +584,15 @@ private:
     bool                     detailsHidden = false;    // folded, and not giving their place to the filters
     bool HasFiltersButton () const { return filtersAsMenu && layoutMode != LayoutMode::Wide; }
     void FoldSideBar (bool filters);
+    // The details folded: what is used most stays as a strip of icon buttons at the right of the list
+    bool HasDetailsStrip () const;
+    void LayoutDetailsStrip ();
+    void RestoreStripTexts ();
+    std::vector<DG::Button*> StripButtons ();
+    std::map<const DG::Item*, GS::UniString> stripTexts;   // the words the strip's buttons have when they are not in it
+    void ShowColumnMenu ();
+    void ToggleColumn (short column);
+    bool IsMouseOnColumnCross (short column);
     bool                     detailsUnfolded = false;   // small window: every row of the details, else the name, the description and the buttons
     bool AreDetailsFolded () const { return detailsBelow && !detailsUnfolded; }
     bool                     severalShown = false;      // the details show several scripts

@@ -421,6 +421,29 @@ bool RepaintWindowAgain (void* window)
 #endif
 }
 
+// Where the mouse is from the left of a dialog item, in the dialog's units
+bool GetMouseXInItem (short dialId, short itemId, double resolutionFactor, short& x)
+{
+#if defined (WINDOWS)
+    const HWND item = static_cast<HWND> (DGGetDialogItemWindow (dialId, itemId));
+    POINT point = {};
+    if (item == nullptr || !::GetCursorPos (&point) || !::ScreenToClient (item, &point)) {
+        return false;
+    }
+    x = static_cast<short> (point.x / (resolutionFactor > 0.0 ? resolutionFactor : 1.0));
+    return true;
+#else
+    (void) resolutionFactor;
+    DGMousePosData mouse;
+    DGGetMousePosition (dialId, &mouse);
+    if (mouse.itemId != itemId) {
+        return false;
+    }
+    x = mouse.xPos;
+    return true;
+#endif
+}
+
 // Draws a dialog item and its parts (a list's header) again, over what is there, once the pending messages are handled.
 // Only on Windows: elsewhere the item's own redraw is enough.
 void InvalidateItemWindow (short dialId, short itemId)

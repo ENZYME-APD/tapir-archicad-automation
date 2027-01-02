@@ -69,6 +69,9 @@ public:
     short ManagerShortcutWidth () const { return managerShortcutWidth; }
     void SetManagerDetailsWidth (short value) { managerDetailsWidth = value; }
     void SetManagerFiltersWidth (short value) { managerFiltersWidth = value; }
+    // The Script Manager's columns shown, a bit for each, on Installed and on Marketplace; 0: its own
+    Int32 ManagerColumns (bool installed) const { return installed ? managerInstalledColumns : managerMarketplaceColumns; }
+    void SetManagerColumns (Int32 installed, Int32 marketplace) { managerInstalledColumns = installed; managerMarketplaceColumns = marketplace; }
     void SetManagerFolded (bool filters, bool details) { managerFiltersFolded = filters; managerDetailsFolded = details; }
     void SetManagerPaletteColumnWidths (short source, short category) { managerPaletteSourceWidth = source; managerPaletteCategoryWidth = category; }
     void SetManagerColumnWidths (short second, short status, short shortcut)
@@ -111,6 +114,8 @@ private:
     short managerDetailsWidth = 0;
     bool managerFiltersFolded = false;   // the Script Manager's side bars, folded by their buttons
     bool managerDetailsFolded = false;
+    Int32 managerInstalledColumns = 0;
+    Int32 managerMarketplaceColumns = 0;
     short managerFiltersWidth = 0;   // the filters' column of the Script Manager, dragged; 0: 200
     short managerPaletteSourceWidth = 0;     // the Palette tab's Source column, dragged; 0: by the list's width
     short managerPaletteCategoryWidth = 0;   // and its Category column

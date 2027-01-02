@@ -102,7 +102,9 @@ static constexpr short ScriptShortcutTab = 6;
 static constexpr short ScriptAuthorTab = 7;    // the author and the date of the newest version, on both tabs
 static constexpr short ScriptUpdatedTab = 8;
 static constexpr short ScriptCreatedTab = 9;   // the day of the first version
-static constexpr short ScriptColumnCount = 9;
+static constexpr short ScriptPlusTab = 10;     // the + at the end of the header: the columns to add
+static constexpr short ScriptColumnCount = 10;
+static constexpr short PlusColumnWidth = 24;
 static constexpr short AuthorColumnWidth = 120;
 static constexpr short UpdatedColumnWidth = 85;
 // The widths of the author, updated and created columns, as dragged (0: the default). Not saved yet.
@@ -110,12 +112,30 @@ static short draggedAuthorWidth = 0;
 static short draggedUpdatedWidth = 0;
 static short draggedCreatedWidth = 0;
 // The columns shown, by their index; the eye, the star and the name always are. Not saved yet.
-static bool scriptColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, true, true, false, true, false };   // Author and Created hidden at first (the filters and the details have the author)
+static bool scriptColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, true, true, false, true, false, true };   // Author and Created hidden at first (the filters and the details have the author)
 // Installed's own, the author hidden at first too (most are the user's own or built in)
-static bool mineColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, true, true, false, true, false };
+static bool mineColumnShown[ScriptColumnCount + 1] = { true, true, true, true, true, true, true, false, true, false, true };
 static bool* ShownColumnsOf (bool onMine)
 {
     return onMine ? mineColumnShown : scriptColumnShown;
+}
+// The columns shown as palette.json keeps them, a bit for each; the last bit says that they were set
+static Int32 ColumnsToBits (bool onMine)
+{
+    Int32 bits = 1 << 30;
+    for (short column = ScriptSecondTab; column <= ScriptCreatedTab; ++column) {
+        bits |= ShownColumnsOf (onMine)[column] ? 1 << column : 0;
+    }
+    return bits;
+}
+static void ColumnsFromBits (bool onMine, Int32 bits)
+{
+    if ((bits & (1 << 30)) == 0) {
+        return;
+    }
+    for (short column = ScriptSecondTab; column <= ScriptCreatedTab; ++column) {
+        ShownColumnsOf (onMine)[column] = (bits & (1 << column)) != 0;
+    }
 }
 static constexpr short StarColumnWidth = 22;
 static constexpr short EyeColumnWidth = 24;
@@ -786,6 +806,7 @@ static short BottomRowY (short height)      // the 24 pixels of the line along t
     return static_cast<short> (height - BottomLineHeight + 8);
 }
 static constexpr short PaletteHeaderHeight = 20;
+static constexpr short StripButtonSize = 32;   // the details folded to a strip of icon buttons
 
 // A button's icon goes while the button cannot be used: with an icon DG draws it as if it could
 static void SetIconWhenEnabled (DG::Button& button, short iconId)
@@ -2110,6 +2131,8 @@ ScriptManager::ScriptManager ()
         savedFiltersWidth = state.ManagerFiltersWidth ();
         filtersFolded = state.IsManagerFiltersFolded ();
         detailsFolded = state.IsManagerDetailsFolded ();
+        ColumnsFromBits (true, state.ManagerColumns (true));
+        ColumnsFromBits (false, state.ManagerColumns (false));
         savedPaletteSourceWidth = state.ManagerPaletteSourceWidth ();
         savedPaletteCategoryWidth = state.ManagerPaletteCategoryWidth ();
         savedSecondWidth = state.ManagerSecondWidth ();
@@ -3764,6 +3787,13 @@ GS::UniString ScriptManager::GetColumnTitle (short column) const
     }
 }
 
+// The title in the header: with a cross that hides the column (the name always shows)
+static GS::UniString ColumnCross ()
+{
+    return GS::UniString ("\xC3\x97", CC_UTF8);
+}
+static const char* const ColumnCrossGap = "   ";
+
 // The widths of the columns shown last, by their index, for the header's drags.
 static short shownColumnWidth[ScriptColumnCount + 1] = {};
 
@@ -3831,7 +3861,7 @@ void ScriptManager::FitScriptListColumns ()
             }
         }
         fittedColumnWidth[column] = count == 0 ? static_cast<short> (0) :
-            FitColumnWidth (widths, MeasureDialogItemText (GetId (), scriptList.GetId (), scriptList.GetResolutionFactor (), GetColumnTitle (column), false));
+            FitColumnWidth (widths, MeasureDialogItemText (GetId (), scriptList.GetId (), scriptList.GetResolutionFactor (), GetColumnTitle (column) + ColumnCrossGap + ColumnCross (), false));
     }
     LayoutScriptListColumns ();
 }
@@ -3867,7 +3897,7 @@ void ScriptManager::LayoutScriptListColumns ()
     const bool onMine = GetCurrentTab () == Tab::Mine;
     const short eyeWidth = !onMine ? static_cast<short> (0) : EyeColumnWidth;
     const short starStart = eyeWidth;
-    const short total = static_cast<short> (scriptList.GetItemWidth () - eyeWidth - StarColumnWidth);
+    const short total = static_cast<short> (scriptList.GetItemWidth () - eyeWidth - StarColumnWidth - PlusColumnWidth);
     Int32 widths[ScriptColumnCount + 1] = {};
     Int32 othersWidth = 0;
     // A width dragged in the wide layout is not used in the others
@@ -3932,7 +3962,7 @@ void ScriptManager::LayoutScriptListColumns ()
     }
     for (short column = ScriptNameTab; column <= ScriptCreatedTab; ++column) {
         const short columnWidth = shownColumnWidth[column];
-        scriptList.SetHeaderItemText (column, columnWidth > 0 ? GetColumnTitle (column) : GS::EmptyUniString);
+        scriptList.SetHeaderItemText (column, columnWidth <= 0 ? GS::EmptyUniString : column == ScriptNameTab ? GetColumnTitle (column) : GetColumnTitle (column) + ColumnCrossGap + ColumnCross ());
         scriptList.SetTabFieldProperties (column, start, static_cast<short> (start + columnWidth), DG::ListBox::Left, DG::ListBox::EndTruncate, false);
         scriptList.SetHeaderItemSize (column, columnWidth);
         scriptList.SetHeaderItemSizeableFlag (column, columnWidth > 0);
@@ -3943,6 +3973,11 @@ void ScriptManager::LayoutScriptListColumns ()
                 &columnValuesHidden[column], &hiddenColumnValues[column]);
         }
     }
+
+    scriptList.SetHeaderItemText (ScriptPlusTab, GS::UniString ("+"));
+    scriptList.SetTabFieldProperties (ScriptPlusTab, start, static_cast<short> (start + PlusColumnWidth), DG::ListBox::Center, DG::ListBox::NoTruncate, false);
+    scriptList.SetHeaderItemSize (ScriptPlusTab, PlusColumnWidth);
+    scriptList.SetHeaderItemSizeableFlag (ScriptPlusTab, false);
 
     // The arrow on the column the list is ordered by: up from A to Z (and for Recently updated, which starts with the
     // newest), down when reversed. The eye and the star columns are too narrow for an arrow next to their header, so
@@ -4210,8 +4245,9 @@ void ScriptManager::ApplyNarrowVisibility ()
             &runButton, &stopButton, &copyButton, &removeButton, &updateButton, &fixButton, &resultText, &outputButton, &installButton,
             &railLineBottom
         };
+        const std::vector<DG::Button*> strip = HasDetailsStrip () ? StripButtons () : std::vector<DG::Button*> ();
         for (DG::Item* item : detailItems) {
-            if (item->IsVisible ()) {
+            if (std::find (strip.begin (), strip.end (), item) == strip.end () && item->IsVisible ()) {
                 item->Hide ();
             }
         }
@@ -6057,39 +6093,7 @@ bool ScriptManager::HandleLocalButton (const DG::ButtonClickEvent& ev)
 void ScriptManager::ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed)
 {
     if (ev.GetSource () == &scriptList && (GetCurrentTab () == Tab::Get || GetLocalScriptOfRow (ev.GetItem ()) == nullptr)) {
-        // Show or hide each column but the eye, the star and the name, then Reset columns.
-        const bool onMine = GetCurrentTab () == Tab::Mine;
-        std::vector<std::pair<short, Int32>> columns = {
-            { ScriptSecondTab, onMine ? ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN : ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN },
-            { ScriptThirdTab, ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN }
-        };
-        // In the order of the list's columns
-        if (onMine) {
-            columns.push_back ({ ScriptShortcutTab, ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN });
-        }
-        columns.push_back ({ ScriptAuthorTab, ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN });
-        columns.push_back ({ ScriptUpdatedTab, ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN });
-        columns.push_back ({ ScriptCreatedTab, 0 });
-        std::vector<std::pair<ULong, GS::UniString>> items;
-        for (const auto& column : columns) {
-            items.push_back ({ ToggleColumnFirstCommand + column.first,
-                (ShownColumnsOf (onMine)[column.first] ? GS::UniString ("\xE2\x9C\x93  ", CC_UTF8) : GS::UniString ("     ")) + ManagerText (column.second == 0 ? ID_SCRIPT_MANAGER_STRINGS_CREATED_COLUMN : column.second) });
-        }
-        items.push_back ({ 0, GS::EmptyUniString });
-        items.push_back ({ ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS) });
-        const ULong chosen = ShowMenuAtMouse (items);
-        if (chosen == ResetColumnsCommand) {
-            ResetColumns ();
-        } else if (chosen > ToggleColumnFirstCommand && chosen <= ToggleColumnFirstCommand + ScriptColumnCount) {
-            const short column = static_cast<short> (chosen - ToggleColumnFirstCommand);
-            ShownColumnsOf (onMine)[column] = !ShownColumnsOf (onMine)[column];
-            // The header keeps its old borders until the window is laid out again, so a click on a header after
-            // hiding a column hit the column that was there before: lay the window out as Reset columns does.
-            LayoutItems ();
-            RefreshScriptList ();
-            scriptList.Invalidate ();
-            scriptList.Redraw ();
-        }
+        ShowColumnMenu ();
         if (processed != nullptr) {
             *processed = true;
         }
@@ -6970,7 +6974,8 @@ short ScriptManager::ListLeft () const
 
 short ScriptManager::ListRight () const
 {
-    return detailsBelow || detailsHidden ? static_cast<short> (GetClientWidth () - (filtersAsMenu ? 12 : Spacing)) : static_cast<short> (DetailsLeft () - Spacing);
+    return detailsBelow || detailsHidden ? static_cast<short> (GetClientWidth () - (filtersAsMenu ? 12 : Spacing) - (HasDetailsStrip () ? StripButtonSize + ButtonGap : 0)) :
+        static_cast<short> (DetailsLeft () - Spacing);
 }
 
 // Level with the filters and the details; under the search when that has a row of its own, and under the buttons of
@@ -7177,6 +7182,58 @@ void ScriptManager::LayoutBottomLine ()
     catalogueTimeText.Invalidate ();
 }
 
+bool ScriptManager::HasDetailsStrip () const
+{
+    return detailsHidden && GetCurrentTab () == Tab::Mine;   // Marketplace has Install and Uninstall above its list
+}
+
+std::vector<DG::Button*> ScriptManager::StripButtons ()
+{
+    return { &runButton, &stopButton, &copyButton, &updateButton, &severalHideButton, &severalFavouriteButton, &removeButton };
+}
+
+// Run (or Stop), Edit, Update and Remove one under the other, their words as tooltips; several scripts selected: what acts
+// on all of them.
+void ScriptManager::LayoutDetailsStrip ()
+{
+    if (!HasDetailsStrip ()) {
+        return;
+    }
+    SetIconWhenEnabled (updateButton, ID_SCRIPTMANAGER_SMALL_UPDATE_ICON);
+    SetIconWhenEnabled (copyButton, ID_SCRIPTMANAGER_SMALL_EDIT_ICON);
+    SetIconWhenEnabled (removeButton, ID_SCRIPTMANAGER_TRASH_ICON);
+    const short x = static_cast<short> (GetClientWidth () - (filtersAsMenu ? 12 : Spacing) - StripButtonSize);
+    short y = BarTop ();
+    for (DG::Button* button : StripButtons ()) {
+        if (!button->IsVisible ()) {
+            continue;
+        }
+        if (!button->IsEnabled () && button != &runButton) {
+            button->Hide ();   // without its words a greyed out button says nothing
+            continue;
+        }
+        if (!button->GetText ().IsEmpty ()) {
+            stripTexts[button] = button->GetText ();
+            button->SetText (GS::EmptyUniString);
+        }
+        button->Invalidate ();
+        PlaceItem (*button, x, y, StripButtonSize, StripButtonSize);
+        button->Invalidate ();
+        y = static_cast<short> (y + StripButtonSize + RowGap);
+    }
+}
+
+void ScriptManager::RestoreStripTexts ()
+{
+    for (DG::Button* button : StripButtons ()) {
+        const auto text = stripTexts.find (button);
+        if (text != stripTexts.end () && button->GetText ().IsEmpty ()) {
+            button->SetText (text->second);
+        }
+    }
+    stripTexts.clear ();
+}
+
 // A side bar folds away or comes back, and the list takes or gives the room; kept in palette.json.
 void ScriptManager::FoldSideBar (bool filters)
 {
@@ -7205,6 +7262,7 @@ void ScriptManager::LayoutDetails ()
         folderIcon.Hide ();
         reportIcon.Hide ();
         moreLink.Hide ();
+        LayoutDetailsStrip ();
         if (detailsBelow) {
             scriptList.Invalidate ();
             scriptList.SetHeight (static_cast<short> (PaneBottom (GetClientHeight ()) - ListTop ()));
@@ -7305,6 +7363,9 @@ void ScriptManager::LayoutDetails ()
 // from the bottom up; the README fills what is left between them. Gives where the rows above and below end.
 void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomStart)
 {
+    if (!stripTexts.empty ()) {
+        RestoreStripTexts ();
+    }
     const bool anythingShown = nameText.IsVisible () && !nameText.GetText ().IsEmpty ();
     moreLink.Invalidate ();
     moreLink.SetText (ManagerText (detailsUnfolded ? ID_SCRIPT_MANAGER_STRINGS_FEWER_DETAILS : ID_SCRIPT_MANAGER_STRINGS_MORE_DETAILS));
@@ -8393,6 +8454,74 @@ void ScriptManager::RefreshBatchButtons ()
     SetIconWhenEnabled (discardButton, ID_SCRIPTMANAGER_TRASH_ICON);
 }
 
+// By the + at the end of the header, or a right-click beside the rows.
+void ScriptManager::ShowColumnMenu ()
+{
+    // Show or hide each column but the eye, the star and the name, then Reset columns.
+    const bool onMine = GetCurrentTab () == Tab::Mine;
+    std::vector<std::pair<short, Int32>> columns = {
+        { ScriptSecondTab, onMine ? ID_SCRIPT_MANAGER_STRINGS_SOURCE_COLUMN : ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN },
+        { ScriptThirdTab, ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN }
+    };
+    // In the order of the list's columns
+    if (onMine) {
+        columns.push_back ({ ScriptShortcutTab, ID_SCRIPT_MANAGER_STRINGS_SHORTCUT_COLUMN });
+    }
+    columns.push_back ({ ScriptAuthorTab, ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN });
+    columns.push_back ({ ScriptUpdatedTab, ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN });
+    columns.push_back ({ ScriptCreatedTab, 0 });
+    std::vector<std::pair<ULong, GS::UniString>> items;
+    for (const auto& column : columns) {
+        items.push_back ({ ToggleColumnFirstCommand + column.first,
+            (ShownColumnsOf (onMine)[column.first] ? GS::UniString ("\xE2\x9C\x93  ", CC_UTF8) : GS::UniString ("     ")) + ManagerText (column.second == 0 ? ID_SCRIPT_MANAGER_STRINGS_CREATED_COLUMN : column.second) });
+    }
+    items.push_back ({ 0, GS::EmptyUniString });
+    items.push_back ({ ResetColumnsCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_RESET_COLUMNS) });
+    const ULong chosen = ShowMenuAtMouse (items);
+    if (chosen == ResetColumnsCommand) {
+        ResetColumns ();
+    } else if (chosen > ToggleColumnFirstCommand && chosen <= ToggleColumnFirstCommand + ScriptColumnCount) {
+        const short column = static_cast<short> (chosen - ToggleColumnFirstCommand);
+        ToggleColumn (column);
+    }
+}
+
+void ScriptManager::ToggleColumn (short column)
+{
+    bool* const shown = ShownColumnsOf (GetCurrentTab () == Tab::Mine);
+    shown[column] = !shown[column];
+    SaveWidths ();
+    // The header keeps its old borders until the window is laid out again, so a click on a header after hiding a column
+    // hit the column that was there before: lay the window out as Reset columns does.
+    LayoutItems ();
+    RefreshScriptList ();
+    scriptList.Invalidate ();
+    scriptList.Redraw ();
+}
+
+bool GetMouseXInItem (short dialId, short itemId, double resolutionFactor, short& x);   // TapirPaletteResize.cpp
+
+// Whether the mouse is on the cross after the column's title. The header says only which of its items was clicked.
+bool ScriptManager::IsMouseOnColumnCross (short column)
+{
+    if (column < ScriptSecondTab || column > ScriptCreatedTab) {
+        return false;
+    }
+    const double factor = scriptList.GetResolutionFactor ();
+    short mouseX = 0;
+    if (!GetMouseXInItem (GetId (), scriptList.GetId (), factor, mouseX)) {
+        return false;
+    }
+    short left = 0;
+    for (short before = ScriptEyeTab; before < column; ++before) {
+        left = static_cast<short> (left + scriptList.GetHeaderItemSize (before));
+    }
+    const short title = MeasureDialogItemText (GetId (), scriptList.GetId (), factor, GetColumnTitle (column) + ColumnCrossGap, false);
+    const short cross = MeasureDialogItemText (GetId (), scriptList.GetId (), factor, ColumnCross (), false);
+    const short x = static_cast<short> (mouseX - left);
+    return x >= title - 1 && x <= title + cross + 14;   // the header's own margin and a few pixels around the cross
+}
+
 // A click on a column's header orders the list by it, a second click on the same header reverses the order (#3480).
 // On Marketplace the second column is what the list is ordered by, the category when it is the name, and the Sort
 // pop-up follows.
@@ -8416,6 +8545,14 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
         sortReversed = sortOrder == SortOrder::Favourite && !sortReversed;
         sortOrder = SortOrder::Favourite;
         RefreshScriptList ();
+        return;
+    }
+    if (ev.GetSource () == &scriptList && column == ScriptPlusTab) {
+        ShowColumnMenu ();
+        return;
+    }
+    if (ev.GetSource () == &scriptList && IsMouseOnColumnCross (column)) {
+        ToggleColumn (column);
         return;
     }
     if (column != ScriptNameTab && column != ScriptSecondTab && column != ScriptThirdTab && !(onMine && column == ScriptShortcutTab) &&
@@ -8625,6 +8762,7 @@ void ScriptManager::SaveWidths ()
     state.SetManagerDetailsWidth (savedDetailsWidth);
     state.SetManagerFiltersWidth (savedFiltersWidth);
     state.SetManagerFolded (filtersFolded, detailsFolded);
+    state.SetManagerColumns (ColumnsToBits (true), ColumnsToBits (false));
     state.SetManagerPaletteColumnWidths (savedPaletteSourceWidth, savedPaletteCategoryWidth);
     state.SetManagerColumnWidths (savedSecondWidth, savedStatusWidth, savedShortcutWidth);
     localActions.savePaletteState ();
@@ -9245,6 +9383,14 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
     if (ev.GetSource () == &paletteHintText && isOnPaletteTab) {   // the rest of the Palette tab's help
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_PALETTE_LIST);
         return;
+    }
+    if (HasDetailsStrip ()) {
+        for (const auto& stripText : stripTexts) {
+            if (ev.GetSource () == stripText.first) {
+                *toolTipText = stripText.second;
+                return;
+            }
+        }
     }
     if (ev.GetSource () == &filtersFoldButton) {
         *toolTipText = ManagerText (filtersFolded ? ID_SCRIPT_MANAGER_STRINGS_TIP_SHOW_FILTERS : ID_SCRIPT_MANAGER_STRINGS_TIP_HIDE_FILTERS);
