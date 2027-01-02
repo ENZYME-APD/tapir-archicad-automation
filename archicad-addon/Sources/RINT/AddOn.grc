@@ -579,6 +579,18 @@
 /* [265] */ "- %T: %T"
 /* [266] */ "%d scripts were removed."
 /* [267] */ "None of the selected scripts has an update"
+/* [268] */ "%d scripts selected"
+/* [269] */ "What you do here applies to all of them."
+/* [270] */ "Selected"
+/* [271] */ "Up to date"
+/* [272] */ "Update to %T"
+/* [273] */ "Add script..."
+/* [274] */ "Settings..."
+/* [275] */ "and %d more"
+/* [276] */ "Hide from palette"
+/* [277] */ "Show in palette"
+/* [278] */ "Add to favourites"
+/* [279] */ "Remove favourites"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -691,7 +703,7 @@
 10   "What Tapir did"                  MoreButton
 }
 
-'GDLG' ID_SCRIPT_MANAGER Palette | leftCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
+'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
 /* [  1] */ TextEdit                  58  10 172  22    LargePlain  128
 /* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Marketplace"
 /* [  3] */ Button                   640 400 143  24    LargePlain  "Edit a copy"

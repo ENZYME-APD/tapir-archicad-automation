@@ -300,10 +300,14 @@ private:
     DG::IconItem         railRefreshIcon;
     DG::IconItem         railLogo;   // Tapir's logo, at the bottom of the rail
     DG::IconButton       plusButton;   // New script and Add a script file, on Installed
-    DG::LeftText         reportLink;   // Report a problem as a link (wide)
+    DG::LeftText         reportLink;   // Report a problem as a link
+    DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
+    DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
+    DG::Button           severalHideButton;        // several scripts selected: in the palette or not,
+    DG::Button           severalFavouriteButton;   // and favourites or not
     DG::LeftText         sponsorLink;  // the author's GitHub Sponsors page, under the author line, when they have one
     DG::LeftText         shortcutInfoText;
-    DG::RightText        recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
+    DG::LeftText         recapText;   // the count in grey at the right of the bar above the list (Installed, Palette)
     // Medium and Fine: the button that opens and closes the filter list, the title and Clear
     // filters over the list when it takes the details' place, and the chosen filters' names with their x in the bar
     DG::PushCheck        filtersToggle;
@@ -334,7 +338,6 @@ private:
     GS::UniString        shortcutSlotNames[ShortcutBoxCount];
     short                shortcutOwnSlot = -1;
     bool                 shortcutRowShown = false;
-    bool                 removeAsIcon = false;   // Installed's remove button a bin
     GS::UniString        removeTipText;
     GS::UniString        folderTipText;
     void LayoutRail ();
@@ -555,6 +558,15 @@ private:
     void LeavePaletteTab ();
     void EnforcePaletteTab ();   // hides again what the other tabs' refreshes showed while the Palette tab is shown
     void LayoutPaletteTab ();
+    short TopTabWidth (const DG::CenterText& tab) const;
+    short TopTabsRight () const;        // where the tabs of the top bar end
+    bool SearchInTopBar () const;       // the search (and Filters) beside the tabs, else in a row of their own
+    bool HasListBar () const;           // Marketplace and Palette have buttons above their list
+    void LayoutBottomLine ();           // the count, the updates, Undo, Refresh and Settings under the three parts
+    void RefreshSeveralDetails ();      // the details of several selected scripts
+    bool                     severalShown = false;      // the details show several scripts
+    bool                     severalHides = true;       // severalHideButton hides them (else shows them)
+    bool                     severalStars = true;       // severalFavouriteButton adds them (else removes them)
     short StripWidth () const;   // the left strip of tabs: with their names (Wide) or their icons only
     // Where the list and the details are in this layout
     short ListLeft () const;
@@ -724,7 +736,6 @@ private:
     void MarkPaletteRowOut (short row);
     GS::UniString PageHintText () const;
     bool HandleShortcutBox (const DG::ButtonClickEvent& ev);
-    void PlaceCompactRemoveButton ();
     void ShowUndo (const GS::UniString& text);
     void Undo ();
     void ShowInPalette (const std::vector<LocalScript>& scripts, bool show);

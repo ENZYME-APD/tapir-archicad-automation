@@ -257,6 +257,10 @@
     "ManagerPlus"
 }
 
+'GICN' ID_SCRIPTMANAGER_TAB_LINE "ManagerTabLine" {
+    "ManagerTabLine"
+}
+
 'GICN' ID_SCRIPTMANAGER_RAIL_LOGO "TapirLogoRail" {
     "TapirLogoRail"
 }
