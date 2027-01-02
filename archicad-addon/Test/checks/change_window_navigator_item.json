@@ -112,6 +112,10 @@
     },
     {
       "command": "ChangeWindow",
+      "params": { "navigatorItemId": { "guid": "${view}" } }
+    },
+    {
+      "command": "ChangeWindow",
       "params": { "windowType": "FloorPlan", "storyIndex": 0 }
     },
     {
