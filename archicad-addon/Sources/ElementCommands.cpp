@@ -9,6 +9,7 @@
 #include "MigrationHelper.hpp"
 #include "LibraryPartParameters.hpp"
 #include "NotificationCommands.hpp"
+#include "PolygonGeometry.hpp"
 #include "MEPCommands.hpp"
 #include "GSUnID.hpp"
 #include "Plane.hpp"
@@ -11890,6 +11891,509 @@ GS::ObjectState	MoveElementsCommand::Execute (const GS::ObjectState& parameters,
             editPars.endC = Get3DCoordinateFromObjectState (*moveVector);
             return GS::NoValue;
         });
+}
+
+StretchElementsCommand::StretchElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String StretchElementsCommand::GetName () const
+{
+    return "StretchElements";
+}
+
+GS::Optional<GS::UniString> StretchElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "polygon": {
+                "type": "array",
+                "description": "The area on the floor plan, as the marquee draws it: its corners in order, the last one joined to the first. A point on its boundary counts as inside.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 3
+            },
+            "stretchVector": {
+                "$ref": "#/Coordinate2D",
+                "description": "The move of the points inside the polygon on the floor plan, in meters."
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "Optional. Only these elements are stretched, and each gets an item in the answer. Without it, every Wall, Slab and Zone of the stories in floorIndices with a point inside the polygon is stretched."
+            },
+            "floorIndices": {
+                "type": "array",
+                "description": "The stories to work on, by floor index. Required without elements; with elements, a given element on another story gets an error.",
+                "items": {
+                    "type": "integer"
+                }
+            },
+            "dryRun": {
+                "$ref": "#/DryRun",
+                "description": "On a dry run each element lists how many of its points are inside the polygon and whether it would move as a whole."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygon",
+            "stretchVector"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> StretchElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "stretchedElements": {
+                "type": "array",
+                "description": "One item per element: every given element, or, without elements, every Wall, Slab and Zone of the stories with a point inside the polygon, also those that could not be stretched.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "elementId": {
+                            "$ref": "#/ElementId"
+                        },
+                        "pointsInPolygon": {
+                            "type": "integer",
+                            "description": "The number of the element's points inside the polygon: the ends of a Wall's reference line, the corners of a Slab or a Zone."
+                        },
+                        "wholeElement": {
+                            "type": "boolean",
+                            "description": "True when every point of the element is inside the polygon, so the element is moved as a whole, as the marquee's Stretch does. Present when a point is inside."
+                        },
+                        "executionResult": {
+                            "$ref": "#/ExecutionResult",
+                            "description": "A success only when every point inside the polygon was read back at its new place. When Archicad did not move a point of an element, the whole stretch is undone, and every element gets a failed result saying so."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "elementId",
+                        "pointsInPolygon",
+                        "executionResult"
+                    ]
+                }
+            },
+            "dryRun": {
+                "$ref": "#/DryRunFlag"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "stretchedElements"
+        ]
+    })";
+}
+
+namespace {
+
+// A point of an element that StretchElements moves, as ACAPI_Element_GetHotspots gives it.
+struct StretchNode {
+    API_Neig    neig = {};
+    API_Coord3D coord = {};
+};
+
+struct StretchTarget {
+    API_Guid                        guid = APINULLGuid;
+    API_ElemTypeID                  typeId = API_ZombieElemID;
+    GS::Array<StretchNode>          nodesInPolygon;
+    bool                            wholeElement = false;
+    // Set when the element is not stretched: the reason, found before or after the edit.
+    GS::Optional<GS::ObjectState>   failedResult;
+};
+
+}
+
+static bool IsStretchedElementType (API_ElemTypeID typeId)
+{
+    return typeId == API_WallID || typeId == API_SlabID || typeId == API_ZoneID;
+}
+
+// The neigs of the points the marquee's Stretch moves: the ends of a wall's reference line,
+// the vertices of a slab's or a zone's polygon.
+static bool IsStretchNodeNeig (API_ElemTypeID typeId, API_NeigID neigId)
+{
+    switch (typeId) {
+        case API_WallID: return neigId == APINeig_Wall;
+        case API_SlabID: return neigId == APINeig_Ceil;
+        case API_ZoneID: return neigId == APINeig_Room;
+        default:         return false;
+    }
+}
+
+static API_Coord ToCoord2D (const API_Coord3D& coord)
+{
+    API_Coord result = {};
+    result.x = coord.x;
+    result.y = coord.y;
+    return result;
+}
+
+// The points of the element that a stretch moves, each once (a closed polygon gives its first
+// point again at the end, and a point can come with its 3D position too).
+static GSErrCode GetStretchNodes (const API_Guid& elemGuid, API_ElemTypeID typeId, GS::Array<StretchNode>& nodes)
+{
+    nodes.Clear ();
+    GS::Array<API_ElementHotspot> hotspots;
+    const GSErrCode err = ACAPI_Element_GetHotspots (elemGuid, &hotspots);
+    if (err != NoError) {
+        return err;
+    }
+
+    for (const API_ElementHotspot& hotspot : hotspots) {
+        const API_Neig& neig = hotspot.first;
+        if (!IsStretchNodeNeig (typeId, neig.neigID)) {
+            continue;
+        }
+        bool known = false;
+        for (const StretchNode& node : nodes) {
+            if (node.neig.neigID == neig.neigID &&
+                (node.neig.inIndex == neig.inIndex || IsSame2DCoordinate (ToCoord2D (node.coord), ToCoord2D (hotspot.second)))) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            StretchNode node;
+            node.neig = neig;
+            node.coord = hotspot.second;
+            nodes.Push (node);
+        }
+    }
+    return NoError;
+}
+
+// How many of the target's points inside the polygon are now at their old place moved by stretchVector.
+static USize CountMovedNodes (const StretchTarget& target, const API_Coord& stretchVector)
+{
+    GS::Array<StretchNode> nodesAfter;
+    if (GetStretchNodes (target.guid, target.typeId, nodesAfter) != NoError) {
+        return 0;
+    }
+
+    USize moved = 0;
+    for (const StretchNode& before : target.nodesInPolygon) {
+        API_Coord expected = ToCoord2D (before.coord);
+        expected.x += stretchVector.x;
+        expected.y += stretchVector.y;
+        // Found by its place, as a change of the polygon may number the hotspots anew.
+        for (const StretchNode& after : nodesAfter) {
+            if (after.neig.neigID == before.neig.neigID && IsSame2DCoordinate (ToCoord2D (after.coord), expected)) {
+                ++moved;
+                break;
+            }
+        }
+    }
+    return moved;
+}
+
+// Moves the vertices of a slab's or a zone's polygon (its holes too) that are inside the polygon
+// by stretchVector, in the polygon memo itself: ACAPI_Element_Edit's APIEdit_Stretch on a single
+// vertex neig left slabs and zones as they were (#4643). The number of vertices and the arcs stay,
+// so the edge data of a slab stays with its edges. Whether Archicad kept it is read back by the caller.
+static GSErrCode StretchPolygonVertices (const API_Guid& elemGuid, API_ElemTypeID typeId, const std::vector<API_Coord>& polygon, const API_Coord& stretchVector)
+{
+    API_Element element = {};
+    element.header.guid = elemGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    err = typeId == API_SlabID ? ACAPI_Element_GetMemo (elemGuid, &memo) : ACAPI_Element_GetMemo (elemGuid, &memo, APIMemoMask_Polygon);
+    if (err != NoError) {
+        return err;
+    }
+    if (memo.coords == nullptr) {
+        return APIERR_GENERAL;
+    }
+
+    // coords[0] is unused; the closing vertex of each contour repeats its first one and moves with it.
+    const Int32 nCoords = (Int32) (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    for (Int32 i = 1; i <= nCoords; ++i) {
+        API_Coord& coord = (*memo.coords)[i];
+        if (GetRingPosition (polygon, coord) != RingPosition::Outside) {
+            coord.x += stretchVector.x;
+            coord.y += stretchVector.y;
+        }
+    }
+
+    if (typeId == API_SlabID) {
+        return ACAPI_Element_ChangeMemo (element.header.guid,APIMemoMask_Polygon | APIMemoMask_SideMaterials | APIMemoMask_EdgeTrims, &memo);
+    }
+
+    // A zone's polygon is written as ModifyZones writes it.
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ZoneType, poly);
+    return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
+}
+
+GS::ObjectState StretchElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> polygonCoordinates;
+    parameters.Get ("polygon", polygonCoordinates);
+    std::vector<API_Coord> polygon;
+    for (const GS::ObjectState& coordinate : polygonCoordinates) {
+        polygon.push_back (Get2DCoordinateFromObjectState (coordinate));
+    }
+    if (polygon.size () < 3) {
+        return CreateErrorResponse (APIERR_BADPARS, "polygon needs at least 3 points.");
+    }
+
+    const GS::ObjectState* stretchVectorState = parameters.Get ("stretchVector");
+    if (stretchVectorState == nullptr) {
+        return CreateErrorResponse (APIERR_BADPARS, "stretchVector is missing.");
+    }
+    const API_Coord stretchVector = Get2DCoordinateFromObjectState (*stretchVectorState);
+
+    const bool hasElements = parameters.Contains ("elements");
+    GS::Array<GS::ObjectState> elements;
+    parameters.Get ("elements", elements);
+
+    const bool hasFloorIndices = parameters.Contains ("floorIndices");
+    GS::Array<Int32> floorIndices;
+    parameters.Get ("floorIndices", floorIndices);
+
+    if (!hasElements && !hasFloorIndices) {
+        return CreateErrorResponse (APIERR_BADPARS, "Give floorIndices, the stories to stretch on, or elements, the elements to stretch.");
+    }
+
+    const bool dryRun = IsDryRun (parameters);
+
+    // The elements are found and edited in the floor plan database (#3232, see EditElementsOneByOne).
+    API_DatabaseInfo startingDatabase = {};
+    bool floorPlanSwitched = false;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (floorPlanSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        }
+    });
+    const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (startingDatabase, floorPlanSwitched);
+    if (switchErr != NoError) {
+        return CreateErrorResponse (switchErr, "The floor plan database could not be activated. Activate the floor plan and run the command again.");
+    }
+
+    bool suspendGroups = false;
+    ACAPI_View_IsSuspendGroupOn (&suspendGroups);
+
+    const auto isOnGivenStory = [&] (short floorInd) {
+        if (!hasFloorIndices) {
+            return true;
+        }
+        for (Int32 floorIndex : floorIndices) {
+            if (floorIndex == floorInd) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    GS::Array<StretchTarget> targets;
+
+    // A given element always gets an item; of the elements found on the stories only those with a
+    // point inside the polygon do, as the marquee leaves the others alone.
+    const auto addTarget = [&] (const API_Guid& elemGuid, bool given) {
+        StretchTarget target;
+        target.guid = elemGuid;
+        const auto failGiven = [&] (GSErrCode code, const GS::UniString& message) {
+            if (given) {
+                target.failedResult = CreateFailedExecutionResult (code, message);
+                targets.Push (target);
+            }
+        };
+
+        API_Elem_Head header = {};
+        if (!LoadElementHeaderByGuid (elemGuid, header)) {
+            failGiven (APIERR_BADID, "Element does not exist.");
+            return;
+        }
+        target.typeId = GetElemTypeId (header);
+        if (!IsStretchedElementType (target.typeId)) {
+            failGiven (APIERR_BADELEMENTTYPE, "The element was not stretched: StretchElements stretches Walls, Slabs and Zones, and this element is a " + GetElementTypeNonLocalizedName (header, target.typeId) + ".");
+            return;
+        }
+        if (!IsElementInFloorPlanDatabase (elemGuid)) {
+            failGiven (APIERR_BADDATABASE, "The element was not stretched, because it is not on the floor plan.");
+            return;
+        }
+        if (!isOnGivenStory (header.floorInd)) {
+            failGiven (APIERR_BADPARS, GS::UniString::Printf ("The element was not stretched, because it is on story %d, which floorIndices does not name.", static_cast<int> (header.floorInd)));
+            return;
+        }
+
+        GS::Array<StretchNode> nodes;
+        const GSErrCode nodesErr = GetStretchNodes (elemGuid, target.typeId, nodes);
+        if (nodesErr != NoError) {
+            failGiven (nodesErr, "The element was not stretched, because its points could not be read.");
+            return;
+        }
+        for (const StretchNode& node : nodes) {
+            if (GetRingPosition (polygon, ToCoord2D (node.coord)) != RingPosition::Outside) {
+                target.nodesInPolygon.Push (node);
+            }
+        }
+        if (target.nodesInPolygon.IsEmpty ()) {
+            failGiven (APIERR_GENERAL, "The element was not stretched, because none of its points is inside the polygon.");
+            return;
+        }
+        target.wholeElement = target.nodesInPolygon.GetSize () == nodes.GetSize ();
+
+        const GS::Optional<GS::ObjectState> notEditableResult = GetFailedExecutionResultIfNotEditable (elemGuid, "stretched");
+        if (notEditableResult.HasValue ()) {
+            target.failedResult = notEditableResult;
+        } else if (header.groupGuid != APINULLGuid && !suspendGroups) {
+            // ACAPI_Element_Edit would add the other members of the group to the edit.
+            target.failedResult = CreateFailedExecutionResult (APIERR_GENERAL,
+                "The element was not stretched, because it is in a group and Suspend Groups is off, so Archicad would move the other members of the group too. Turn Suspend Groups on with SetSuspendGroupsMode first.");
+        }
+        targets.Push (target);
+    };
+
+    if (hasElements) {
+        for (const GS::ObjectState& element : elements) {
+            const GS::ObjectState* elementId = element.Get ("elementId");
+            if (elementId != nullptr) {
+                addTarget (GetGuidFromObjectState (*elementId), true);
+            }
+        }
+    } else {
+        for (const API_ElemTypeID typeId : { API_WallID, API_SlabID, API_ZoneID }) {
+            GS::Array<API_Guid> elemGuids;
+            if (ACAPI_Element_GetElemList (typeId, &elemGuids) != NoError) {
+                continue;
+            }
+            for (const API_Guid& elemGuid : elemGuids) {
+                addTarget (elemGuid, false);
+            }
+        }
+    }
+
+    ElementChangeReporter changeReporter;
+
+    if (!dryRun) {
+        for (const StretchTarget& target : targets) {
+            if (!target.failedResult.HasValue ()) {
+                changeReporter.Add (target.guid);
+            }
+        }
+
+        // Set when Archicad did not move every point: the stretch is then undone as a whole.
+        bool stretchUndone = false;
+        const GSErrCode undoErr = CallUndoableCommand ("Stretch Elements", [&] () -> GSErrCode {
+            GS::Array<API_Neig> wholeElementNeigs;
+            for (const StretchTarget& target : targets) {
+                if (!target.failedResult.HasValue () && target.wholeElement) {
+                    wholeElementNeigs.Push (API_Neig (target.guid));
+                }
+            }
+
+            // The elements wholly inside the polygon are moved in one drag, as the marquee's Stretch does.
+            GSErrCode dragErr = NoError;
+            if (!wholeElementNeigs.IsEmpty ()) {
+                API_EditPars dragPars = {};
+                dragPars.typeID = APIEdit_Drag;
+                dragPars.withDelete = true;
+                dragPars.endC.x = stretchVector.x;
+                dragPars.endC.y = stretchVector.y;
+                dragErr = ACAPI_Element_Edit (&wholeElementNeigs, dragPars);
+            }
+
+            // The points inside the polygon of the others are stretched: a slab's or a zone's vertices
+            // in its polygon, a wall's ends one by one, each by its neig.
+            for (StretchTarget& target : targets) {
+                if (target.failedResult.HasValue () || target.wholeElement) {
+                    continue;
+                }
+                if (target.typeId == API_SlabID || target.typeId == API_ZoneID) {
+                    const GSErrCode polygonErr = StretchPolygonVertices (target.guid, target.typeId, polygon, stretchVector);
+                    if (polygonErr != NoError) {
+                        target.failedResult = CreateFailedExecutionResult (polygonErr,
+                            GS::UniString::Printf ("Archicad refused to change the polygon of the element (error %d), so the whole stretch was undone and nothing was changed.",
+                                static_cast<int> (polygonErr)));
+                        stretchUndone = true;
+                    }
+                    continue;
+                }
+                for (const StretchNode& node : target.nodesInPolygon) {
+                    GS::Array<API_Neig> nodeNeigs = { node.neig };
+                    API_EditPars stretchPars = {};
+                    stretchPars.typeID = APIEdit_Stretch;
+                    stretchPars.begC = node.coord;
+                    stretchPars.endC = node.coord;
+                    stretchPars.endC.x += stretchVector.x;
+                    stretchPars.endC.y += stretchVector.y;
+                    const GSErrCode stretchErr = ACAPI_Element_Edit (&nodeNeigs, stretchPars);
+                    if (stretchErr != NoError) {
+                        target.failedResult = CreateFailedExecutionResult (stretchErr,
+                            GS::UniString::Printf ("Archicad refused to stretch point %d of the element (error %d), so the whole stretch was undone and nothing was changed.",
+                                static_cast<int> (node.neig.inIndex), static_cast<int> (stretchErr)));
+                        stretchUndone = true;
+                        break;
+                    }
+                }
+            }
+
+            // Read back: every point inside the polygon must be at its new place.
+            for (StretchTarget& target : targets) {
+                if (target.failedResult.HasValue ()) {
+                    continue;
+                }
+                const USize moved = CountMovedNodes (target, stretchVector);
+                if (moved != target.nodesInPolygon.GetSize ()) {
+                    GS::UniString message = GS::UniString::Printf ("Archicad moved %u of the %u points of the element inside the polygon",
+                        static_cast<unsigned> (moved), static_cast<unsigned> (target.nodesInPolygon.GetSize ()));
+                    if (target.wholeElement && dragErr != NoError) {
+                        message += GS::UniString::Printf (" (the move of the elements wholly inside it failed with error %d)", static_cast<int> (dragErr));
+                    }
+                    message += ", so the whole stretch was undone and nothing was changed.";
+                    target.failedResult = CreateFailedExecutionResult (APIERR_GENERAL, message);
+                    stretchUndone = true;
+                }
+            }
+
+            return stretchUndone ? APIERR_GENERAL : NoError;
+        });
+
+        for (StretchTarget& target : targets) {
+            if (target.failedResult.HasValue () || target.nodesInPolygon.IsEmpty ()) {
+                continue;
+            }
+            if (stretchUndone) {
+                target.failedResult = CreateFailedExecutionResult (APIERR_GENERAL,
+                    "The element was not stretched: Archicad did not stretch another element as asked (see its error), so the whole stretch was undone and nothing was changed.");
+            } else if (undoErr != NoError) {
+                target.failedResult = CreateFailedExecutionResult (undoErr, "The element was not stretched, because the stretch could not be made as one undo step.");
+            } else {
+                changeReporter.MarkChanged (target.guid);
+            }
+        }
+    }
+
+    GS::ObjectState response;
+    const auto& stretchedElements = response.AddList<GS::ObjectState> ("stretchedElements");
+    for (const StretchTarget& target : targets) {
+        GS::ObjectState item;
+        item.Add ("elementId", CreateGuidObjectState (target.guid));
+        item.Add ("pointsInPolygon", static_cast<Int32> (target.nodesInPolygon.GetSize ()));
+        if (!target.nodesInPolygon.IsEmpty ()) {
+            item.Add ("wholeElement", target.wholeElement);
+        }
+        item.Add ("executionResult", target.failedResult.HasValue () ? *target.failedResult : CreateSuccessfulExecutionResult ());
+        stretchedElements (item);
+    }
+    AddDryRunField (response, dryRun);
+
+    changeReporter.Report ();
+
+    return response;
 }
 
 CopyElementsToDatabaseCommand::CopyElementsToDatabaseCommand () :
