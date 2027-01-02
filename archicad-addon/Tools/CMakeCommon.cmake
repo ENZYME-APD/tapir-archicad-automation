@@ -132,14 +132,14 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     )
     if (WIN32)
         file (GLOB AddOnResourceFiles CONFIGURE_DEPENDS
-            ${addOnResourcesFolder}/R${addOnLanguage}/*.grc
+            ${addOnResourcesFolder}/R*/*.grc   # the add-on's language and the others (CompileLanguageModules)
             ${addOnResourcesFolder}/RFIX/*.grc
             ${addOnResourcesFolder}/RFIX.win/*.rc2
             ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/*.py
         )
     else ()
         file (GLOB AddOnResourceFiles CONFIGURE_DEPENDS
-            ${addOnResourcesFolder}/R${addOnLanguage}/*.grc
+            ${addOnResourcesFolder}/R*/*.grc   # the add-on's language and the others (CompileLanguageModules)
             ${addOnResourcesFolder}/RFIX/*.grc
             ${addOnResourcesFolder}/RFIX.mac/*.plist
             ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/*.py

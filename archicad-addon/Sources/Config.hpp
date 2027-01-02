@@ -102,9 +102,12 @@ public:
     // the file has no such key, which reads as "daily".
     const GS::UniString& OnlineChecksValue () const { return onlineChecksStr; }
     // Optional, the names shown for the built-in scripts and the user's own scripts (Tapir >
-    // Settings... > Rename...); empty or missing: "Built-in" and "My scripts". Only names: nothing is found by them.
+    // Settings... > Rename...); empty or missing: "Built-in" and "Personal". Only names: nothing is found by them.
     const GS::UniString& BuiltInScriptsDisplayName () const { return builtInScriptsDisplayNameStr; }
     const GS::UniString& MyScriptsDisplayName () const { return myScriptsDisplayNameStr; }
+    // Optional, the language of the add-on's texts and dialogs, an Archicad language code ("FRA", "GER", ... or "INT"
+    // for English); empty or missing: Archicad's language (AddOnLanguage.hpp, #4400). Read at Archicad's start.
+    const GS::UniString& Language () const { return languageStr; }
 
     // The file, and reading it again at once (after EditFile wrote it).
     static IO::Location GetConfigFileLocation ();
@@ -138,4 +141,5 @@ private:
     GS::UniString onlineChecksStr;
     GS::UniString builtInScriptsDisplayNameStr;
     GS::UniString myScriptsDisplayNameStr;
+    GS::UniString languageStr;
 };

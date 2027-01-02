@@ -1,4 +1,5 @@
 #include "DialogCommands.hpp"
+#include "AddOnLanguage.hpp"
 #include "ElementGDLParameterCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "Folder.hpp"
@@ -121,7 +122,7 @@ class AttributePickerDialog :
 {
 public:
     AttributePickerDialog (const GS::UniString& title, const GS::UniString& label) :
-        DG::ModalDialog (ACAPI_GetOwnResModule (), ID_ATTRIBUTE_PICKER_DIALOG, ACAPI_GetOwnResModule ()),
+        DG::ModalDialog (GetLocalizedResModule (), ID_ATTRIBUTE_PICKER_DIALOG, ACAPI_GetOwnResModule ()),
         okButton (GetReference (), ID_ATTRIBUTE_PICKER_DIALOG_OK_BUTTON),
         cancelButton (GetReference (), ID_ATTRIBUTE_PICKER_DIALOG_CANCEL_BUTTON),
         pickerLabel (GetReference (), ID_ATTRIBUTE_PICKER_DIALOG_LABEL),
@@ -1170,7 +1171,7 @@ class QuickPickDialog :
 public:
     QuickPickDialog (const GS::UniString& title, const GS::UniString& prompt, const GS::Array<QuickPickItem>& quickPickItems,
                      bool isMultiSelect, bool isCustomTextAllowed, const GS::UniString& value, const GS::Array<bool>& preselected) :
-        DG::ModalDialog (ACAPI_GetOwnResModule (), ID_QUICK_PICK_DIALOG, ACAPI_GetOwnResModule ()),
+        DG::ModalDialog (GetLocalizedResModule (), ID_QUICK_PICK_DIALOG, ACAPI_GetOwnResModule ()),
         okButton (GetReference (), ID_QUICK_PICK_DIALOG_OK_BUTTON),
         cancelButton (GetReference (), ID_QUICK_PICK_DIALOG_CANCEL_BUTTON),
         promptText (GetReference (), ID_QUICK_PICK_DIALOG_PROMPT),

@@ -68,6 +68,7 @@ private:
     void Browse (DG::TextEdit& edit, short titleIndex);
     bool Save ();
     OnlineChecksSetting SelectedOnlineChecksSetting () const;
+    GS::UniString SelectedLanguage () const;
     // The update questions are disabled while Tapir looks for updates only when asked.
     void EnableUpdateQuestions ();
 
@@ -97,6 +98,11 @@ private:
     DG::LeftText pythonLabel;
     DG::Separator sourcesSeparator;
     DG::Separator updatesSeparator;
+    DG::LeftText languageLabel;
+    DG::PopUp    languagePopUp;
+    DG::LeftText languageHint;
+    // The pop-up's languages, in its order: "" (Automatic: Archicad's language), then INT, FRA, ...
+    std::vector<GS::UniString> languageCodes;
 
     std::vector<Source> sources;          // what the list shows
     std::vector<Source> removedSources;   // in config.json, to be taken out on OK

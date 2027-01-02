@@ -1,4 +1,5 @@
 #include "TapirPalette.hpp"
+#include "AddOnLanguage.hpp"
 #include "ToolbarReflow.hpp"
 #include <set>
 #include "UvManager.hpp" 
@@ -92,33 +93,33 @@ static constexpr int RepositoryRequestTimeoutMs = 15 * 1000;
 // The texts of the user interface, from the localized resources (RINT/AddOn.grc, see LOCALIZATION.md)
 static GS::UniString PaletteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_STRINGS, index);
 }
 
 // The Marketplace section's texts are the Script Manager's, so ID_PALETTE_STRINGS stays as it is.
 static GS::UniString MarketplaceText (Int32 index)
 {
-    return RSGetIndString (ID_SCRIPT_MANAGER_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_SCRIPT_MANAGER_STRINGS, index);
 }
 
 static GS::UniString FavouriteText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_FAVOURITE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_FAVOURITE_STRINGS, index);
 }
 
 static GS::UniString EditText (Int32 index)
 {
-    return RSGetIndString (ID_PALETTE_EDIT_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_PALETTE_EDIT_STRINGS, index);
 }
 
 static GS::UniString UpdateText (Int32 index)
 {
-    return RSGetIndString (ID_AUTOUPDATE_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_AUTOUPDATE_STRINGS, index);
 }
 
 static GS::UniString ReportText (Int32 index)
 {
-    return RSGetIndString (ID_REPORT_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_REPORT_STRINGS, index);
 }
 
 // A filter of config.json (includePattern, excludePattern, excludeFromDownloadPattern) as FilterPattern reads it.
@@ -654,7 +655,7 @@ static GitHubListing ListGitHubFolder (
 }
 
 TapirPalette::TapirPalette ()
-    : DG::Palette (ACAPI_GetOwnResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), paletteGuid)
+    : DG::Palette (GetLocalizedResModule (), ID_PALETTE, ACAPI_GetOwnResModule (), paletteGuid)
     , tapirButton (GetReference (), 1)
     , scriptSelectionPopUp (GetReference (), 2)
     , runScriptButton (GetReference (), 3)
@@ -931,9 +932,13 @@ static std::wstring FindVSCode ()
 // Opens a script in an editor, for the palette's Edit button and the Script Manager's Edit: VS Code when it is
 // installed (its Python extension then completes the multiconn_archicad commands and their parameters), else
 // Windows: the file type's "edit" verb, else Notepad, never "open", which runs a .py file; macOS: the default
-// text editor (open -t). The path is quoted for the command line in both.
+// text editor (open -t). The path is quoted for the command line in both. Never while the office policy's
+// "authoring": {"allowEdit": false} is in force (#4420): also not a new script or a new copy of one.
 static void OpenFileInEditor (const IO::Location& file)
 {
+    if (!OfficePolicy::Current ().allowEdit) {
+        return;
+    }
     GS::UniString path;
     file.ToPath (&path);
     if (path.IsEmpty ()) {
@@ -1004,7 +1009,7 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 void TapirPalette::ShowMoreMenu ()
 {
     enum : ULong { NothingYet = 1, LightUp = 2, FitToolbars = 3, FirstLine = 100 };
-    const auto text = [] (Int32 index) { return RSGetIndString (ID_ACTIVITY_STRINGS, index, ACAPI_GetOwnResModule ()); };
+    const auto text = [] (Int32 index) { return GetLocalizedString (ID_ACTIVITY_STRINGS, index); };
 
     std::vector<std::pair<ULong, GS::UniString>> items;
     const std::vector<ModelActivity::ListLine> list = ModelActivity::List ();
@@ -1053,10 +1058,10 @@ void TapirPalette::ShowMoreMenu ()
             return true;
         });
         if (!saved) {
-            DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
-                GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+            DGAlert (DG_ERROR, GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE),
+                GS::UniString::Printf (GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT),
                     Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
-                GS::EmptyUniString, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_OK, ACAPI_GetOwnResModule ()));
+                GS::EmptyUniString, GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_OK));
         } else if (turnOn) {
             ToolbarReflow::ArrangeNow ();
         }
@@ -1111,11 +1116,12 @@ void TapirPalette::SetFavouriteButtonIcon ()
 
 // A repository's script is replaced when it updates, so only the user's own scripts (custom-scripts, added files,
 // configured local folders) can be edited, as in the Script Manager. Not one of an office policy's folder source
-// (#3040): that file is the office's, on a shared folder, so one person's edit would change it for everyone.
+// (#3040): that file is the office's, on a shared folder, so one person's edit would change it for everyone. Not at all
+// while the policy's "authoring": {"allowEdit": false} is in force (#4420).
 void TapirPalette::SetEditButtonState ()
 {
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    if (selectedScript != nullptr && selectedScript->repo == nullptr && !OfficePolicy::Current ().IsInPolicyFolder (selectedScript->fileLocation)) {
+    if (OfficePolicy::Current ().allowEdit && selectedScript != nullptr && selectedScript->repo == nullptr && !OfficePolicy::Current ().IsInPolicyFolder (selectedScript->fileLocation)) {
         editButton.Enable ();
     } else {
         editButton.Disable ();
@@ -1284,7 +1290,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         }
         if (policyNote != 0) {
             VisibleItem note (VisibleItem::Kind::Heading);
-            note.headingText = RSGetIndString (ID_OFFICE_POLICY_STRINGS, policyNote, ACAPI_GetOwnResModule ());
+            note.headingText = GetLocalizedString (ID_OFFICE_POLICY_STRINGS, policyNote);
             items.Push (note);
         }
     }
@@ -1324,7 +1330,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
         };
         const auto isFolded = [&] (const GS::UniString& key) { return foldedSections.find (key) != foldedSections.end (); };
         const auto keepsVisible = [&] (const PopUpItemData& data) { return data.fileLocation == keepVisibleLocation; };
-        // A subfolder of the custom-scripts folder is a subheading, indented under "My scripts" (#2963).
+        // A subfolder of the custom-scripts folder is a subheading, indented under "Personal" (#2963, #4435).
         const auto pushScripts = [&] (const ScriptList& scripts) {
             const bool sectionFolded = isFolded (currentSection);
             GS::UniString currentFolderName;
@@ -1450,7 +1456,7 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
             if (popUpItemData->repo != nullptr && IsBuiltInScriptsRepository (*popUpItemData->repo)) {
                 builtIn.Push (popUpItemData);
             } else if (officeFolder != nullptr) {
-                const GS::UniString heading = officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name;
+                const GS::UniString heading = officeFolder->name.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE) : officeFolder->name;
                 auto group = std::find_if (officeFolders.begin (), officeFolders.end (),
                     [&] (const std::pair<GS::UniString, ScriptList>& entry) { return entry.first == heading; });
                 if (group == officeFolders.end ()) {
@@ -1530,8 +1536,8 @@ TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown)
 
 GS::Array<GS::UniString> TapirPalette::GetDefaultArrangement () const
 {
-    // The sections of the dropdown, in its order, each a folder: the office's folders, My scripts (a subfolder of the
-    // custom-scripts folder a folder of its own after it), Tapir scripts and Marketplace.
+    // The sections of the dropdown, in its order, each a folder: the office's folders, Personal (a subfolder of the
+    // custom-scripts folder a folder of its own after it), Built-in and Marketplace (#4435).
     std::vector<std::pair<GS::UniString, ScriptList>> folders;
     const auto addTo = [&] (const GS::UniString& folderName, const GS::Ref<PopUpItemData>& popUpItemData) {
         auto folder = std::find_if (folders.begin (), folders.end (),
@@ -1548,7 +1554,7 @@ GS::Array<GS::UniString> TapirPalette::GetDefaultArrangement () const
     for (const GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
         const OfficePolicy::FolderSource* officeFolder = popUpItemData->repo == nullptr ? officePolicy.FindFolder (popUpItemData->fileLocation) : nullptr;
         if (officeFolder != nullptr && !IsHiddenInDropdown (*popUpItemData)) {
-            addTo (officeFolder->name.IsEmpty () ? popUpItemData->sourceName : officeFolder->name, popUpItemData);
+            addTo (officeFolder->name.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE) : officeFolder->name, popUpItemData);
         }
     }
     for (const ScriptList* list : { &addedScripts, &customScripts }) {
@@ -1653,30 +1659,23 @@ GS::UniString TapirPalette::GetDropdownLabel (const PopUpItemData& popUpData) co
 
 GS::UniString TapirPalette::ShortcutSuffix (const PopUpItemData& popUpData) const
 {
-    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
-        if (!scriptShortcutSlots[slot].IsEmpty () && scriptShortcutSlots[slot] == popUpData.fileLocation) {
-            return "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
-        }
+    const short slot = FindShortcutSlot (popUpData.fileLocation);
+    if (slot >= 0) {
+        return "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
     }
     return GS::EmptyUniString;
 }
 
 GS::UniString TapirPalette::GetScriptLabel (const PopUpItemData& popUpData) const
 {
-    GS::UniString label = popUpData.baseDisplayText;
-    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
-        if (!scriptShortcutSlots[slot].IsEmpty () && scriptShortcutSlots[slot] == popUpData.fileLocation) {
-            label += "   " + GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_SUFFIX), (int) (slot + 1));
-            break;
-        }
-    }
-    return label;
+    return popUpData.baseDisplayText + ShortcutSuffix (popUpData);
 }
 
 void TapirPalette::RebuildScriptPopUp (const GS::Ref<PopUpItemData>& scriptToSelect)
 {
     // Every change of the lists ends here, so a script added in any way is held back when the policy says so.
     ApplyOfficePolicy ();
+    ApplyPolicyShortcuts ();
     keepVisibleLocation = scriptToSelect != nullptr ? scriptToSelect->fileLocation : IO::Location ();
     visibleItems = BuildVisibleItems (true);
     scriptSelectionPopUp.DeleteAllItems ();
@@ -1923,29 +1922,41 @@ static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::
     return entry;
 }
 
-// Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
-// are the user's own, My scripts, except that a script of a subfolder of the custom-scripts folder is shown by the
-// subfolder's name, as the dropdown's heading (#4380); a script of this repository's builtin-scripts or marketplace
-// folder is Built-in or Marketplace; any other repository or local folder is shown by its name, as in the dropdown.
-static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName)
+// Where a script comes from, for the Script Manager's Scripts tab, as one of four families (#4435) and its place in it:
+// a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace; one of a folder
+// source of the office policy is Office, its place the source's name; everything else is the user's own, Personal:
+// the scripts they added, those of the custom-scripts folder (a subfolder's name as its place, as the dropdown's
+// heading, #4380) and the folders and repositories of config.json (their names as the place), a folder added to
+// localFolders by hand included, as Tapir cannot tell who put it there.
+static void GetScriptSource (const Config::Repository* repo, const GS::UniString& sourceName, bool isUsersOwn, const GS::UniString& customFolderName,
+    const OfficePolicy::FolderSource* officeFolder, GS::UniString& family, GS::UniString& place)
 {
+    family = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
+    place.Clear ();
     if (isUsersOwn) {
-        const GS::UniString myScripts = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS);
         if (customFolderName.IsEmpty ()) {
-            return myScripts;
+            return;
         }
-        // A subfolder named like one of the first sources would fall into its filter: it stays My scripts.
-        const GS::UniString reserved[] = { myScripts, FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE),
-            LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN) };
+        // A subfolder named like one of the families is not a place of its own: it would read as that family.
+        const GS::UniString reserved[] = { family, FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE),
+            LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MY_SCRIPTS), LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN),
+            GS::UniString ("My scripts") };   // the name Personal had before #4435
         for (const GS::UniString& name : reserved) {
             if (customFolderName.Compare (name, CaseInsensitive) == GS::UniString::Equal) {
-                return myScripts;
+                return;
             }
         }
-        return customFolderName;
+        place = customFolderName;
+        return;
     }
     if (repo == nullptr) {
-        return sourceName;
+        if (officeFolder != nullptr) {
+            family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OFFICE);
+            place = officeFolder->name;
+        } else {
+            place = sourceName;
+        }
+        return;
     }
     if (IsTapirRepository (repo)) {
         GS::UniString folder = repo->relativeLoc;
@@ -1954,13 +1965,15 @@ static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::
             folder = GS::UniString (folder.GetSubstring (1, folder.GetLength () - 1));
         }
         if (folder.BeginsWith (GS::UniString ("builtin-scripts"))) {
-            return FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            family = FixedSourceName (ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            return;
         }
         if (folder.BeginsWith (GS::UniString ("marketplace"))) {
-            return LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
+            family = LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE);
+            return;
         }
     }
-    return repo->displayName.IsEmpty () ? repo->repoOwner + "/" + repo->repoName : repo->displayName;
+    place = repo->displayName.IsEmpty () ? repo->repoOwner + "/" + repo->repoName : repo->displayName;
 }
 
 GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
@@ -1985,9 +1998,14 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
             }
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
             // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
-            script.source = list.first != &marketplaceScripts
-                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName)
-                : FixedSourceName (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            if (list.first != &marketplaceScripts) {
+                const OfficePolicy::FolderSource* officeFolder = list.second || popUpItemData->repo != nullptr ? nullptr :
+                    OfficePolicy::Current ().FindFolder (popUpItemData->fileLocation);
+                GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second, popUpItemData->customFolderName,
+                    officeFolder, script.source, script.place);
+            } else {
+                script.source = FixedSourceName (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
+            }
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }
@@ -2188,6 +2206,10 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
         return;
     }
     if (toolTipText != nullptr && ev.GetSource () == &editButton) {
+        if (!OfficePolicy::Current ().allowEdit) {
+            *toolTipText = OfficePolicy::TurnedOffText ();
+            return;
+        }
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
         const bool editable = selectedScript == nullptr || selectedScript->repo == nullptr;
         *toolTipText = EditText (editable ? ID_PALETTE_EDIT_STRINGS_EDIT : ID_PALETTE_EDIT_STRINGS_NOT_EDITABLE);
@@ -2257,7 +2279,13 @@ void TapirPalette::RunShortcutSlot (short slotIndex)
     // Uses DG_ERROR (pops an alert) rather than DG_WARNING (silently logged) for every failure
     // path here on purpose: a keyboard-shortcut-triggered action needs to be impossible to miss —
     // a report-log-only warning looks identical to "nothing happened" if the Report window isn't open.
-    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount || scriptShortcutSlots[slotIndex].IsEmpty ()) {
+    if (slotIndex >= 0 && slotIndex < ScriptShortcutSlotCount && policyShortcuts[slotIndex].isSet && policyShortcuts[slotIndex].location.IsEmpty ()) {
+        // The office's script is not offered: never another one, and why
+        WriteReport (DG_ERROR, GS::UniString ("%T"), policyShortcuts[slotIndex].problem.ToPrintf ());
+        return;
+    }
+    const IO::Location slotLocation = GetShortcutSlot (slotIndex);
+    if (slotLocation.IsEmpty ()) {
         WriteReport (DG_ERROR, PaletteText (ID_PALETTE_STRINGS_SLOT_EMPTY), (int) (slotIndex + 1));
         return;
     }
@@ -2265,12 +2293,12 @@ void TapirPalette::RunShortcutSlot (short slotIndex)
     // Like the Run button: the slot stops its script while it runs, and other scripts may run meanwhile.
     const ScriptList scripts = GetAllScripts ();
     for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
-        if (popUpItemData->fileLocation == scriptShortcutSlots[slotIndex]) {
+        if (popUpItemData->fileLocation == slotLocation) {
             RunOrStopScript (*popUpItemData);
             return;
         }
     }
-    RunningScript* runningScript = FindRunningScript (scriptShortcutSlots[slotIndex]);
+    RunningScript* runningScript = FindRunningScript (slotLocation);
     if (runningScript != nullptr) {
         // still running after the script list was reloaded without it
         KillScript (*runningScript, true);
@@ -2293,12 +2321,21 @@ IO::Location TapirPalette::GetShortcutSlot (short slotIndex) const
     if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
         return IO::Location ();
     }
+    if (policyShortcuts[slotIndex].isSet) {
+        return policyShortcuts[slotIndex].location;
+    }
     return scriptShortcutSlots[slotIndex];
+}
+
+bool TapirPalette::IsShortcutSetByPolicy (short slotIndex) const
+{
+    return slotIndex >= 0 && slotIndex < ScriptShortcutSlotCount && policyShortcuts[slotIndex].isSet;
 }
 
 void TapirPalette::SetShortcutSlot (short slotIndex, const IO::Location& location)
 {
-    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
+    // The person cannot change a slot the office policy sets
+    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount || policyShortcuts[slotIndex].isSet) {
         return;
     }
     // A script only ever occupies one slot — clear it from any other slot first.
@@ -2321,12 +2358,15 @@ GS::UniString TapirPalette::GetShortcutLabel (short slotIndex) const
     if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
         return GS::EmptyUniString;
     }
+    if (policyShortcuts[slotIndex].isSet) {
+        return policyShortcuts[slotIndex].label;
+    }
     return scriptShortcutLabels[slotIndex];
 }
 
 void TapirPalette::SetShortcutLabel (short slotIndex, const GS::UniString& label)
 {
-    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount) {
+    if (slotIndex < 0 || slotIndex >= ScriptShortcutSlotCount || policyShortcuts[slotIndex].isSet) {
         return;
     }
     if (scriptShortcutLabels[slotIndex] == label) {
@@ -2363,12 +2403,107 @@ short TapirPalette::FindShortcutSlot (const IO::Location& location) const
     if (location.IsEmpty ()) {
         return -1;
     }
+    // The office's slot first: the person may still have the same script on one of their own
     for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
-        if (scriptShortcutSlots[slot] == location) {
+        if (policyShortcuts[slot].isSet && policyShortcuts[slot].location == location) {
+            return slot;
+        }
+    }
+    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
+        if (!policyShortcuts[slot].isSet && scriptShortcutSlots[slot] == location) {
             return slot;
         }
     }
     return -1;
+}
+
+// The rule of OfficePolicy.hpp's "shortcuts" (#4422): each slot it sets holds the script of the source it names among
+// the scripts listed now, which are only those the policy offers; when there is none, nothing, and the Report window
+// says why, once each time the policy is read.
+void TapirPalette::ApplyPolicyShortcuts ()
+{
+    const OfficePolicy::Policy& policy = OfficePolicy::Current ();
+    const ScriptList scripts = GetAllScripts ();
+    const MarketplaceInstalls::State installs = policy.shortcuts.empty () ? MarketplaceInstalls::State () : MarketplaceInstalls::Load ();
+    bool changed = false;
+    for (short slot = 0; slot < ScriptShortcutSlotCount; ++slot) {
+        PolicyShortcut next;
+        const OfficePolicy::ShortcutSetting* setting = policy.FindShortcut (slot);
+        if (setting != nullptr) {
+            next.isSet = true;
+            const OfficePolicy::NamedSource* source = policy.FindSource (setting->source);
+            GS::UniString scriptName;
+            if (source == nullptr) {
+                next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NO_SOURCE),
+                    (int) (slot + 1), setting->source.ToPrintf ());
+            } else {
+                for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
+                    bool matches = false;
+                    switch (source->kind) {
+                        case OfficePolicy::NamedSource::Kind::Folder:
+                            matches = popUpItemData->repo == nullptr && popUpItemData->marketplaceSlug.IsEmpty () && !source->folderPath.IsEmpty () &&
+                                OfficePolicy::RelativePath (popUpItemData->fileLocation, IO::Location (source->folderPath)).Compare (setting->script, CaseInsensitive) == GS::UniString::Equal;
+                            break;
+                        case OfficePolicy::NamedSource::Kind::BuiltIn:
+                            // The built-in script, or the copy of it the person keeps (#3047), which is listed instead
+                            matches = GetBuiltInEntry (popUpItemData->repo.get (), popUpItemData->repoRelLoc).Compare (setting->script, CaseInsensitive) == GS::UniString::Equal ||
+                                (!popUpItemData->keptBuiltInEntry.IsEmpty () && popUpItemData->keptBuiltInEntry.Compare (setting->script, CaseInsensitive) == GS::UniString::Equal);
+                            break;
+                        case OfficePolicy::NamedSource::Kind::Marketplace:
+                            matches = popUpItemData->keptBuiltInEntry.IsEmpty () && !popUpItemData->marketplaceSlug.IsEmpty () && popUpItemData->marketplaceSlug == setting->script;
+                            break;
+                    }
+                    if (matches) {
+                        next.location = popUpItemData->fileLocation;
+                        break;
+                    }
+                }
+                if (next.location.IsEmpty ()) {
+                    switch (source->kind) {
+                        case OfficePolicy::NamedSource::Kind::Folder:
+                            next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_IN_FOLDER),
+                                (int) (slot + 1), setting->script.ToPrintf (), source->name.ToPrintf (), source->folderPath.ToPrintf ());
+                            break;
+                        case OfficePolicy::NamedSource::Kind::BuiltIn:
+                            next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_BUILT_IN),
+                                (int) (slot + 1), setting->script.ToPrintf ());
+                            break;
+                        case OfficePolicy::NamedSource::Kind::Marketplace:
+                            next.problem = GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_SHORTCUT_NOT_INSTALLED),
+                                (int) (slot + 1), setting->script.ToPrintf ());
+                            break;
+                    }
+                } else if (source->kind == OfficePolicy::NamedSource::Kind::Marketplace) {
+                    const MarketplaceInstalls::InstalledScript* installed = installs.Find (setting->script);
+                    if (installed != nullptr) {
+                        scriptName = installed->name;
+                    }
+                }
+            }
+            if (!next.location.IsEmpty ()) {
+                IO::Name fileName;
+                if (scriptName.IsEmpty () && next.location.GetLastLocalName (&fileName) == NoError) {
+                    fileName.DeleteExtension ();
+                    scriptName = fileName.ToString ();
+                }
+                // The policy's menu name, else "Tapir: " and the script's name, as the Script Manager names a slot
+                next.label = !setting->name.IsEmpty () ? setting->name :
+                    GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), scriptName.ToPrintf ());
+            }
+        }
+        PolicyShortcut& current = policyShortcuts[slot];
+        if (current.isSet != next.isSet || current.location != next.location || current.label != next.label) {
+            changed = true;
+        }
+        current = next;
+        if (!next.problem.IsEmpty () && next.problem != reportedPolicyShortcutProblems[slot]) {
+            ACAPI_WriteReport (GS::UniString ("%T"), false, next.problem.ToPrintf ());
+        }
+        reportedPolicyShortcutProblems[slot] = next.problem;
+    }
+    if (changed) {
+        ApplyAllShortcutMenuItemTexts ();
+    }
 }
 
 
@@ -2406,7 +2541,9 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
         return;
     }
 
-    GS::UniString label = scriptShortcutLabels[slotIndex];
+    // The office policy's slot (#4422) has its menu name, and its script or none
+    const IO::Location slotLocation = GetShortcutSlot (slotIndex);
+    GS::UniString label = GetShortcutLabel (slotIndex);
     if (label.IsEmpty ()) {
         label = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
     }
@@ -2421,7 +2558,7 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
     if (menuItem.IsOk ()) {
         GS::UniString workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_DEFAULT_LABEL), (int) (slotIndex + 1));
         IO::Name scriptName;
-        if (!scriptShortcutSlots[slotIndex].IsEmpty () && scriptShortcutSlots[slotIndex].GetLastLocalName (&scriptName) == NoError) {
+        if (!slotLocation.IsEmpty () && slotLocation.GetLastLocalName (&scriptName) == NoError) {
             scriptName.DeleteExtension ();
             workEnvironmentText = GS::UniString::Printf (PaletteText (ID_PALETTE_STRINGS_SHORTCUT_WE_TEXT), scriptName.ToString ().ToPrintf ());
         }
@@ -2433,7 +2570,7 @@ void TapirPalette::ApplyShortcutMenuItemText (short slotIndex)
     // assigned script are disabled (greyed out) instead.
     GSFlags itemFlags = {};
     ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
-    if (scriptShortcutSlots[slotIndex].IsEmpty ()) {
+    if (slotLocation.IsEmpty ()) {
         itemFlags |= API_MenuItemDisabled;
     } else {
         itemFlags &= ~API_MenuItemDisabled;
@@ -3913,7 +4050,7 @@ void TapirPalette::StartRepositoryDownload (bool automatic)
         // "updates": "manual" in the office policy: only Reload scripts... downloads (#3040).
         if (OfficePolicy::Current ().manualUpdates) {
             atStart.scriptDownloadOnline = false;
-            ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES, ACAPI_GetOwnResModule ()), false);
+            ACAPI_WriteReport (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_MANUAL_UPDATES), false);
             return;
         }
     }
@@ -4464,11 +4601,16 @@ void TapirPalette::LoadScriptsToPopUp ()
     // The office policy is read again whenever every source is listed again: at the start, by Reload scripts... and
     // after a download. RebuildScriptPopUp applies it.
     const OfficePolicy::Policy& policy = OfficePolicy::Reload ();
+    ApplyShareMenuItemState ();
+    // Each time it is read, the Report window says again why a slot it sets is empty.
+    for (GS::UniString& reported : reportedPolicyShortcutProblems) {
+        reported.Clear ();
+    }
     // Its catalogue too, which may have changed on the file server; reported when it is not known yet, as the
     // installed marketplace scripts are held back until it is.
     ReadOfficeCatalogue (true);
     if (!policy.catalogueUrl.IsEmpty () && !policy.marketplaceHidden && !officeCatalogueKnown && !MarketplaceInstalls::Load ().scripts.empty ()) {
-        ACAPI_WriteReport (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN, ACAPI_GetOwnResModule ()), false, policy.catalogueUrl.ToPrintf ());
+        ACAPI_WriteReport (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_REPORT_CATALOGUE_UNKNOWN), false, policy.catalogueUrl.ToPrintf ());
     }
 
     AddScriptsFromCustomScriptsFolder ();
@@ -4507,6 +4649,22 @@ void TapirPalette::SetRunButtonIcon ()
     } else {
         runScriptButton.Enable ();
     }
+}
+
+void TapirPalette::ApplyShareMenuItemState ()
+{
+    API_MenuItemRef itemRef = {};
+    itemRef.menuResID = ID_ADDON_MENU_FOR_SHARE;
+    itemRef.itemIndex = ID_ADDON_MENU_SHARE;
+    // (Before Archicad 27 these calls are macros that end with a semicolon, so their result is not used.)
+    GSFlags itemFlags = {};
+    ACAPI_MenuItem_GetMenuItemFlags (&itemRef, &itemFlags);
+    if (OfficePolicy::Current ().allowShare) {
+        itemFlags &= ~API_MenuItemDisabled;
+    } else {
+        itemFlags |= API_MenuItemDisabled;
+    }
+    ACAPI_MenuItem_SetMenuItemFlags (&itemRef, &itemFlags);
 }
 
 void TapirPalette::ApplyUpdateMenuItemState ()
@@ -4609,8 +4767,8 @@ void TapirPalette::CheckForUpdates ()
     if (officePolicy.addOnUpdates == OfficePolicy::AddOnUpdates::Office) {
         // The office installs Tapir (#4398): nothing is looked up.
         DGAlert (DG_INFORMATION, UpdateText (ID_AUTOUPDATE_ALERT_TITLE),
-            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()),
-            GS::UniString::Printf (RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION, ACAPI_GetOwnResModule ()), GS::UniString (ADDON_VERSION).ToPrintf ()),
+            GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES),
+            GS::UniString::Printf (GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_VERSION), GS::UniString (ADDON_VERSION).ToPrintf ()),
             UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
     }
@@ -5866,7 +6024,7 @@ void TapirPalette::ToggleAutomaticUpdates ()
     const AutomaticUpdateState state = GetAutomaticUpdateState ();
     if (!state.officeAllows) {
         tell (OfficePolicy::Current ().addOnUpdates == OfficePolicy::AddOnUpdates::Office ?
-            RSGetIndString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES, ACAPI_GetOwnResModule ()) :
+            GetLocalizedString (ID_OFFICE_POLICY_STRINGS, ID_OFFICE_POLICY_STRINGS_OFFICE_MANAGES) :
             UpdateText (ID_AUTOUPDATE_AUTO_OFFICE_ON_REQUEST), GS::EmptyUniString);
         return;
     }
@@ -5885,8 +6043,8 @@ void TapirPalette::ToggleAutomaticUpdates ()
         return true;
     });
     if (!saved) {
-        DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
-            GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+        DGAlert (DG_ERROR, GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE),
+            GS::UniString::Printf (GetLocalizedString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT),
                 Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
             GS::EmptyUniString, UpdateText (ID_AUTOUPDATE_OK_BUTTON));
         return;
@@ -6173,11 +6331,17 @@ short TapirPalette::AddScriptsFromPreferences ()
     return selectedItemBeforeClose;
 }
 
+// Add scripts...: not while the office policy turns it off ("personalScripts": false, or "authoring":
+// {"allowAddScripts": false}, #4420).
 bool TapirPalette::AddNewScript ()
 {
+    if (!OfficePolicy::Current ().AllowsAddScripts ()) {
+        return false;
+    }
+    const std::string pythonTypeName = GetPythonFileTypeName ();
     FTM::FileTypeManager	ftMan ("Python Script");
-    FTM::GroupID			gid = ftMan.AddGroup ("Python Script");
-    ftMan.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), gid);
+    FTM::GroupID			gid = ftMan.AddGroup (pythonTypeName.c_str ());
+    ftMan.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), gid);
     DG::FileDialog dlg (DG::FileDialog::OpenMultiFile);
     dlg.AddFilter (gid);
     dlg.SetHeader (PaletteText (ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE));
@@ -6194,6 +6358,9 @@ bool TapirPalette::AddNewScript ()
 
 bool TapirPalette::AddScriptFiles (const GS::Array<IO::Location>& files)
 {
+    if (!OfficePolicy::Current ().AllowsAddScripts ()) {   // also files dropped on the Script Manager
+        return false;
+    }
     bool hasNew = false;
     for (const IO::Location& file : files) {
         if (IsPopUpContainsFile (file)) {

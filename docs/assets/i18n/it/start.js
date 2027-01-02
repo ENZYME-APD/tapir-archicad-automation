@@ -125,8 +125,8 @@
         '<strong>Eseguilo dalla palette.</strong> Lo script è nell\'elenco della palette, sotto <em>Marketplace</em>.',
     'A script from somewhere else, or a folder of your own':
         'Uno script preso altrove, o una cartella tua',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'Uno script scaricato o scritto da te: mettilo nella cartella <code>Documents/Tapir/custom-scripts</code> della tua cartella utente (<em>Add scripts... &gt; Open my scripts folder</em> nello Script Manager la apre), poi scegli <em>Reload scripts...</em> in fondo all\'elenco della palette.',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open the personal scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'Uno script scaricato o scritto da te: mettilo nella cartella <code>Documents/Tapir/custom-scripts</code> della tua cartella utente (<em>Add scripts... &gt; Open the personal scripts folder</em> nello Script Manager la apre), poi scegli <em>Reload scripts...</em> in fondo all\'elenco della palette.',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'Una cartella altrove, per esempio una condivisa dallo studio: indicala a Tapir nel suo file di configurazione, <code>Documents/Tapir/config.json</code> nella tua cartella utente (Tapir lo scrive al primo avvio). Aggiungi la cartella al suo elenco <code>localFolders</code>, lasciando il resto del file com\'è:',
 

@@ -1,4 +1,5 @@
 #include "ScriptRunResults.hpp"
+#include "AddOnLanguage.hpp"
 #include "ResourceIds.hpp"
 #include "APIEnvir.h"
 #include "ACAPinc.h"
@@ -11,7 +12,7 @@
 
 GS::UniString LocalScriptText (Int32 index)
 {
-    return RSGetIndString (ID_LOCAL_SCRIPT_STRINGS, index, ACAPI_GetOwnResModule ());
+    return GetLocalizedString (ID_LOCAL_SCRIPT_STRINGS, index);
 }
 
 GS::UniString FixedSourceName (Int32 index)
@@ -258,7 +259,7 @@ void ScriptRunResults::ShowOutputDetails (const RunResult& result) const
         LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OUTPUT_TITLE),
         GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OUTPUT_HEADER), result.scriptName.ToPrintf ()),
         lines.IsEmpty () ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_OUTPUT_EMPTY) : lines,
-        RSGetIndString (ID_PALETTE_STRINGS, ID_PALETTE_STRINGS_OK, ACAPI_GetOwnResModule ()));
+        GetLocalizedString (ID_PALETTE_STRINGS, ID_PALETTE_STRINGS_OK));
 }
 
 // The oldest lines are left out when the address would be too long for the browser or GitHub.

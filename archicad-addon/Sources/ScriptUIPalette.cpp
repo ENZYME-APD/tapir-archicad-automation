@@ -1,4 +1,5 @@
 #include "ScriptUIPalette.hpp"
+#include "AddOnLanguage.hpp"
 #include "ResourceIds.hpp"
 #include "MigrationHelper.hpp"
 
@@ -146,7 +147,7 @@ static GS::UniString InjectPageLoadedScript (const GS::UniString& htmlContent)
 }
 
 ScriptUIPalette::ScriptUIPalette (Int32 _slotIndex)
-    : DG::Palette (ACAPI_GetOwnResModule (), ID_SCRIPTUI_PALETTE, ACAPI_GetOwnResModule (), paletteGuids[_slotIndex])
+    : DG::Palette (GetLocalizedResModule (), ID_SCRIPTUI_PALETTE, ACAPI_GetOwnResModule (), paletteGuids[_slotIndex])
     , slotIndex (_slotIndex)
     , browser (GetReference (), 1)
 {

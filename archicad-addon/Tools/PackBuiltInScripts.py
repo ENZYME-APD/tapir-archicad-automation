@@ -47,14 +47,29 @@ def CollectFiles (folder: Path):
     return files
 
 
-def Pack (folder: Path) -> bytes:
+def PackFiles (files) -> bytes:
+    """The pack of (path, bytes) pairs, in their order. The add-on's languages (CompileResources.py,
+    CompileLanguageModules) are packed in the same format."""
     body = bytearray ()
-    for repositoryPath, content in CollectFiles (folder):
+    for repositoryPath, content in files:
         if '\n' in repositoryPath or '\r' in repositoryPath:
             raise ValueError (f'A file name with a line break cannot be packed: {repositoryPath!r}')
         body += b'file ' + str (len (content)).encode ('ascii') + b' ' + repositoryPath.encode ('utf-8') + b'\n'
         body += content + b'\n'
     return FORMAT_LINE + hashlib.sha256 (body).hexdigest ().encode ('ascii') + b'\n' + bytes (body)
+
+
+def Pack (folder: Path) -> bytes:
+    return PackFiles (CollectFiles (folder))
+
+
+def WritePackOfFiles (files, outputPath: Path) -> None:
+    """Writes the pack of (path, bytes) pairs, leaving the file (and its date) as it is when it has not changed."""
+    packed = PackFiles (files)
+    if outputPath.exists () and outputPath.read_bytes () == packed:
+        return
+    outputPath.parent.mkdir (parents = True, exist_ok = True)
+    outputPath.write_bytes (packed)
 
 
 def WritePack (folder: Path, outputPath: Path) -> None:

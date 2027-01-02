@@ -6,6 +6,8 @@
 
 #include "AddOnVersion.hpp"
 #include "ResourceIds.hpp"
+#include "AddOnLanguage.hpp"
+#include "Config.hpp"
 #include "DeveloperTools.hpp"
 
 #include "3DCutPlaneCommands.hpp"
@@ -100,7 +102,7 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
         // Initialize only ORs the results together, so without this line nothing tells which
         // command failed. A failed registration can make Archicad crash later, at the first
         // command call through the JSON interface, far from its cause.
-        ACAPI_WriteReport (RSGetIndString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_COMMAND_NOT_REGISTERED, ACAPI_GetOwnResModule ()), false, commandName.ToCStr (), static_cast<int> (err));
+        ACAPI_WriteReport (GetLocalizedString (ID_REPORT_STRINGS, ID_REPORT_STRINGS_COMMAND_NOT_REGISTERED), false, commandName.ToCStr (), static_cast<int> (err));
         return err;
     }
     group.commands.push_back (CommandInfo (commandName, description, version, installedCommand));
@@ -166,6 +168,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
         case ID_ADDON_MENU_FOR_SHARE:
             switch (menuParams->menuItemRef.itemIndex) {
                 case ID_ADDON_MENU_SHARE:
+                    // Does nothing while the office policy turns sharing off (#4420), also when started by its key.
                     ShareDialog::OpenWithFileDialog ();
                     break;
             }
@@ -241,7 +244,6 @@ GSErrCode Initialize (void)
 {
     const std::chrono::steady_clock::time_point initializeStart = std::chrono::steady_clock::now ();
     GSErrCode err = NoError;
-
     // Documents/Tapir/config.json is written by Tapir the first time it starts (Config), and by nothing before
     // Initialize, so without it Tapir starts for the first time on this computer: the palette then opens by itself
     // with the first project, as new users did not know it was in the Tapir menu (#4469). Read before anything
@@ -249,6 +251,12 @@ GSErrCode Initialize (void)
     bool configFileExists = true;
     const bool firstStartOnThisComputer =
         IO::fileSystem.Contains (Config::GetConfigFileLocation (), &configFileExists) == NoError && !configFileExists;
+
+    // The language of config.json, else Archicad's, for the texts and dialogs when the add-on has it (#4400); else English.
+    // After firstStartOnThisComputer: Config::Instance writes config.json when it is missing.
+    const GS::UniString configLanguage = Config::Instance ().Language ();
+    InitAddOnLanguage (!configLanguage.IsEmpty () ? configLanguage : GetArchicadLanguageCode ());
+    ApplyLocalizedMenuTexts ();
 
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_PALETTE, MenuCommandHandler);
     err |= ACAPI_MenuItem_InstallMenuHandler (ID_ADDON_MENU_FOR_SCRIPT_MANAGER, MenuCommandHandler);
@@ -462,7 +470,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ExecuteCommandsCommand> (
             applicationCommands, "2.2.0",
-            "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId; CreateDoors and CreateWindows only while the floor plan is the current database. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created."
+            "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs, except a command that uses resultOf: its parameters are checked when it runs, once the values it refers to are filled in, and a failure then rolls the batch back. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. A command's parameters can use a value from the answer of an earlier command of the same batch with resultOf, e.g. a door in the wall the first command created. Only the element create, modify, move and delete commands, the layer commands, the property and classification commands and the drawing commands (CreateViewsInViewMap, CreateSections, CreateElevations, CreateLayout, CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateLevelDimensions, CreateLabels) listed in its schema can run in a batch for now, without a databaseId; CreateDoors, CreateWindows and CreateSections only while the floor plan is the current database. CreateDrawings is not one of them: it switches to the layout, which cannot be part of an undo step. A dimension that Archicad removes only when the batch's undo step ends (it could not keep its witness points) makes the batch answer success false with rolledBack false: the rest of the batch is kept, as one undo step. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items, not yet for the views, layouts and master layouts the drawing commands create; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created."
         );
 
         AddCommandGroup (applicationCommands);
@@ -2878,6 +2886,13 @@ GSErrCode Initialize (void)
             "not leave the layout out of the numbering; layoutParameters.doNotIncludeInNumbering does. "
             "A layout that was created but could not be placed is returned with both its databaseId and the error."
         );
+        err |= RegisterCommand<CreateMasterLayoutsCommand> (
+            navigatorCommands, "3.2.1",
+            "Creates master layouts in the Layout Book without creating a layout on them, with their name and optionally their paper size and margins. "
+            "Returns the databaseId of each, which the 2D creation commands (CreateLineElements, CreateTexts, ...) take to draw on it, and its Layout Book navigatorItemId. "
+            "A name another master layout already has is refused. When Archicad does not take the size or margins, the new master layout is deleted again and the item fails. "
+            "The workflow copy_master_layouts_between_projects.py uses it to copy master layouts from one open Archicad project to another."
+        );
         err |= RegisterCommand<CreateLayoutSubsetCommand> (
             navigatorCommands, "1.4.0",
             "Creates Layout Book subsets."
@@ -4020,6 +4035,8 @@ GSErrCode Initialize (void)
     // lookup saved is shown instead, and Check for Updates looks up the latest release.
     TapirPalette::StartUpdateCheckAtStart ();
     TapirPalette::ApplyAutomaticUpdateMenuItemState ();
+    // Share a Script... greyed out by the office policy (#4420); the palette applies it again when it reads the policy.
+    TapirPalette::ApplyShareMenuItemState ();
 
     // Loading the palette singleton applies the custom shortcut menu labels and the enabled state
     // of the shortcut menu items at startup, rather than only when the user first opens the
@@ -4059,6 +4076,7 @@ GSErrCode FreeData (void)
     ScriptUIPalette::Release ();
     // The Script Manager has a browser control (its README) too, so it goes here for the same reason.
     ScriptManager::Release ();
+    FreeAddOnLanguage ();   // after the windows that read from it
     TapirPalette::Release ();
     // Deletes the files of the states CaptureElementState still holds.
     ReleaseAllElementStates ();

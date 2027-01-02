@@ -68,6 +68,9 @@ public:
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();
+    // Greys out Tapir > Share a Script... while the office policy's "authoring": {"allowShare": false} is in force
+    // (#4420); its handler does nothing then too. Needs no palette.
+    static void ApplyShareMenuItemState ();
     // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
     // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
     static void StartUpdateCheckAtStart ();
@@ -128,11 +131,14 @@ public:
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
 
     void GetAvailableScripts (GS::Array<std::pair<GS::UniString, IO::Location>>& outScripts);
+    // A slot the office policy sets ("shortcuts", #4422) holds the policy's script, or nothing when it is not offered;
+    // Set... leave such a slot alone, and the person's own script of it comes back once the policy no longer sets it.
     IO::Location GetShortcutSlot (short slotIndex) const;   // 0-based; empty location = unassigned
     void SetShortcutSlot (short slotIndex, const IO::Location& location);   // empty location clears it
     GS::UniString GetShortcutLabel (short slotIndex) const;   // 0-based; empty = using the default "Run Script Shortcut N" text
     void SetShortcutLabel (short slotIndex, const GS::UniString& label);   // empty resets to the default text
-    short FindShortcutSlot (const IO::Location& location) const;   // 0-based; -1 = the script is in no slot
+    short FindShortcutSlot (const IO::Location& location) const;   // 0-based; -1 = the script is in no slot; the policy's slots first
+    bool IsShortcutSetByPolicy (short slotIndex) const;   // 0-based
     // The keys assigned to the slot's menu item in Work Environment, e.g. "Ctrl+Alt+H"; empty = none, or
     // before Archicad 29, whose API cannot read them.
     GS::UniString GetShortcutKeys (short slotIndex) const;
@@ -367,6 +373,18 @@ private:
     UvManager uvManager;
     IO::Location scriptShortcutSlots[ScriptShortcutSlotCount];    // empty = unassigned
     GS::UniString scriptShortcutLabels[ScriptShortcutSlotCount];  // empty = using the default menu text
+    // The slots the office policy sets ("shortcuts", #4422), over the person's above, which stay in the preferences.
+    struct PolicyShortcut
+    {
+        bool          isSet = false;
+        IO::Location  location;   // the policy's script, as listed; empty: it is not offered, and the slot runs nothing
+        GS::UniString label;      // its menu name
+        GS::UniString problem;    // why the slot is empty, for the Report window
+    };
+    PolicyShortcut policyShortcuts[ScriptShortcutSlotCount];
+    GS::UniString  reportedPolicyShortcutProblems[ScriptShortcutSlotCount];   // said once each time the policy is read
+    // Puts the policy's scripts on their slots, from the scripts listed now; called by RebuildScriptPopUp.
+    void ApplyPolicyShortcuts ();
     PaletteState paletteState;   // Documents/Tapir/palette.json: the favourites, the recent scripts and the selection
 
     void SetMenuItemCheckedState (bool);

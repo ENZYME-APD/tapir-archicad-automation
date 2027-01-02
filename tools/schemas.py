@@ -232,10 +232,11 @@ def expand(node, common, stack=(), ignore_descriptions=False, role="schema"):
     callers = []
     while "$ref" in node:
         name = target_name(node["$ref"], common, "/$ref")
+        # The node with the $ref is a caller also when its target recurses: keep its siblings (#4678).
+        callers.append((node, stack))
         if name in stack:
             node = {"$recursive": name}
             break
-        callers.append((node, stack))
         stack = (*stack, name)
         node = common[name]
 
