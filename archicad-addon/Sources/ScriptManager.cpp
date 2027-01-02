@@ -2406,7 +2406,8 @@ void ScriptManager::Show ()
     hiddenByArchicad = false;
     logoHiddenByArchicad = false;
     if (minimisedLogo != nullptr && minimisedLogo->IsVisible ()) {
-        minimisedLogo->Hide ();   // from the menu or by a click on the logo
+        Restore ();   // from the menu or by a click on the logo
+        return;
     }
     if (IsVisible ()) {
         BringToFront ();
@@ -2415,11 +2416,15 @@ void ScriptManager::Show ()
         }
         return;
     }
-    DG::Palette::Show ();
-    minimiseInTitleBar = UseTitleBarMinimise (GetWindow (), &minimise);
-    // Archicad gives the window the size it had when it was last closed, which sends no resize event
-    LayoutItems ();
-    LocalScriptsChanged ();
+    {
+        // Laid out and filled before it is seen; the catalogue, which may take a moment, is read after that
+        const WindowCloak cloak (GetWindow ());
+        DG::Palette::Show ();
+        minimiseInTitleBar = UseTitleBarMinimise (GetWindow (), &minimise);
+        // Archicad gives the window the size it had when it was last closed, which sends no resize event
+        LayoutItems ();
+        LocalScriptsChanged ();
+    }
     LoadCatalogue ();
 }
 
@@ -2449,9 +2454,29 @@ void ScriptManager::Minimise ()
     if (minimisedLogo == nullptr) {
         minimisedLogo.reset (new ScriptManagerLogo ([this] () { Show (); }));
     }
+    minimisedWidth = GetClientWidth ();
+    minimisedHeight = GetClientHeight ();
     minimisedLogo->ShowFor (*this);
     hiddenByArchicad = false;
     DG::Palette::Hide ();
+}
+
+void ScriptManager::Restore ()
+{
+    {
+        const WindowCloak cloak (GetWindow ());
+        DG::Palette::Show ();
+        minimiseInTitleBar = UseTitleBarMinimise (GetWindow (), &minimise);
+        if (GetClientWidth () != minimisedWidth || GetClientHeight () != minimisedHeight) {
+            LayoutItems ();
+        }
+        if (changedWhileHidden) {
+            changedWhileHidden = false;
+            LocalScriptsChanged ();
+        }
+    }
+    BringToFront ();
+    minimisedLogo->Hide ();   // last, so there is always one of the two on the screen
 }
 
 // A source as the filters show it: the last part of a folder's or a file's address
@@ -5128,6 +5153,7 @@ void ScriptManager::CollectLocalSources ()
 void ScriptManager::LocalScriptsChanged ()
 {
     if (!IsVisible ()) {
+        changedWhileHidden = true;   // read when the window comes back from the logo
         return;   // Show loads them again
     }
     LoadLocalScripts ();

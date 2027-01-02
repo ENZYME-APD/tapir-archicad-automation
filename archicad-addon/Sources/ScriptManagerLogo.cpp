@@ -159,3 +159,27 @@ bool UseTitleBarMinimise (void* window, const std::function<void ()>* minimise)
     return false;
 #endif
 }
+
+WindowCloak::WindowCloak (void* window) : window (window)
+{
+#if defined (WINDOWS)
+    if (window != nullptr) {
+        const BOOL on = TRUE;
+        ::DwmSetWindowAttribute (static_cast<HWND> (window), 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, &on, sizeof (on));
+        ::DwmSetWindowAttribute (static_cast<HWND> (window), 13 /* DWMWA_CLOAK */, &on, sizeof (on));
+    }
+#endif
+}
+
+WindowCloak::~WindowCloak ()
+{
+#if defined (WINDOWS)
+    if (window != nullptr) {
+        const HWND hwnd = static_cast<HWND> (window);
+        ::RedrawWindow (hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        ::DwmFlush ();   // what was drawn is on its way to the screen before the window shows
+        const BOOL off = FALSE;
+        ::DwmSetWindowAttribute (hwnd, 13 /* DWMWA_CLOAK */, &off, sizeof (off));
+    }
+#endif
+}

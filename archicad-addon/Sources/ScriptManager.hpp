@@ -578,6 +578,10 @@ private:
     std::unique_ptr<ScriptManagerLogo> minimisedLogo;   // in place of the window while it is minimised
     bool                     logoHiddenByArchicad = false;
     void Minimise ();
+    void Restore ();   // from the logo: the window as it was, without reading anything again
+    short minimisedWidth = 0;    // its size when it was minimised
+    short minimisedHeight = 0;
+    bool changedWhileHidden = false;   // the scripts, while only the logo showed
     std::function<void ()>   minimise = [this] () { Minimise (); };
     bool                     minimiseInTitleBar = false;   // Windows: beside the x; else minimiseButton in the top bar
     bool                     filtersFolded = false;    // by its button, in the wide window; narrower ones have Filters

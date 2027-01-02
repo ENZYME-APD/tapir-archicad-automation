@@ -32,3 +32,17 @@ private:
 // Windows: the minimise button of the window's own title bar, beside the x, calls minimise in place of what Windows does.
 // False where there is none (the Mac), so the window shows a button of its own.
 bool UseTitleBarMinimise (void* window, const std::function<void ()>* minimise);
+
+// Windows: while it lives the window is made, laid out and drawn without being seen, then it appears finished, in one
+// go. Elsewhere it does nothing.
+class WindowCloak
+{
+public:
+    explicit WindowCloak (void* window);
+    ~WindowCloak ();
+    WindowCloak (const WindowCloak&) = delete;
+    WindowCloak& operator= (const WindowCloak&) = delete;
+
+private:
+    void* window;
+};
