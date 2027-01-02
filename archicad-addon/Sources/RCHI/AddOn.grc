@@ -197,6 +197,7 @@
 /* [ 29] */ "文件"
 /* [ 30] */ "已分享"
 /* [ 31] */ "状态"
+/* [ 32] */ "Python 脚本"
 }
 
 'STR#' ID_PALETTE_FAVOURITE_STRINGS "Tapir Palette Favourite Strings" {

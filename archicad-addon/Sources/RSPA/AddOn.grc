@@ -197,6 +197,7 @@
 /* [ 29] */ "Archivo"
 /* [ 30] */ "Compartido"
 /* [ 31] */ "Estado"
+/* [ 32] */ "Script de Python"
 }
 
 'STR#' ID_PALETTE_FAVOURITE_STRINGS "Tapir Palette Favourite Strings" {

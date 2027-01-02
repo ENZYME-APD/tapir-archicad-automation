@@ -3,6 +3,7 @@
 #include "RS.hpp"
 #include "UniString.hpp"
 
+#include <string>
 #include <vector>
 
 // The add-on's language (#4400). Its own texts and dialogs are English (RINT/AddOn.grc). Every other R<code> folder
@@ -39,6 +40,11 @@ GS::UniString GetLanguageName (const GS::UniString& languageCode);
 // in the menu and, from Archicad 29, in Work Environment. The palette names the script shortcuts' items itself, and
 // the update item when a newer version is found. Called from Initialize, after InitAddOnLanguage.
 void ApplyLocalizedMenuTexts ();
+
+// The name of the Python file type in the Open and Save dialogs ("Python Script" in the language). The dialogs take
+// it in the system's character set and at most 31 bytes: a name that does not fit (e.g. Japanese on a French
+// Windows) gives the English one.
+std::string GetPythonFileTypeName ();
 
 // Closes the module. Called from FreeData.
 void FreeAddOnLanguage ();

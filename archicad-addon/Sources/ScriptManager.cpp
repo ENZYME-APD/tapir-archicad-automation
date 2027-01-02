@@ -9249,9 +9249,10 @@ void ScriptManager::RemoveFolderTab ()
 // Copies of the chosen files, in the folder of the open tab
 void ScriptManager::AddFilesToFolderTab ()
 {
+    const std::string pythonTypeName = GetPythonFileTypeName ();
     FTM::FileTypeManager types ("Python Script");
-    const FTM::GroupID group = types.AddGroup ("Python Script");
-    types.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), group);
+    const FTM::GroupID group = types.AddGroup (pythonTypeName.c_str ());
+    types.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), group);
     DG::FileDialog dialog (DG::FileDialog::OpenMultiFile);
     dialog.AddFilter (group);
     dialog.SetHeader (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_FILE));

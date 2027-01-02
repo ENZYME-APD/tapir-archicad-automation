@@ -6338,9 +6338,10 @@ bool TapirPalette::AddNewScript ()
     if (!OfficePolicy::Current ().AllowsAddScripts ()) {
         return false;
     }
+    const std::string pythonTypeName = GetPythonFileTypeName ();
     FTM::FileTypeManager	ftMan ("Python Script");
-    FTM::GroupID			gid = ftMan.AddGroup ("Python Script");
-    ftMan.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), gid);
+    FTM::GroupID			gid = ftMan.AddGroup (pythonTypeName.c_str ());
+    ftMan.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), gid);
     DG::FileDialog dlg (DG::FileDialog::OpenMultiFile);
     dlg.AddFilter (gid);
     dlg.SetHeader (PaletteText (ID_PALETTE_STRINGS_SELECT_SCRIPTS_TITLE));

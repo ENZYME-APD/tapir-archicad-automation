@@ -197,6 +197,7 @@
 /* [ 29] */ "ファイル"
 /* [ 30] */ "共有日"
 /* [ 31] */ "状態"
+/* [ 32] */ "Python スクリプト"
 }
 
 'STR#' ID_PALETTE_FAVOURITE_STRINGS "Tapir Palette Favourite Strings" {

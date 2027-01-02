@@ -498,9 +498,10 @@ void ShareDialog::OpenWithFileDialog ()
     if (!OfficePolicy::Current ().allowShare) {
         return;
     }
+    const std::string pythonTypeName = GetPythonFileTypeName ();
     FTM::FileTypeManager ftMan ("Python Script");
-    FTM::GroupID gid = ftMan.AddGroup ("Python Script");
-    ftMan.AddType (FTM::FileType ("Python Script", "py", '    ', '    ', 0), gid);
+    FTM::GroupID gid = ftMan.AddGroup (pythonTypeName.c_str ());
+    ftMan.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), gid);
     DG::FileDialog dlg (DG::FileDialog::OpenFile);
     dlg.AddFilter (gid);
     dlg.SetHeader (ShareText (ID_SHARE_STRINGS_SELECT_SCRIPT_TITLE));

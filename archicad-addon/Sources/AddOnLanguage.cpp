@@ -161,6 +161,20 @@ GS::UniString GetLocalizedString (GSResID resID, Int32 index)
     return RSGetIndString (resID, index, ACAPI_GetOwnResModule ());
 }
 
+std::string GetPythonFileTypeName ()
+{
+    static const char* const English = "Python Script";
+    const GS::UniString name = GetLocalizedString (ID_SHARE_STRINGS, ID_SHARE_STRINGS_PYTHON_FILE_TYPE);
+    if (name.IsEmpty ()) {
+        return English;
+    }
+    const std::string bytes = name.ToCStr (CC_Default).Get ();
+    if (bytes.empty () || bytes.size () > 31 || GS::UniString (bytes.c_str (), CC_Default) != name) {
+        return English;
+    }
+    return bytes;
+}
+
 std::vector<GS::UniString> GetAvailableLanguageCodes ()
 {
     std::vector<GS::UniString> codes { "INT" };

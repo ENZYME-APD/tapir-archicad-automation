@@ -93,6 +93,7 @@
 #define ID_SHARE_STRINGS_COLUMN_FILE             29
 #define ID_SHARE_STRINGS_COLUMN_DATE             30
 #define ID_SHARE_STRINGS_COLUMN_STATUS           31
+#define ID_SHARE_STRINGS_PYTHON_FILE_TYPE        32
 
 #define ID_ADDON_MENU_FOR_SHARE              32132
 #define ID_ADDON_MENU_SHARE                       1
