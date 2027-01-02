@@ -5614,6 +5614,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("stampPosition", Create2DCoordinateObjectState (elem.zone.pos));
                 typeSpecificDetails.Add ("stampAngle", elem.zone.stampAngle);
                 typeSpecificDetails.Add ("fixedStampAngle", elem.zone.fixedAngle);
+                // The stamp's library part, which no other command reads before Archicad 29, where
+                // GetElementFields has no field table (#4680).
+                typeSpecificDetails.Add ("stampLibraryPartIndex", static_cast<Int32> (elem.zone.libInd));
                 typeSpecificDetails.Add ("isManual", elem.zone.manual);
                 if (!elem.zone.manual) {
                     // The point an automatic zone was placed from (CreateZones geometry.referencePosition);
