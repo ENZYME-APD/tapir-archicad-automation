@@ -229,6 +229,14 @@
     "ManagerTabPalette"
 }
 
+'GICN' ID_SCRIPTMANAGER_TAB_FOLDER_ICON "ManagerTabFolder" {
+    "ManagerTabFolder"
+}
+
+'GICN' ID_SCRIPTMANAGER_TAB_FOLDER_OFF_ICON "ManagerTabFolderOff" {
+    "ManagerTabFolderOff"
+}
+
 'GICN' ID_SCRIPTMANAGER_TAB_PALETTE_OFF_ICON "ManagerTabPaletteOff" {
     "ManagerTabPaletteOff"
 }

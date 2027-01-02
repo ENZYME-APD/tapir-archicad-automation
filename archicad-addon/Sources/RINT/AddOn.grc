@@ -602,6 +602,15 @@
 /* [288] */ "Share..."
 /* [289] */ "Share this script with other Tapir users"
 /* [290] */ "Search the scripts"
+/* [291] */ "New folder..."
+/* [292] */ "Add an existing folder..."
+/* [293] */ "Add a folder of scripts as a tab"
+/* [294] */ "New folder of scripts"
+/* [295] */ "Name of the folder:"
+/* [296] */ "The folder %T could not be made."
+/* [297] */ "Open this folder"
+/* [298] */ "Remove this tab"
+/* [299] */ "Add script... puts a script into this folder."
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

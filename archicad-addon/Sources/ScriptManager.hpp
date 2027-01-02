@@ -307,6 +307,20 @@ private:
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
     DG::Button           shareOwnButton;      // Share..., for a script of the user's own
+    // The user's folders of scripts (config.json's localFolders, as in Tapir > Settings...), each a tab after the others
+    struct ScriptFolder {
+        GS::UniString path;
+        GS::UniString name;
+    };
+    struct FolderTabItems {
+        std::unique_ptr<DG::CenterText> cell;
+        std::unique_ptr<DG::IconItem>   icon;
+        GS::UniString                   path;   // of the folder it shows
+    };
+    static constexpr short FolderTabCount = 8;
+    FolderTabItems       folderTabs[FolderTabCount];
+    DG::CenterText       folderTabCross;   // in the folder tab that is open: removes it
+    DG::IconButton       folderTabPlus;    // after the tabs: a new or an existing folder
     DG::IconButton       searchStripButton;   // the filters folded: opens them, the cursor in the search
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
@@ -574,6 +588,19 @@ private:
     void RefreshSearchStripButton ();
     // Folding one makes the window narrower, opening it wider: the list keeps its width
     void FoldSideBar (bool filters);
+    GS::Array<LocalScript> allLocalScripts;   // localScripts are those of the open folder tab, else these
+    GS::UniString          folderTab;         // the path of the open folder tab; empty on the other tabs
+    std::vector<ScriptFolder> foldersWithoutTab;   // no room for their tabs: in the + button's menu
+    std::vector<ScriptFolder> ScriptFolders () const;
+    void KeepScriptsOfFolderTab ();
+    void OpenFolderTab (const GS::UniString& path);
+    void ShowFolderMenu ();
+    void AddFolderTab (const IO::Location& folder);
+    void NewFolderTab (const GS::UniString& name);
+    void RemoveFolderTab ();
+    void AddFilesToFolderTab ();
+    short LayoutFolderTabs (short x, short right);
+    void LayoutTopTab (DG::CenterText& cell, DG::IconItem& icon, short iconId, short offIconId, bool active, short x, short tabWidth);
     short LeastClientWidth () const;   // with the side bars that are open
     void KeepLeastWidth ();
     void SetWindowWidth (short width);
