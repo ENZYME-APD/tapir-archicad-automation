@@ -2,14 +2,18 @@
  "version": 1,
  "since": "3.2.0",
  "next": {
-  "version": "3.2.1",
-  "kind": "patch"
+  "version": "3.3.0",
+  "kind": "minor"
  },
  "date": "2027-01-04",
  "groups": [
   {
    "key": "commands",
    "lines": [
+    {
+     "text": "ExecuteCommands can also create views, sections, elevations, layouts, Drawings, associative and level dimensions and labels, so a whole drawing set is one undo step and can be previewed with a dry run.",
+     "highlight": false
+    },
     {
      "text": "CreateWallThicknessDimensions takes an optional measure, Core (as before) or Total, so a composite wall's dimension can show the whole wall's thickness instead of only its core.",
      "highlight": false
@@ -25,9 +29,17 @@
     {
      "text": "GetUnusedAttributes reads the project once instead of up to six times, so listing the unused attributes of a large project takes less time.",
      "highlight": false
+    },
+    {
+     "text": "CreateMasterLayouts creates master layouts without a layout on them, and the new copy_master_layouts_between_projects.py workflow copies title block masters with their lines, hatches and texts from one open project to another.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements returns the library part of a zone's stamp (stampLibraryPartIndex) in every Archicad version, so a script can see which stamp a zone uses and whether ChangeLibraryPartOfElements changed it.",
+     "highlight": false
     }
    ],
-   "count": 0
+   "count": 1
   }
  ],
  "fixes": [
@@ -43,5 +55,12 @@
   "ChangeWindow opens a view or story by its navigatorItemId in Archicad 25 and 26 too, instead of saying it needs Archicad 27."
  ],
  "newScripts": [],
- "newCommands": []
+ "newCommands": [
+  {
+   "group": "Navigator",
+   "names": [
+    "CreateMasterLayouts"
+   ]
+  }
+ ]
 }
