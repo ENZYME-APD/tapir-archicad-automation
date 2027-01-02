@@ -1,5 +1,5 @@
 {
-  "title": "ExecuteCommands runs the drawing commands: views, sections, elevations, layouts, associative and level dimensions and labels in one undo step, a dry run of them, and a dimension Archicad removes when the batch's undo step ends",
+  "title": "ExecuteCommands runs the drawing commands: views, sections, elevations, associative and level dimensions and labels in one undo step, a dry run of them, refuses CreateLayout and CreateDrawings before anything runs, and a dimension Archicad removes when the batch's undo step ends",
   "minTapir": "3.2.1",
   "minArchicad": "27",
   "requiresEmpty": [
@@ -200,7 +200,7 @@
       ]
     },
     {
-      "id": "a wall, its section, elevation, dimension, level dimension and label, a view and a layout, in one batch",
+      "id": "a wall, its section, elevation, dimension, level dimension and label and a view, in one batch",
       "command": "ExecuteCommands",
       "params": {
         "undoName": "Tapir check drawing set",
@@ -356,22 +356,6 @@
                 }
               ]
             }
-          },
-          {
-            "command": "CreateLayout",
-            "parameters": {
-              "layoutsData": [
-                {
-                  "layoutName": "Tapir check batch layout",
-                  "masterLayoutName": "Tapir check batch master",
-                  "parentNavigatorItemId": {
-                    "guid": "${subset}"
-                  },
-                  "paperWidth": 420,
-                  "paperHeight": 297
-                }
-              ]
-            }
           }
         ]
       },
@@ -382,8 +366,7 @@
         "dimension": "results[3].response.elements[0].elementId.guid",
         "levelDimension": "results[4].response.elements[0].elementId.guid",
         "label": "results[5].response.elements[0].elementId.guid",
-        "view": "results[6].response.navigatorItems[0].navigatorItemId.guid",
-        "layoutDb": "results[7].response.databases[0].databaseId.guid"
+        "view": "results[6].response.navigatorItems[0].navigatorItemId.guid"
       },
       "expect": [
         {
@@ -393,7 +376,7 @@
         },
         {
           "path": "results",
-          "len": 8,
+          "len": 7,
           "name": "one result per command"
         },
         {
@@ -430,8 +413,95 @@
           "eq": "CreateViewsInViewMap"
         },
         {
-          "path": "results[7].command",
-          "eq": "CreateLayout"
+          "path": "results[6].response.navigatorItems[0].navigatorItemId.guid",
+          "exists": true,
+          "name": "the view was created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "CreateLayout is refused in a batch before anything runs: Archicad creates no layout or master layout inside an undo step (#4689)",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1900.0,
+                    "y": 1930.0
+                  },
+                  "endCoordinate": {
+                    "x": 1908.0,
+                    "y": 1930.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3,
+                  "floorIndex": 0
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateLayout",
+            "parameters": {
+              "layoutsData": [
+                {
+                  "layoutName": "Tapir check batch refused layout",
+                  "masterLayoutName": "Tapir check batch refused master",
+                  "parentNavigatorItemId": {
+                    "guid": "${subset}"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "exists": true,
+          "name": "the batch was refused: CreateLayout is not a command a batch runs"
+        },
+        {
+          "path": "results",
+          "exists": false,
+          "name": "no command answered"
+        }
+      ]
+    },
+    {
+      "id": "the layout on its own, outside a batch",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check batch layout",
+            "masterLayoutName": "Tapir check batch master",
+            "parentNavigatorItemId": {
+              "guid": "${subset}"
+            },
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": {
+        "layoutDb": "databases[0].databaseId.guid"
+      },
+      "expect": [
+        {
+          "path": "databases[0].databaseId.guid",
+          "exists": true,
+          "name": "the layout was created"
         }
       ],
       "stopOnFail": true
@@ -523,7 +593,7 @@
       ]
     },
     {
-      "id": "the layout of the batch is in the subset",
+      "id": "the layout is in the subset",
       "command": "GetNavigatorItemTree",
       "creates": false,
       "params": {
@@ -562,7 +632,7 @@
       }
     },
     {
-      "id": "a dry run of a view and a layout",
+      "id": "a dry run of a view",
       "command": "ExecuteCommands",
       "creates": false,
       "params": {
@@ -583,26 +653,11 @@
                 }
               ]
             }
-          },
-          {
-            "command": "CreateLayout",
-            "parameters": {
-              "layoutsData": [
-                {
-                  "layoutName": "Tapir check batch ghost layout",
-                  "masterLayoutName": "Tapir check batch master",
-                  "parentNavigatorItemId": {
-                    "guid": "${subset}"
-                  }
-                }
-              ]
-            }
           }
         ]
       },
       "save": {
-        "ghostView": "results[0].response.navigatorItems[0].navigatorItemId.guid",
-        "ghostLayout": "results[1].response.databases[0].databaseId.guid"
+        "ghostView": "results[0].response.navigatorItems[0].navigatorItemId.guid"
       },
       "expect": [
         {
@@ -611,9 +666,9 @@
           "name": "the batch would succeed"
         },
         {
-          "path": "results[1].response.databases[0].databaseId.guid",
+          "path": "results[0].response.navigatorItems[0].navigatorItemId.guid",
           "exists": true,
-          "name": "the layout would be created"
+          "name": "the view would be created"
         },
         {
           "path": "rolledBack",
@@ -647,30 +702,10 @@
       ]
     },
     {
-      "id": "the dry run left no layout behind",
-      "command": "GetLayoutSettings",
-      "creates": false,
-      "params": {
-        "layoutDatabaseIds": [
-          {
-            "databaseId": {
-              "guid": "${ghostLayout}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "layoutSettings[0].error.code",
-          "exists": true,
-          "name": "the layout of the dry run does not exist"
-        }
-      ]
-    },
-    {
       "id": "CreateDrawings is refused before anything runs: it switches to the layout, which cannot be part of an undo step",
       "command": "ExecuteCommands",
       "creates": false,
+      "allowEnvelopeError": true,
       "params": {
         "commands": [
           {
@@ -719,28 +754,34 @@
       },
       "expect": [
         {
-          "path": "success",
-          "eq": false,
-          "name": "the batch was refused"
-        },
-        {
-          "path": "failure.commandIndex",
-          "eq": 1,
-          "name": "the Drawing's command is named"
-        },
-        {
-          "path": "failure.message",
-          "contains": "CreateDrawings"
-        },
-        {
-          "path": "rolledBack",
-          "eq": false,
-          "name": "nothing ran"
+          "path": "__envelopeError__.code",
+          "exists": true,
+          "name": "the batch was refused: CreateDrawings is not a command a batch runs"
         },
         {
           "path": "results",
-          "len": 0,
+          "exists": false,
           "name": "no command answered"
+        }
+      ]
+    },
+    {
+      "id": "the refused batches created no wall: only the wall of the first batch is there",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {
+        "elementType": "Wall"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 1,
+          "name": "one wall"
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "eq": "${wall}",
+          "name": "the wall of the first batch"
         }
       ]
     },
