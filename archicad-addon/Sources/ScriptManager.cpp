@@ -8529,7 +8529,7 @@ short ScriptManager::LayoutFolderTabs (short x, short right)
         tab.icon->Show ();
         x = static_cast<short> (x + tabWidth);
         if (active) {
-            PlaceItem (folderTabCross, static_cast<short> (x - crossRoom - 4), static_cast<short> ((TopBarHeight - 18) / 2), 18, 18);
+            PlaceItem (folderTabCross, static_cast<short> (x - crossRoom), static_cast<short> ((TopBarHeight - 18) / 2), 18, 18);
             crossShown = true;
         }
     }
