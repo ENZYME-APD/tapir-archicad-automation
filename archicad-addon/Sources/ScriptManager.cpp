@@ -792,6 +792,7 @@ static constexpr short TopBarHeight = 48;      // the logo, the tabs and Add
 static constexpr short BottomLineHeight = 40;  // the count, the updates, Undo, Refresh and Settings
 static constexpr short PaneTop = TopBarHeight + 14;   // the top of the three parts
 static constexpr short SideBarFiltersTop = PaneTop + 24 + ButtonGap;   // under the search
+static constexpr short SearchRowStep = 34;   // the search and Filters (n) above the list, as the row of its buttons
 static constexpr short StripButtonSize = 32;   // a folded side bar is a strip of icon buttons, and the button that folds one is as large
 
 static short PaneBottom (short height)      // the bottom of the three parts, above the line along the window's bottom
@@ -1982,6 +1983,8 @@ ScriptManager::ScriptManager ()
     , recapText (GetReference (), DG::Rect (0, 0, 200, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , activeFiltersText (GetReference (), DG::Rect (0, 0, 200, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter, DG::StaticText::EndTruncate)
     , clearFiltersCross (GetReference (), DG::Rect (0, 0, 20, 20), DG::StaticText::NoFrame, DG::StaticText::VCenter)
+    , filtersButton (GetReference (), DG::Rect (0, 0, 100, 24))
+    , clearFiltersButton (GetReference (), DG::Rect (0, 0, 150, 24))
 {
     SetGrowType (DG::Dialog::HVGrow);
     SetMinClientSize (LeastClientWidth (), MinHeight);
@@ -2165,7 +2168,7 @@ ScriptManager::ScriptManager ()
 #endif
     searchEdit.Hide ();
     searchLabel.Hide ();
-    searchBox.SetVisibility (!filtersFolded);
+    searchBox.Show ();   // in the filters' column, else above the list
     availableTab.Attach (*this);
     scriptsTab.Attach (*this);
     copyButton.Attach (*this);
@@ -2234,6 +2237,13 @@ ScriptManager::ScriptManager ()
     clearFiltersCross.SetFontStyle (DG::Font::Bold);
     clearFiltersCross.SetTextColor (Gfx::Color (0x00, 0x00, 0x00));
     clearFiltersCross.Hide ();
+    filtersButton.Attach (*this);
+    filtersButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_FILTER_ICON));
+    filtersButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTERS));
+    filtersButton.Hide ();
+    clearFiltersButton.Attach (*this);
+    clearFiltersButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CLEAR_FILTERS));
+    clearFiltersButton.Hide ();
     categoryList.SetHelpStyle (DG::ListBox::HSForItem);   // a source's whole address
     categoryPopUp.Attach (*this);
     newScriptButton.Attach (*this);
@@ -2355,6 +2365,8 @@ ScriptManager::~ScriptManager ()
     sponsorLink.Detach (*this);
     activeFiltersText.Detach (*this);
     clearFiltersCross.Detach (*this);
+    filtersButton.Detach (*this);
+    clearFiltersButton.Detach (*this);
     for (short slot = 0; slot < ShortcutBoxCount; ++slot) {
         shortcutBoxes[slot]->Detach (*this);
     }
@@ -3463,10 +3475,15 @@ void ScriptManager::RefreshFilterList ()
     if (tab == Tab::Mine) {
         std::vector<std::pair<DGUserData, GS::UniString>> sources;
         for (UIndex i = 0; i < localSources.GetSize (); ++i) {
-            // A place indented under its family (#4435)
+            // A place under its family (#4435), joined to it by a thin line: a text line, so it takes the list's text
+            // colour, dark mode included. The family's last place ends the line.
             const GS::UniString& key = localSources[i];
-            sources.push_back ({ FilterSourceFirst + static_cast<DGUserData> (i),
-                IsPlaceKey (key) ? GS::UniString ("    ") + ShortSourceName (KeyPlace (key)) : key });
+            GS::UniString text = key;
+            if (IsPlaceKey (key)) {
+                const bool last = i + 1 >= localSources.GetSize () || !IsPlaceKey (localSources[i + 1]);
+                text = GS::UniString (last ? "  \xE2\x94\x94 " : "  \xE2\x94\x9C ", CC_UTF8) + ShortSourceName (KeyPlace (key));
+            }
+            sources.push_back ({ FilterSourceFirst + static_cast<DGUserData> (i), text });
         }
         addGroup (FilterAllSources, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES), sources, true);
         addGroup (FilterAllCategories, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ALL_CATEGORIES), categories, false);
@@ -6738,28 +6755,7 @@ void ScriptManager::LayoutItems ()
     closeButton.SetVisibility (false);
     refreshButton.SetVisibility (false);
     shareButton.SetVisibility (false);
-    if (!filtersFolded) {
-        const short filtersWidth = GetFiltersWidth ();
-        const short filtersLeft = Spacing;
-        const short filtersTop = SideBarFiltersTop;
-        const short filtersHeight = static_cast<short> (paneBottom - filtersTop);
-        // Under the filters, on every page: the button that folds them, and two lines of help beside it
-        const short categoriesHeight = static_cast<short> (filtersHeight - StripButtonSize - ButtonGap);   // the creators are a group of this list
-        paletteHintText.SetText (PageHintText ());
-        paletteHintText.Invalidate ();
-        PlaceItem (paletteHintText, static_cast<short> (filtersLeft + StripButtonSize + ButtonGap), static_cast<short> (paneBottom - StripButtonSize + 1), static_cast<short> (filtersWidth - StripButtonSize - ButtonGap), 30);
-        paletteHintText.Show ();
-        paletteHintText.Invalidate ();
-        PlaceItem (categoryList, filtersLeft, filtersTop, filtersWidth, categoriesHeight);
-        PlaceItem (creatorList, filtersLeft, static_cast<short> (filtersTop + categoriesHeight + Spacing), filtersWidth, static_cast<short> (filtersHeight - categoriesHeight - Spacing));
-        PlaceItem (filtersSplitter, static_cast<short> (listLeft - Spacing / 2 - 3), PaneTop, 6, static_cast<short> (paneBottom - PaneTop));
-        categoryList.SetVisibility (true);
-        filtersSplitter.SetVisibility (true);
-    } else {
-        categoryList.SetVisibility (false);
-        paletteHintText.Hide ();
-        filtersSplitter.SetVisibility (false);
-    }
+    PlaceFilterList (height);
     categoryPopUp.SetVisibility (false);
     creatorList.SetVisibility (false);   // the creators are a group of the filters
     creatorPopUp.SetVisibility (false);
@@ -6843,7 +6839,7 @@ void ScriptManager::LayoutItems ()
         &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &categoryLabel,
         &categoryValue, &versionStateText, &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit, &paletteNameLabel, &paletteNameEdit,
         &detailsSplitter, &filtersSplitter, &recapText, &paletteHintText, &reportLink, &sponsorLink, &shortcutInfoText, &railLineBottom,
-        &activeFiltersText, &clearFiltersCross,
+        &activeFiltersText, &clearFiltersCross, &filtersButton, &clearFiltersButton,
         &folderLink, &addButton, &severalHideButton, &severalFavouriteButton
     };
     for (DG::Item* item : allItems) {
@@ -6917,12 +6913,22 @@ void ScriptManager::EnforceStateVisibility ()
     for (DG::Item* item : neverShown) {
         hide (*item);
     }
-    if (categoryList.IsVisible () == filtersFolded) {
-        categoryList.SetVisibility (!filtersFolded);
+    const bool columnShown = FiltersColumnShown ();
+    const bool filterListShown = columnShown || filtersPanelOpen;
+    if (categoryList.IsVisible () != filterListShown) {
+        categoryList.SetVisibility (filterListShown);
     }
-    if (!filtersFolded) {
+    hide (searchStripButton);
+    if (columnShown) {
         hide (activeFiltersText);
         hide (clearFiltersCross);
+        hide (filtersButton);
+    } else {
+        hide (filtersFoldButton);
+        hide (filtersSplitter);
+    }
+    if (!filterListShown || columnShown) {
+        hide (clearFiltersButton);
     }
     DG::Item* const paletteOnly[] = {
         &paletteList, &paletteNewFolderButton, &paletteDeleteFolderButton, &paletteMovePopUp   // the hint is every page's
@@ -6945,15 +6951,48 @@ void ScriptManager::EnforceStateVisibility ()
     }
 }
 
+// No strip at the left when the filters are not a column: the list starts at the margin
 short ScriptManager::ListLeft () const
 {
-    return static_cast<short> (Spacing + (filtersFolded ? StripButtonSize + ButtonGap : GetFiltersWidth () + Spacing));
+    return static_cast<short> (Spacing + (FiltersColumnShown () ? GetFiltersWidth () + Spacing : 0));
 }
 
+// The filters' panel open, the list leaves it its width at its right
 short ScriptManager::ListRight () const
+{
+    const short right = ListRightWithoutPanel ();
+    return filtersPanelOpen && !FiltersColumnShown () ? static_cast<short> (right - FiltersPanelWidth () - Spacing) : right;
+}
+
+short ScriptManager::ListRightWithoutPanel () const
 {
     return detailsFolded ? static_cast<short> (GetClientWidth () - Spacing - StripButtonSize - ButtonGap) :
         static_cast<short> (DetailsLeft () - Spacing);
+}
+
+// As the column at its least, but never more than half of the list's room
+short ScriptManager::FiltersPanelWidth () const
+{
+    const short room = static_cast<short> (ListRightWithoutPanel () - ListLeft ());
+    const short width = savedFiltersWidth > 0 ? savedFiltersWidth : DefaultFiltersWidth;
+    return std::max (MinFiltersWidth, std::min (width, static_cast<short> (room / 2)));
+}
+
+short ScriptManager::DetailsPart () const
+{
+    return detailsFolded ? static_cast<short> (Spacing + StripButtonSize + ButtonGap) :
+        static_cast<short> (LeastBarWidth (savedDetailsWidth, DefaultDetailsWidth, MinDetailsWidth) + 2 * Spacing);
+}
+
+// The column at its least beside the list at its least and the details
+bool ScriptManager::FiltersColumnFits () const
+{
+    return GetClientWidth () >= MinListWidth + LeastBarWidth (savedFiltersWidth, DefaultFiltersWidth, MinFiltersWidth) + 2 * Spacing + DetailsPart ();
+}
+
+bool ScriptManager::FiltersColumnShown () const
+{
+    return !filtersFolded && FiltersColumnFits ();
 }
 
 // Level with the filters and the details, and under the buttons of Marketplace and Palette
@@ -6962,9 +7001,10 @@ short ScriptManager::ListTop () const
     return static_cast<short> (BarTop () + (HasListBar () ? 34 : 0));
 }
 
+// Under the search and Filters (n) when the filters are not a column
 short ScriptManager::BarTop () const
 {
-    return PaneTop;
+    return static_cast<short> (PaneTop + (FiltersColumnShown () ? 0 : SearchRowStep));
 }
 
 short ScriptManager::DetailsLeft () const
@@ -7187,7 +7227,7 @@ void ScriptManager::LayoutDetailsStrip ()
     SetIconWhenEnabled (shareOwnButton, ID_SCRIPTMANAGER_SMALL_SHARE_ICON);
     SetIconWhenEnabled (removeButton, ID_SCRIPTMANAGER_TRASH_ICON);
     const short x = static_cast<short> (GetClientWidth () - Spacing - StripButtonSize);
-    short y = BarTop ();
+    short y = PaneTop;
     for (DG::Button* button : StripButtons ()) {
         if (!button->IsVisible ()) {
             continue;
@@ -7221,14 +7261,19 @@ void ScriptManager::RestoreStripTexts ()
 // A side bar folds away or comes back, and the list takes or gives the room; kept in palette.json.
 void ScriptManager::FoldSideBar (bool filters)
 {
-    const short listWidth = static_cast<short> (ListRight () - ListLeft ());
+    const short listWidth = static_cast<short> (ListRightWithoutPanel () - ListLeft ());
     const short filtersWidth = filters && filtersFolded && savedFiltersWidth > 0 ? savedFiltersWidth : GetFiltersWidth ();
     const short detailsWidth = !filters && detailsFolded && savedDetailsWidth > 0 ? savedDetailsWidth : GetDetailsWidth ();
+    // The filters' column as it is shown (it may be folded by the window's width), or as the click makes it
+    const bool columnShown = filters ? filtersFolded : FiltersColumnShown ();
     bool& folded = filters ? filtersFolded : detailsFolded;
     folded = !folded;
+    if (filters) {
+        CloseFiltersPanel ();
+    }
     SaveWidths ();
     const short strip = static_cast<short> (Spacing + StripButtonSize + ButtonGap);
-    const short wanted = static_cast<short> (listWidth + (filtersFolded ? strip : static_cast<short> (filtersWidth + 2 * Spacing)) +
+    const short wanted = static_cast<short> (listWidth + (columnShown ? static_cast<short> (filtersWidth + 2 * Spacing) : Spacing) +
         (detailsFolded ? strip : static_cast<short> (detailsWidth + 2 * Spacing)));
     // Not while the window's drawing is off: Windows then leaves its title bar and its edge at the old width
     SetWindowWidth (std::max (wanted, LeastClientWidth ()));
@@ -7240,11 +7285,10 @@ void ScriptManager::FoldSideBar (bool filters)
 }
 
 // The side bars that are open at their own width, or as dragged when that is narrower, and the list's least
+// The filters need no room: without it they are behind Filters (n) above the list
 short ScriptManager::LeastClientWidth () const
 {
-    const short strip = static_cast<short> (Spacing + StripButtonSize + ButtonGap);
-    return static_cast<short> (MinListWidth + (filtersFolded ? strip : static_cast<short> (LeastBarWidth (savedFiltersWidth, DefaultFiltersWidth, MinFiltersWidth) + 2 * Spacing)) +
-        (detailsFolded ? strip : static_cast<short> (LeastBarWidth (savedDetailsWidth, DefaultDetailsWidth, MinDetailsWidth) + 2 * Spacing)));
+    return static_cast<short> (MinListWidth + Spacing + DetailsPart ());
 }
 
 // A window kept from before may be narrower than that
@@ -7717,6 +7761,11 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
     } else if (ev.GetSource () == &searchStripButton) {
         FoldSideBar (true);
         searchBox.SetFocus ();
+    } else if (ev.GetSource () == &filtersButton) {
+        ClickFiltersButton ();
+    } else if (ev.GetSource () == &clearFiltersButton) {
+        ClearFilters ();
+        RefreshFiltersToggle ();
     } else if (ev.GetSource () == &filtersFoldButton || ev.GetSource () == &detailsFoldButton) {
         FoldSideBar (ev.GetSource () == &filtersFoldButton);
     } else if (ev.GetSource () == &maximiseButton) {
@@ -8714,29 +8763,135 @@ void ScriptManager::LayoutRail ()
     minimiseButton.SetVisibility (!minimiseInTitleBar);
     maximiseButton.SetVisibility (!minimiseInTitleBar);
 
-    // The search above the filters, else in the strip that stays when they are folded. Each side bar's fold button is
-    // at its bottom, in the same place when it is folded
-    const short sideWidth = GetFiltersWidth ();
+    PlaceSearchAndFilters ();
+}
+
+// The search at the top of the filters' column, the button that folds them at its right; without the column, the search
+// above the list and Filters (n) at its right. The details' fold button is at their bottom, in the same place when
+// they are folded.
+void ScriptManager::PlaceSearchAndFilters ()
+{
+    const short width = GetClientWidth ();
     const short foldTop = static_cast<short> (PaneBottom (GetClientHeight ()) - StripButtonSize);
-    DG::Item* const sideItems[] = { &searchBox, &searchStripButton, &filtersFoldButton, &detailsFoldButton };
+    DG::Item* const sideItems[] = { &searchBox, &searchStripButton, &filtersFoldButton, &detailsFoldButton, &filtersButton };
     for (DG::Item* item : sideItems) {
         item->Invalidate ();
     }
-    searchStripButton.SetVisibility (filtersFolded);
-    searchBox.SetVisibility (!filtersFolded);
-    if (filtersFolded) {
-        RefreshSearchStripButton ();
-        PlaceItem (searchStripButton, Spacing, PaneTop, StripButtonSize, StripButtonSize);
+    searchStripButton.Hide ();
+    searchBox.Show ();
+    if (FiltersColumnShown ()) {
+        const short sideWidth = GetFiltersWidth ();
+        PlaceItem (searchBox, Spacing, static_cast<short> (PaneTop + 1), static_cast<short> (sideWidth - 24 - ButtonGap), 22);
+        PlaceItem (filtersFoldButton, static_cast<short> (Spacing + sideWidth - 24), PaneTop, 24, 24);
+        filtersFoldButton.Show ();
+        filtersButton.Hide ();
     } else {
-        PlaceItem (searchBox, Spacing, static_cast<short> (PaneTop + 1), sideWidth, 22);
+        const int count = ActiveFilterCount ();
+        const GS::UniString text = count > 0 ? GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTERS_COUNT), count) :
+            ManagerText (ID_SCRIPT_MANAGER_STRINGS_FILTERS);
+        if (filtersButton.GetText () != text) {
+            filtersButton.SetText (text);
+        }
+        const short buttonWidth = std::max (static_cast<short> (90), TextButtonWidth (filtersButton, text, 34));
+        const short left = ListLeft ();
+        const short right = ListRightWithoutPanel ();
+        PlaceItem (filtersButton, static_cast<short> (right - buttonWidth), PaneTop, buttonWidth, 24);
+        PlaceItem (searchBox, left, static_cast<short> (PaneTop + 1), static_cast<short> (right - buttonWidth - ButtonGap - left), 22);
+        filtersButton.Show ();
+        filtersFoldButton.Hide ();
     }
-    PlaceItem (filtersFoldButton, Spacing, foldTop, StripButtonSize, StripButtonSize);
     PlaceItem (detailsFoldButton, static_cast<short> (width - Spacing - StripButtonSize), foldTop, StripButtonSize, StripButtonSize);
-    filtersFoldButton.Show ();
     detailsFoldButton.Show ();
     for (DG::Item* item : sideItems) {
         item->Invalidate ();
     }
+}
+
+// The filter list in the column, down to the two lines of help; in the panel at the list's right, down to Clear filters;
+// else hidden. The column shown, the panel is closed.
+void ScriptManager::PlaceFilterList (short height)
+{
+    const short paneBottom = PaneBottom (height);
+    DG::Item* const items[] = { &categoryList, &paletteHintText, &clearFiltersButton, &filtersSplitter };
+    for (DG::Item* item : items) {
+        item->Invalidate ();
+    }
+    if (FiltersColumnShown ()) {
+        CloseFiltersPanel ();
+        const short filtersWidth = GetFiltersWidth ();
+        const short filtersLeft = Spacing;
+        const short filtersTop = SideBarFiltersTop;
+        const short filtersHeight = static_cast<short> (paneBottom - filtersTop);
+        const short categoriesHeight = static_cast<short> (filtersHeight - StripButtonSize - ButtonGap);   // the creators are a group of this list
+        paletteHintText.SetText (PageHintText ());
+        PlaceItem (paletteHintText, filtersLeft, static_cast<short> (paneBottom - StripButtonSize + 1), filtersWidth, 30);
+        paletteHintText.Show ();
+        PlaceItem (categoryList, filtersLeft, filtersTop, filtersWidth, categoriesHeight);
+        PlaceItem (creatorList, filtersLeft, static_cast<short> (filtersTop + categoriesHeight + Spacing), filtersWidth, static_cast<short> (filtersHeight - categoriesHeight - Spacing));
+        PlaceItem (filtersSplitter, static_cast<short> (ListLeft () - Spacing / 2 - 3), PaneTop, 6, static_cast<short> (paneBottom - PaneTop));
+        categoryList.Show ();
+        filtersSplitter.Show ();
+        clearFiltersButton.Hide ();
+    } else {
+        paletteHintText.Hide ();   // in the rail's tooltips
+        filtersSplitter.Hide ();
+        if (filtersPanelOpen) {
+            const short panelLeft = static_cast<short> (ListRight () + Spacing);
+            const short panelWidth = FiltersPanelWidth ();
+            const short top = ListTop ();
+            PlaceItem (clearFiltersButton, panelLeft, static_cast<short> (paneBottom - 24), panelWidth, 24);
+            PlaceItem (categoryList, panelLeft, top, panelWidth, static_cast<short> (paneBottom - 24 - ButtonGap - top));
+            categoryList.Show ();
+            clearFiltersButton.Show ();
+        } else {
+            categoryList.Hide ();
+            clearFiltersButton.Hide ();
+        }
+    }
+    for (DG::Item* item : items) {
+        item->Invalidate ();
+    }
+}
+
+// Filters (n): the folded column comes back when the window can be widened for it (a window that fills the screen
+// cannot); else the panel opens or closes
+void ScriptManager::ClickFiltersButton ()
+{
+    if (filtersFolded && (!IsMaximised () || FiltersColumnFits ())) {
+        FoldSideBar (true);
+        return;
+    }
+    filtersPanelOpen = !filtersPanelOpen;
+    if (filtersPanelOpen) {
+        filtersEscapeKey = RegisterHotKey (DG::Key::Escape);
+        RefreshFilterList ();
+    } else {
+        UnregisterHotKey (filtersEscapeKey);
+        filtersEscapeKey = 0;
+    }
+    LayoutItems ();
+}
+
+void ScriptManager::CloseFiltersPanel ()
+{
+    if (!filtersPanelOpen) {
+        return;
+    }
+    filtersPanelOpen = false;
+    UnregisterHotKey (filtersEscapeKey);
+    filtersEscapeKey = 0;
+}
+
+// What Filters (n) counts: each filter chosen in the list, the page's own (Compatible on Marketplace) included
+int ScriptManager::ActiveFilterCount () const
+{
+    if (isOnPaletteTab) {
+        return static_cast<int> (paletteFilterFolders.size () + paletteFilterCategories.size ()) + (paletteFilterRenamed ? 1 : 0) + (paletteFilterShortcut ? 1 : 0);
+    }
+    if (GetCurrentTab () == Tab::Mine) {
+        return static_cast<int> (mineSelection.codes.size () + mineSelection.sources.size () + mineSelection.categories.size () + mineSelectedCreators.size ());
+    }
+    return static_cast<int> (getSelection.codes.size () + getSelection.sources.size () + getSelection.categories.size () + selectedCreators.size ());
 }
 
 short ScriptManager::GetDetailsWidth () const
@@ -9281,7 +9436,8 @@ void ScriptManager::RefreshFiltersToggle ()
 {
     activeFiltersText.SetText (ActiveFilterNames ());
     RefreshSearchStripButton ();
-    if (filtersFolded) {
+    if (!FiltersColumnShown ()) {
+        PlaceSearchAndFilters ();   // Filters (n) counts them
         if (isOnPaletteTab) {
             LayoutPaletteTab ();
         } else {
@@ -9297,7 +9453,7 @@ bool ScriptManager::PlaceActiveFilters (short left, short right, short textTop)
 {
     activeFiltersText.Invalidate ();
     clearFiltersCross.Invalidate ();
-    const bool shown = filtersFolded && !IsDefaultFilters ();
+    const bool shown = !FiltersColumnShown () && !IsDefaultFilters ();
     if (!shown || right - left < 20) {
         activeFiltersText.Hide ();
         clearFiltersCross.Hide ();
@@ -9366,7 +9522,7 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
     // The rail's tabs say their name and count, as the radio buttons do; with the
     // filters folded, the shown page's also says the help their column has
     const auto withHint = [&] (const GS::UniString& name, bool shown) {
-        return filtersFolded && shown ? name + "\n\n" + PageHintText () : name;
+        return !FiltersColumnShown () && shown ? name + "\n\n" + PageHintText () : name;
     };
     if (ev.GetSource () == &railMarketplaceCell || ev.GetSource () == &railMarketplaceIcon) {
         *toolTipText = withHint (availableTab.GetText (), !isOnPaletteTab && GetCurrentTab () == Tab::Get);
@@ -9747,8 +9903,8 @@ void ScriptManager::EnterPaletteTab ()
         item->Show ();
     }
     // The same search and filter list as the other pages, the folders' and the statuses'
-    searchBox.SetVisibility (!filtersFolded);
-    categoryList.SetVisibility (!filtersFolded);
+    searchBox.Show ();
+    categoryList.SetVisibility (FiltersColumnShown () || filtersPanelOpen);
     recapText.Show ();
     paletteMoveLabel.Hide ();
     LoadPaletteArrangement ();
@@ -9893,20 +10049,7 @@ void ScriptManager::LayoutPaletteTab ()
         paletteMovePopUp.Invalidate ();
         LayoutBottomLine ();   // the count
     }
-    if (!filtersFolded) {
-        // The filters down to the button that folds them and the two lines of help beside it
-        const short filtersLeft = Spacing;
-        const short filtersWidth = GetFiltersWidth ();
-        const short filtersTop = SideBarFiltersTop;
-        categoryList.Invalidate ();
-        PlaceItem (categoryList, filtersLeft, filtersTop, filtersWidth, static_cast<short> (PaneBottom (height) - StripButtonSize - ButtonGap - filtersTop));
-        categoryList.Invalidate ();
-        paletteHintText.SetText (PageHintText ());
-        PlaceItem (paletteHintText, static_cast<short> (filtersLeft + StripButtonSize + ButtonGap), static_cast<short> (PaneBottom (height) - StripButtonSize + 1), static_cast<short> (filtersWidth - StripButtonSize - ButtonGap), 30);
-        paletteHintText.Show ();
-    } else {
-        paletteHintText.Hide ();   // in the rail's tooltips
-    }
+    PlaceFilterList (height);   // in the column, the panel, or hidden
     // Moving is done by dragging; the two buttons stay hidden
     paletteUpButton.Hide ();
     paletteDownButton.Hide ();
@@ -11142,6 +11285,12 @@ void ScriptManager::EndPaletteInlineRename (bool apply)
 void ScriptManager::PanelHotkeyPressed (const DG::PanelHotKeyEvent& ev, bool* processed)
 {
     if (!isEditingInline) {
+        // Escape closes the filters' panel; the list, its selection and the search stay
+        if (filtersPanelOpen && ev.GetKeyId () == filtersEscapeKey) {
+            CloseFiltersPanel ();
+            LayoutItems ();
+            *processed = true;
+        }
         return;
     }
     const short key = ev.GetKeyId ();
