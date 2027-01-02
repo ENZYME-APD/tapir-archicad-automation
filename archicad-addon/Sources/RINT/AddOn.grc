@@ -556,7 +556,7 @@
 /* [239] */ "Menu no. %d: used by %T. Click to give it to this script."
 /* [240] */ "Menu no. %d: free. Click to give it to this script."
 /* [241] */ "Keep this version, also when Tapir is updated"
-/* [242] */ "New script, or add a script file"
+/* [242] */ "Add a script or a folder"
 /* [243] */ "Updated %T, first version %T"
 /* [244] */ "Original name"
 /* [245] */ "All groups"
@@ -587,7 +587,7 @@
 /* [270] */ "Selected"
 /* [271] */ "Up to date"
 /* [272] */ "Update to %T"
-/* [273] */ "Add script..."
+/* [273] */ "Add"
 /* [274] */ "Settings..."
 /* [275] */ "and %d more"
 /* [276] */ "Hide from palette"
@@ -616,6 +616,10 @@
 /* [299] */ "Add script... puts a script into this folder."
 /* [300] */ "Fill the screen"
 /* [301] */ "Back to its own size"
+/* [302] */ "New script..."
+/* [303] */ "Import a .py file..."
+/* [304] */ "Link a folder..."
+/* [305] */ "Link a GitHub repository..."
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
