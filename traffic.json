@@ -222,6 +222,12 @@
    "visitors": 288,
    "clones": 3263,
    "cloners": 307
+  },
+  "2027-01-01": {
+   "views": 416,
+   "visitors": 245,
+   "clones": 3679,
+   "cloners": 261
   }
  },
  "snapshots": [
@@ -3032,7 +3038,124 @@
      "visitors": 58
     }
    ]
+  },
+  {
+   "date": "2027-01-02",
+   "referrers": [
+    {
+     "site": "Google",
+     "views": 841,
+     "visitors": 561
+    },
+    {
+     "site": "github.com",
+     "views": 740,
+     "visitors": 468
+    },
+    {
+     "site": "archicad-api.com",
+     "views": 379,
+     "visitors": 262
+    },
+    {
+     "site": "chatgpt.com",
+     "views": 174,
+     "visitors": 107
+    },
+    {
+     "site": "youtube.com",
+     "views": 104,
+     "visitors": 73
+    },
+    {
+     "site": "pypi.org",
+     "views": 90,
+     "visitors": 72
+    },
+    {
+     "site": "Bing",
+     "views": 59,
+     "visitors": 49
+    },
+    {
+     "site": "yandex.ru",
+     "views": 29,
+     "visitors": 23
+    },
+    {
+     "site": "DuckDuckGo",
+     "views": 19,
+     "visitors": 14
+    },
+    {
+     "site": "search.brave.com",
+     "views": 18,
+     "visitors": 11
+    }
+   ],
+   "paths": [
+    {
+     "path": "/",
+     "title": "Overview",
+     "views": 3536,
+     "visitors": 2167
+    },
+    {
+     "path": "/releases",
+     "title": "/releases",
+     "views": 2069,
+     "visitors": 1392
+    },
+    {
+     "path": "/releases/tag/3.1.0",
+     "title": "/releases/tag/3.1.0",
+     "views": 735,
+     "visitors": 551
+    },
+    {
+     "path": "/releases/tag/3.2.0",
+     "title": "/releases/tag/3.2.0",
+     "views": 451,
+     "visitors": 338
+    },
+    {
+     "path": "/releases/tag/3.0.0",
+     "title": "/releases/tag/3.0.0",
+     "views": 266,
+     "visitors": 196
+    },
+    {
+     "path": "/tree/main/archicad-addon",
+     "title": "/tree/main/archicad-addon",
+     "views": 195,
+     "visitors": 138
+    },
+    {
+     "path": "/issues",
+     "title": "/issues",
+     "views": 169,
+     "visitors": 76
+    },
+    {
+     "path": "/pulls",
+     "title": "/pulls",
+     "views": 151,
+     "visitors": 33
+    },
+    {
+     "path": "/releases/tag/2.2.0",
+     "title": "/releases/tag/2.2.0",
+     "views": 94,
+     "visitors": 35
+    },
+    {
+     "path": "/tree/main",
+     "title": "/tree/main",
+     "views": 83,
+     "visitors": 55
+    }
+   ]
   }
  ],
- "generatedAt": "2027-01-01T11:00:07Z"
+ "generatedAt": "2027-01-02T10:18:30Z"
 }
