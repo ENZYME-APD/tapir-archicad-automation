@@ -6,6 +6,8 @@
 # /// tapir
 # category = "navigator-views"
 # changes = "model"
+# title.FRA = "Nettoyage des vues inutilisées"
+# summary.FRA = "Trouve les vues du Plan de vues qui ne sont ni placées sur une mise en page ni publiées par un jeu de publication, et déplace celles choisies dans un dossier à part qui reprend leur arborescence d'origine. Un dossier clone n'est déplacé qu'en entier, quand aucune de ses vues n'est utilisée."
 # ///
 
 """

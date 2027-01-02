@@ -1626,6 +1626,10 @@ GS::Ref<TapirPalette::PopUpItemData> TapirPalette::GetSelectedScript () const
 GS::UniString TapirPalette::GetDropdownLabel (const PopUpItemData& popUpData) const
 {
     const auto shortName = [] (const PopUpItemData& data) {
+        // The title in the language of Tapir > Settings > Language (#4694), a marketplace script's too
+        if (!data.info.localizedTitle.IsEmpty ()) {
+            return data.info.localizedTitle;
+        }
         if (!data.marketplaceSlug.IsEmpty ()) {
             return data.baseDisplayText;
         }
@@ -3334,6 +3338,10 @@ void TapirPalette::ExecuteScript (const PopUpItemData& popUpItemData)
         script->scriptId = scriptId;
         {
             const ScopedEnvironmentVariable scriptIdVariable ("TAPIR_SCRIPT_ID", scriptId);
+            // The language of Tapir > Settings > Language (#4694), e.g. FRA, INT for English: utilities/language.py
+            // shows the script's texts in it.
+            const GS::UniString& addOnLanguage = GetAddOnLanguageCode ();
+            const ScopedEnvironmentVariable languageVariable ("TAPIR_LANGUAGE", addOnLanguage.IsEmpty () ? GS::UniString ("INT") : addOnLanguage);
             // A Python script finds the helpers utilities and aclib of the built-in scripts even when it runs from a
             // local folder that has no copies of them, such as a marketplace script installed by hand (issue #2608).
             std::unique_ptr<ScopedEnvironmentVariable> pythonPathVariable;

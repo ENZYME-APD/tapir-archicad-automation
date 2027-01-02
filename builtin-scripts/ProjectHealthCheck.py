@@ -6,6 +6,8 @@
 # /// tapir
 # category = "quality-assurance"
 # changes = "model"
+# title.FRA = "Bilan de santé du projet"
+# summary.FRA = "Lance des contrôles qualité sur le modèle et liste ce qu'il trouve : éléments sans ID, zones de même numéro, éléments non classés, éléments en double au même endroit, très petits éléments, éléments loin de l'origine du projet, éléments sur des calques masqués, étages sans éléments et calques qu'aucun élément du plan n'utilise. Les résultats peuvent être surlignés et sélectionnés dans Archicad, et exportés."
 # ///
 
 """

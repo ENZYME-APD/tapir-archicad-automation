@@ -6,6 +6,8 @@
 # /// tapir
 # category = "quality-assurance"
 # changes = "model"
+# title.FRA = "Recherche d'éléments complexes"
+# summary.FRA = "Trouve les éléments qui alourdissent le projet : polylignes, hachures, dalles et autres éléments polygonaux aux contours très chargés en points, et éléments dont le modèle 3D a trop de polygones (objets importés, morphs, éléments de bibliothèque détaillés). Les liste, les surligne en rouge et les sélectionne dans Archicad sur demande."
 # ///
 
 """

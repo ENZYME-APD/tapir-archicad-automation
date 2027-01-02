@@ -6,6 +6,8 @@
 # /// tapir
 # category = "batch-automation"
 # changes = "model"
+# title.FRA = "Publication par lots"
+# summary.FRA = "Publie les jeux de publication choisis en une fois, tout de suite ou selon un planning (toutes les N minutes ou heures, ou chaque jour à une heure donnée les jours choisis). Avant de publier, il peut recevoir les modifications Teamwork et mettre à jour les dessins des mises en page. Le planning tourne tant que cette fenêtre est ouverte. Les réglages sont enregistrés par projet, et les publications sont consignées dans la fenêtre et dans un fichier CSV."
 # ///
 
 """

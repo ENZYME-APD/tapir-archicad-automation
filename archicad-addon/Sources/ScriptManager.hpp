@@ -116,6 +116,9 @@ public:
         GS::UniString              entry;
         GS::UniString              changes;   // "model", "files", "read-only" or empty
         GS::Array<GS::UniString>   screenshots;
+        // The languages of its README.<CODE>.md files (#4694), e.g. FRA: the README of the add-on's language is
+        // shown instead of README.md when there is one.
+        GS::Array<GS::UniString>   readmeLanguages;
         std::vector<ScriptVersion> versions;
         // False for an installed script the catalogue no longer lists (or no catalogue could be loaded): it is only
         // on Installed, with its installed version as its one version.

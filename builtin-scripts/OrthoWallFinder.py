@@ -6,6 +6,8 @@
 # /// tapir
 # category = "quality-assurance"
 # changes = "read-only"
+# title.FRA = "Recherche de murs non orthogonaux"
+# summary.FRA = "Liste les murs qui ne suivent pas la grille d'angles autorisée (tous les 90° ou tous les 45°), les surligne en rouge et les sélectionne dans Archicad sur demande. Peut ne vérifier que les murs affichés dans la vue en cours, donc seulement les options de conception actives du plan (Archicad 29 ou plus récent)."
 # ///
 
 '''

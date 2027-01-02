@@ -6,6 +6,8 @@
 # /// tapir
 # category = "element-data-properties"
 # changes = "model"
+# title.FRA = "Numérotation automatique le long d'une polyligne"
+# summary.FRA = "Sélectionnez une polyligne et les éléments à numéroter. Les éléments reçoivent leur ID d'élément dans l'ordre où ils suivent la polyligne, de son premier point à son dernier."
 # ///
 
 """

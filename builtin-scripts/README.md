@@ -219,6 +219,13 @@ these parts, in this order:
    `FILE_TYPES` for the save dialog.
 7. **`if __name__ == "__main__":`**, which calls `require_archicad(SCRIPT_NAME)` and opens the
    window.
+8. **Other languages** (optional, #4694): write the window's texts in English with `_("...")` of
+   [utilities/language.py](utilities/language.py) and give each language with
+   `add_translations("FRA", {"English text": "texte français", ...})`; the script then speaks the
+   language of Tapir > Settings > Language, which the palette passes in `TAPIR_LANGUAGE`, and English
+   for any text without a translation. The palette's title and summary in that language are
+   `title.FRA` and `summary.FRA` in the `# /// tapir` block. The format is in
+   [marketplace/README.md](../marketplace/README.md#translations).
 
 The script imports `utilities` and `aclib` from the folder it is in, so it must stay next to the
 `utilities/` and `aclib/` folders.

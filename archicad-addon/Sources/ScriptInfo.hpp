@@ -17,6 +17,9 @@
 //     # ///
 //
 // The optional keys `author` and `version` (strings) are shown in the details of the Script Manager's Scripts tab when given.
+// The optional keys `title.<CODE>` and `summary.<CODE>` (strings, CODE an Archicad language code such as FRA) are the
+// title and summary in that language (#4694): those of the language chosen in Tapir > Settings > Language replace the
+// docstring's, which stay the English ones.
 // A missing or malformed header, or a value of the wrong type, is never an error: the key is just left empty.
 struct ScriptInfo
 {
@@ -29,6 +32,8 @@ struct ScriptInfo
     GS::UniString changes;            // "model", "files" or "read-only"; empty when missing or anything else
     GS::UniString author;
     GS::UniString version;
+    GS::UniString localizedTitle;     // title.<CODE> of the add-on's language; replaces title when given
+    GS::UniString localizedSummary;   // summary.<CODE> of the add-on's language; replaces summary when given
 
     bool ChangesModel () const { return changes == "model"; }
     bool WritesFiles () const  { return changes == "files"; }
