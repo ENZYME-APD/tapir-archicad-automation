@@ -32,6 +32,9 @@ namespace {
 // own message) once its own step has ended.
 // CreateDrawings is not here: it makes the layout the active window, which is not undoable and must
 // stay outside an undo step (see CreateDrawingsCommand::Execute), and a batch is one undo step.
+// CreateLayout is not here either: from Archicad 27 on ACAPI_Database_NewDatabase (its new master
+// layout) and ACAPI_Navigator_CreateLayout answer APIERR_REFUSEDCMD inside an undo scope (the DevKit's
+// ACAPI_Database.h and ACAPI_Environment.h), so in a batch it always failed (#4689).
 // Keep the names in the same order as the BatchCommandName enum
 // in RFIX/Images/CommonSchemaDefinitions.json.
 struct BatchableCommand
@@ -57,7 +60,6 @@ const BatchableCommand BatchableCommands[] = {
     { "CreateLabels",                   API_LabelID },
     { "CreateLamps",                    API_LampID },
     { "CreateLayers",                   API_ZombieElemID },
-    { "CreateLayout",                   API_ZombieElemID },
     { "CreateLevelDimensions",          API_LevelDimensionID },
     { "CreateLineElements",             API_LineID },
     { "CreateMeshes",                   API_MeshID },
