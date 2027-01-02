@@ -8447,7 +8447,7 @@ void ScriptManager::LayoutRail ()
         tab.cell->SetFontStyle (tab.active ? DG::Font::Bold : DG::Font::Plain);
         if (tab.active) {
             tab.cell->ResetDefaultTextColor ();
-            PlaceItem (tabLine, static_cast<short> (x + (tabWidth - 48) / 2), static_cast<short> (TopBarHeight - 3), 48, 3);
+            PlaceItem (tabLine, static_cast<short> (x + 7), static_cast<short> (TopBarHeight - 3), static_cast<short> (tabWidth - 14), 3);   // from the icon to the end of the name
         } else {
             tab.cell->SetTextColor (Gfx::Color (0x8C, 0x94, 0x97));
         }
