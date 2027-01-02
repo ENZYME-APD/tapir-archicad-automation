@@ -29966,10 +29966,10 @@ static GS::Optional<GS::UniString> CheckMarkerLinkTarget (API_ReferringLevel lev
 // SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker: to an unlinked one,
 // or a link to a viewpoint or a view (checked first, written and read back; a link to a drawing is
 // not taken).
-// CreateSections and CreateElevations make source markers and take only referToDrawing, which they
-// set after the element is made (KeepCreatedSectionReferToDrawing), as Archicad 30 refused to make
-// a section with it. A marker that is not a source marker cannot be made one, as only a new Section
-// or Elevation gets a viewpoint.
+// CreateSections and CreateElevations (mask null) make a source marker, or a linked one, which gets no
+// viewpoint of its own. An unlinked one is not taken there, as Archicad 30 did not keep its name. They set referToDrawing after the element is made
+// (KeepCreatedSectionReferToDrawing), as Archicad 30 refused to make a section with it. A marker that is
+// not a source marker cannot be made one, as only a new Section or Elevation gets a viewpoint.
 static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::ObjectState& details, API_CutPlaneType& cutPlane, API_Element* mask)
 {
     const GS::ObjectState* reference = details.Get ("markerReference");
@@ -29996,12 +29996,6 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
     if (markerType.IsEmpty () && levelStr.IsEmpty () && referredId == nullptr) {
         return {};
     }
-    if (mask == nullptr) {
-        if (markerType == "Source" && levelStr.IsEmpty () && referredId == nullptr) {
-            return {};
-        }
-        return GS::UniString ("markerReference: a new Section or Elevation is a source marker, so only referToDrawing is taken here. Make it an unlinked marker with SetSectionsAndElevationsDetails.");
-    }
     if (markerType.IsEmpty ()) {
         markerType = SectionMarkerTypeToString (cutPlane);
     }
@@ -30019,6 +30013,9 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
     if (markerType == "Unlinked") {
         if (!levelStr.IsEmpty () || referredId != nullptr) {
             return GS::UniString ("markerReference: an unlinked marker refers to nothing; referringLevel and referredId are for a linked marker.");
+        }
+        if (mask == nullptr) {
+            return GS::UniString ("markerReference: a new Section or Elevation is a source or a linked marker. Make it an unlinked marker with SetSectionsAndElevationsDetails.");
         }
         cutPlane.linkData.sourceMarker = false;
         cutPlane.linkData.customMarker = true;
@@ -30054,18 +30051,24 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
         if (level.Get () == API_ReferringLevel::ReferredToViewPoint) {
             cutPlane.linkData.referredPMViewPoint = guid;
             cutPlane.linkData.referredView = APINULLGuid;   // see ClearViewOfMarkerLinkedToViewpoint
-            ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredPMViewPoint);
+            if (mask != nullptr) {
+                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredPMViewPoint);
+            }
         } else {
             cutPlane.linkData.referredView = guid;
-            ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredView);
+            if (mask != nullptr) {
+                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredView);
+            }
         }
     } else {
         return GS::UniString ("markerReference: markerType is Source, Linked or Unlinked.");
     }
 
-    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.sourceMarker);
-    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.customMarker);
-    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referringLevel);
+    if (mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.sourceMarker);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.customMarker);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referringLevel);
+    }
     return {};
 }
 
@@ -30802,6 +30805,94 @@ static GS::Optional<GS::UniString> KeepCreatedSectionNameIdAndDepth (const API_G
                                                                      const GS::Optional<double>& depth,
                                                                      GSErrCode& err);
 
+// Checks distantAreaCoordinates of a CreateSections or CreateElevations item before anything is made.
+static GS::Optional<GS::UniString> CheckDistantAreaCoordinates (const GS::ObjectState& data, const API_SectionSegment& segment)
+{
+    GS::Array<GS::ObjectState> points;
+    if (!data.Get ("distantAreaCoordinates", points)) {
+        return {};
+    }
+    if (points.GetSize () < 2 || points.GetSize () % 2 != 0) {
+        return GS::UniString ("'distantAreaCoordinates' needs an even number of points (2, 4, 6 and so on), like the section line.");
+    }
+    if (!segment.markedDistArea) {
+        return GS::UniString ("'distantAreaCoordinates' only applies when the distant area is marked. Set details.markedDistantArea to true.");
+    }
+    if (segment.horizRange != APIHorRange_Limited) {
+        return GS::UniString ("'distantAreaCoordinates' only applies when the horizontal range is Limited. Give a depth too, or set details.horizontalRange to Limited.");
+    }
+    return {};
+}
+
+// Reads the marker reference of a new Section or Elevation back: an error when Archicad kept another one.
+static GS::Optional<GS::UniString> CheckCreatedMarkerReference (const API_Guid& guid, const GS::ObjectState* details)
+{
+    if (details == nullptr || !details->Contains ("markerReference")) {
+        return {};
+    }
+    API_Element element = {};
+    element.header.guid = guid;
+    if (ACAPI_Element_Get (&element) != NoError) {
+        return GS::UniString ("The marker reference could not be read back.");
+    }
+    const GS::UniString notKept = GetSectionMarkerReferenceNotKept (*details, GetElemTypeId (element.header) == API_CutPlaneID ? element.cutPlane : element.elevation);
+    if (!notKept.IsEmpty ()) {
+        return "Archicad did not keep" + notKept + ".";
+    }
+    return {};
+}
+
+// Sets distantAreaCoordinates of data, the line of the marked distant area, on a new Section or Elevation
+// and reads it back. Archicad 30 places the line halfway to the depth line when it makes the element,
+// whatever the memo says, so it is written afterwards.
+static GS::Optional<GS::UniString> KeepCreatedDistantArea (const API_Guid& guid, const GS::ObjectState& data, GSErrCode& err)
+{
+    err = NoError;
+    GS::Array<GS::ObjectState> points;
+    if (!data.Get ("distantAreaCoordinates", points)) {
+        return {};
+    }
+    API_Element element = {};
+    element.header.guid = guid;
+    API_ElementMemo memo = {};
+    API_ElementMemo changed = {};
+    const GS::OnExit cleanup ([&] () {
+        ACAPI_DisposeElemMemoHdls (&memo);
+        ACAPI_DisposeElemMemoHdls (&changed);
+    });
+    err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the new element back before setting its distant area line.");
+    }
+    API_SectionSegment& segment = GetElemTypeId (element.header) == API_ElevationID ? element.elevation.segment : element.cutPlane.segment;
+    memo.sectionSegmentDistCoords = reinterpret_cast<API_Coord*> (BMpAll (points.GetSize () * sizeof (API_Coord)));
+    for (UIndex i = 0; i < points.GetSize (); ++i) {
+        memo.sectionSegmentDistCoords[i] = Get2DCoordinateFromObjectState (points[i]);
+    }
+    segment.nDistCoord = points.GetSize ();
+    err = ACAPI_Element_Change (&element, nullptr, &memo, APIMemoMask_SectionDistCoords, true);
+    if (err != NoError) {
+        return GS::UniString ("Archicad refused distantAreaCoordinates.");
+    }
+    err = ACAPI_Element_GetMemo (guid, &changed, APIMemoMask_SectionDistCoords);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the distant area line back.");
+    }
+    const GSSize count = changed.sectionSegmentDistCoords == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (changed.sectionSegmentDistCoords)) / sizeof (API_Coord);
+    bool kept = count == static_cast<GSSize> (points.GetSize ());
+    GS::UniString stored;
+    for (GSSize i = 0; i < count; ++i) {
+        const API_Coord& point = changed.sectionSegmentDistCoords[i];
+        stored += GS::UniString::Printf (" (%.4f, %.4f)", point.x, point.y);
+        kept = kept && fabs (point.x - memo.sectionSegmentDistCoords[i].x) < 1e-4 && fabs (point.y - memo.sectionSegmentDistCoords[i].y) < 1e-4;
+    }
+    if (!kept) {
+        err = APIERR_REFUSEDPAR;
+        return "Archicad did not keep distantAreaCoordinates; it stored" + stored + ".";
+    }
+    return {};
+}
+
 // Archicad keeps the depth line of a Section or an Elevation only with the horizontal range Limited
 // (#2838); with the Infinite range of the tool defaults it made the marker with its default depth
 // (#3249). So a given depth makes the new marker's range Limited, unless the item's details set
@@ -31087,6 +31178,11 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, rangeError.Get ()));
                 continue;
             }
+            const GS::Optional<GS::UniString> distantAreaError = CheckDistantAreaCoordinates (data, element.cutPlane.segment);
+            if (distantAreaError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, distantAreaError.Get ()));
+                continue;
+            }
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
@@ -31096,6 +31192,12 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
             GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
             if (!notKept.HasValue ()) {
                 notKept = KeepCreatedSectionReferToDrawing (element.header.guid, details, err);
+            }
+            if (!notKept.HasValue ()) {
+                notKept = CheckCreatedMarkerReference (element.header.guid, details);
+            }
+            if (!notKept.HasValue ()) {
+                notKept = KeepCreatedDistantArea (element.header.guid, data, err);
             }
             if (notKept.HasValue ()) {
                 elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The section was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
@@ -31780,6 +31882,11 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, rangeError.Get ()));
                 continue;
             }
+            const GS::Optional<GS::UniString> distantAreaError = CheckDistantAreaCoordinates (data, element.elevation.segment);
+            if (distantAreaError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS, distantAreaError.Get ()));
+                continue;
+            }
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
@@ -31789,6 +31896,12 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
             GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
             if (!notKept.HasValue ()) {
                 notKept = KeepCreatedSectionReferToDrawing (element.header.guid, details, err);
+            }
+            if (!notKept.HasValue ()) {
+                notKept = CheckCreatedMarkerReference (element.header.guid, details);
+            }
+            if (!notKept.HasValue ()) {
+                notKept = KeepCreatedDistantArea (element.header.guid, data, err);
             }
             if (notKept.HasValue ()) {
                 elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The elevation was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));

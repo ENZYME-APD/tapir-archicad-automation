@@ -35463,6 +35463,14 @@
                 "type": "number",
                 "description": "The distance of the depth line from the first segment of the section line, on the left of its start to end direction, which is the direction the section looks in. The depth line is straight and as wide as the whole section line. A depth only applies with the horizontal range Limited, so a given depth makes the section's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no section is made. Without it the section keeps the horizontal range of the Section tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
             },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the line where the marked distant area (details.markedDistantArea) starts, between the section line and the depth line, in the order of the section line: two points, or an even number of them for a staggered one. It only applies with the distant area marked and the horizontal range Limited, so set details.markedDistantArea to true and give depth too. Without it Archicad places the line halfway to the depth line. GetDetailsOfElements reads it back; a line Archicad does not keep fails the item, and no section is made.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
+            },
             "name": {
                 "type": "string",
                 "description": "The name shown in the Project Map. A given name that Archicad does not keep fails the item, and no section is made."
@@ -53825,7 +53833,7 @@
             "intendedPlanConnectivity": {
                 "$ref": "#/IntendedPlanConnectivity"
             },
-            "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make source markers and take only referToDrawing here; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment." }
+            "markerReference": { "$ref": "#/SectionMarkerReference", "description": "The Marker Reference of the Section/Elevation: what its marker refers to. CreateSections and CreateElevations make a source marker with a viewpoint of its own, or with markerType Linked only a marker that refers to an existing one, without a new item in the Project Map; SetSectionsAndElevationsDetails also makes a marker an unlinked one or links an unlinked or a linked one to a Project Map viewpoint, reads it back and fails the item, putting the element back, when Archicad does not keep the change (a link to a view). A link to a drawing is not taken. Not a setting of an Interior Elevation segment." }
         },
         "additionalProperties": false
     },
@@ -56041,6 +56049,14 @@
             "depth": {
                 "type": "number",
                 "description": "The distance of the depth line from the first segment of the elevation line, on the left of its start to end direction. The depth line is straight and as wide as the whole elevation line. A depth only applies with the horizontal range Limited, so a given depth makes the elevation's horizontalRange Limited; with another details.horizontalRange it is refused. A given depth that Archicad does not keep fails the item, and no elevation is made. Without it the elevation keeps the horizontal range of the Elevation tool defaults (or of details), and its depth line is placed 1 away, which Archicad may replace with its own."
+            },
+            "distantAreaCoordinates": {
+                "type": "array",
+                "description": "The points of the line where the marked distant area (details.markedDistantArea) starts, between the elevation line and the depth line, in the order of the elevation line: two points, or an even number of them for a staggered one. It only applies with the distant area marked and the horizontal range Limited, so set details.markedDistantArea to true and give depth too. Without it Archicad places the line halfway to the depth line. GetDetailsOfElements reads it back; a line Archicad does not keep fails the item, and no elevation is made.",
+                "items": {
+                    "$ref": "#/Coordinate2D"
+                },
+                "minItems": 2
             },
             "name": {
                 "type": "string",
