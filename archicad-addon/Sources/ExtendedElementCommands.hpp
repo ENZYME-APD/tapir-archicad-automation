@@ -5,6 +5,15 @@
 #include "ObjectState.hpp"
 #include <initializer_list>
 
+// Replaces each "elementId" result whose element no longer exists with an error carrying
+// droppedMessage: Archicad can remove a new element when the undoable command that created it
+// ends (#2505). Run after that command; ExecuteCommands runs it after the batch's undo step.
+void ReplaceDroppedElementsWithErrors (GS::Array<GS::ObjectState>& results, const GS::UniString& droppedMessage);
+// The error of a new dimension of CreateAssociativeDimensions or CreateAssociativeDimensionsOnSection
+// that Archicad removed when the undo step that created it ended (#2505, #3922).
+extern const char* const AssociativeDimensionDroppedMessage;
+extern const char* const AssociativeDimensionOnSectionDroppedMessage;
+
 GS::Optional<GS::UniString> BuildMeshPolyMemoFromGeometry (
     API_Element& elem,
     API_ElementMemo& memo,
@@ -183,6 +192,7 @@ public:
     CreateSkylightsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GS::Optional<GS::ObjectState> CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
     virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
@@ -608,6 +618,11 @@ public:
 // returns, with the keys ModifyAssociativeDimensions takes.
 void AddDimensionDetails (GS::ObjectState& details, const API_Element& element);
 
+// Adds the line pen, marker and text placement of a linear dimension's settings with the keys of
+// AddDimensionDetails; it reads nothing but the element, so it also reads a Favorite. Not the text
+// height, pen, frame and font (defNote), which a Dimension Favorite does not give (#4461).
+void AddDimensionLineSettings (GS::ObjectState& details, const API_Element& element);
+
 // Adds the stored data and settings of a radial dimension (API_RadialDimensionID) to the details
 // GetDetailsOfElements returns (#2660).
 void AddRadialDimensionDetails (GS::ObjectState& details, const API_Element& element);
@@ -922,3 +937,13 @@ GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (const API_Element& el
                                                            const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
                                                            const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
                                                            ElementWrites& writes);
+
+class CreateWallEndsCommand : public CommandBase
+{
+public:
+    CreateWallEndsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};

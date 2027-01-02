@@ -718,10 +718,39 @@ static bool SetParameterDefinitionValue (API_AddParType& addPar, const GS::Objec
     }
 }
 
+// Fills parentUnID (and typeID, when the caller did not set it) from the loaded library part whose
+// main GUID is parentGuid. False when no loaded library part has it, or they could not be listed.
+static bool SetParentFromLoadedMainGuid (const GS::Guid& parentGuid, API_LibPart& newLibPart, bool& listingFailed)
+{
+    listingFailed = false;
+    Int32 partCount = 0;
+    if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        listingFailed = true;
+        return false;
+    }
+    for (Int32 i = 1; i <= partCount; ++i) {
+        API_LibPart libPart = {};
+        libPart.index = i;
+        if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+            continue;
+        }
+        delete libPart.location;
+        if (GS::UnID (libPart.ownUnID).GetMainGuid () == parentGuid) {
+            CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
+            if (newLibPart.typeID == API_ZombieLibID) {
+                newLibPart.typeID = libPart.typeID;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 // Fills parentUnID (and typeID, when the parent is found among the loaded library parts
 // and the caller did not set it) from "parentId" - the parent subtype's unique ID
 // ("{main}-{revision}") or main GUID (what GetAvailableLibraryParts reports) - or from
-// "parentName", the parent subtype's document name.
+// "parentName", the parent subtype's document name. A built-in railing component subtype is
+// also found by its international name in another language's library, which names it differently.
 static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectState& libraryPartData, API_LibPart& newLibPart)
 {
     GS::UniString parentId;
@@ -739,26 +768,12 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         if (parentApiGuid == APINULLGuid) {
             return CreateErrorResponse (APIERR_BADPARS, "parentId is neither a unique ID ({main}-{revision}) nor a GUID.");
         }
-        const GS::Guid parentGuid = APIGuid2GSGuid (parentApiGuid);
-
-        Int32 partCount = 0;
-        if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to enumerate library parts.");
+        bool listingFailed = false;
+        if (SetParentFromLoadedMainGuid (APIGuid2GSGuid (parentApiGuid), newLibPart, listingFailed)) {
+            return {};
         }
-        for (Int32 i = 1; i <= partCount; ++i) {
-            API_LibPart libPart = {};
-            libPart.index = i;
-            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
-                continue;
-            }
-            delete libPart.location;
-            if (GS::UnID (libPart.ownUnID).GetMainGuid () == parentGuid) {
-                CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
-                if (newLibPart.typeID == API_ZombieLibID) {
-                    newLibPart.typeID = libPart.typeID;
-                }
-                return {};
-            }
+        if (listingFailed) {
+            return CreateErrorResponse (APIERR_GENERAL, "Failed to enumerate library parts.");
         }
         return CreateErrorResponse (APIERR_BADPARS, "No loaded library part has the GUID given as parentId.");
     }
@@ -769,6 +784,11 @@ static GS::Optional<GS::ObjectState> ResolveParentLibraryPart (const GS::ObjectS
         const GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
         delete libPart.location;
         if (err != NoError) {
+            const GS::Guid builtInGuid = GetBuiltInRailingSubtypeMainGuid (parentName);
+            bool listingFailed = false;
+            if (!builtInGuid.IsNull () && SetParentFromLoadedMainGuid (builtInGuid, newLibPart, listingFailed)) {
+                return {};
+            }
             return CreateErrorResponse (err, GS::UniString::Printf ("Not found library part with name '%T' for parentName.", parentName.ToPrintf ()));
         }
         CHTruncate (libPart.ownUnID, newLibPart.parentUnID, sizeof (newLibPart.parentUnID));
@@ -5438,6 +5458,36 @@ GS::ObjectState GetLibraryPartFileInfoCommand::Execute (const GS::ObjectState& p
 #endif
 }
 
+#ifdef ServerMainVers_2800
+// Whether the folder is the folder of a loaded library, the embedded one included, or inside one, so
+// that a reload finds a file put there. True when the libraries cannot be read.
+static bool IsInLoadedLibrary (const ACAPI::Library::LibraryManager& libraryManager, const IO::Location& folder)
+{
+    const auto isIn = [&folder] (const IO::Location& library) {
+        return SameLocation (library, folder) || library.IsAncestorOf (folder);
+    };
+
+    auto embeddedLibrary = libraryManager.GetEmbeddedLibrary ();
+    if (embeddedLibrary.IsOk ()) {
+        auto location = embeddedLibrary->GetLocation ();
+        if (location.IsOk () && isIn (location.Unwrap ())) {
+            return true;
+        }
+    }
+
+    GS::Array<API_LibraryInfo> libraries;
+    if (ACAPI_LibraryManagement_GetLibraries (&libraries) != NoError) {
+        return true;
+    }
+    for (const API_LibraryInfo& library : libraries) {
+        if (isIn (library.location)) {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
 CopyLibraryPartsCommand::CopyLibraryPartsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -5490,7 +5540,7 @@ GS::Optional<GS::UniString> CopyLibraryPartsCommand::GetRawResponseSchema () con
             },
             "librariesReloaded": {
                 "type": "boolean",
-                "description": "Whether the libraries were reloaded after copying. False when nothing was copied or the reload failed; then the copies are not found by name until the libraries are reloaded."
+                "description": "Whether the libraries were reloaded after copying. False when nothing was copied, when every copy went to a folder outside the loaded libraries, where a reload would not find it, or when the reload failed; then the copies are not found by name."
             }
         },
         "additionalProperties": false,
@@ -5544,7 +5594,7 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
     GS::ObjectState response;
     const auto& libraryPartsOut = response.AddList<GS::ObjectState> ("libraryParts");
 
-    bool anyCopied = false;
+    bool copiedIntoLibrary = false;
     for (const GS::ObjectState& libraryPart : libraryParts) {
         GS::UniString newName;
         if (!libraryPart.Get ("newName", newName) || newName.IsEmpty ()) {
@@ -5584,6 +5634,7 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
             continue;
         }
 
+        const IO::Location targetFolderLocation = targetLocation;
         targetLocation.AppendToLocal (IO::Name (newName));
         bool exists = false;
         if (IO::fileSystem.Contains (targetLocation, &exists) != NoError || exists) {
@@ -5606,7 +5657,7 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
             libraryPartsOut (CreateErrorResponse (copyResult.UnwrapErr ().kind, "Failed to copy the library part '" + name + "' to '" + targetLocation.ToDisplayText () + "'" + GetResultErrorText (copyResult.UnwrapErr ()) + "."));
             continue;
         }
-        anyCopied = true;
+        copiedIntoLibrary = copiedIntoLibrary || IsInLoadedLibrary (libraryManager.Unwrap (), targetFolderLocation);
 
         GS::ObjectState libraryPartOut;
         libraryPartOut.Add ("libraryPartName", newName);
@@ -5621,8 +5672,10 @@ GS::ObjectState CopyLibraryPartsCommand::Execute (const GS::ObjectState& paramet
         libraryPartsOut (libraryPartOut);
     }
 
-    // One reload for the whole call, so the copies can be found by name.
-    response.Add ("librariesReloaded", anyCopied && ACAPI_ProjectOperation_ReloadLibraries () == NoError);
+    // One reload for the whole call, so the copies can be found by name. Not for copies outside the
+    // loaded libraries: the reload would not find them, and it makes Archicad ask to save a project
+    // that was only copied from (#4649).
+    response.Add ("librariesReloaded", copiedIntoLibrary && ACAPI_ProjectOperation_ReloadLibraries () == NoError);
 
     return response;
 #else

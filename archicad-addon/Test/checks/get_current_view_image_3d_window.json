@@ -43,6 +43,12 @@
       "save": { "h0": "hSize", "v0": "vSize", "zx0": "zoomScaleX", "zy0": "zoomScaleY", "dx0": "zoomDispX", "dy0": "zoomDispY" }
     },
     {
+      "id": "a first resize: after the first one Archicad moved the window by a point once the command had answered, on a screen scaled to 150% (#4402)",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 720, "vSize": 540 }
+    },
+    {
       "id": "the 3D window 640 x 480 points",
       "command": "Set3DWindowSettings",
       "creates": false,

@@ -9,7 +9,9 @@ tolerance in percent, and highlights the zones that are over, under and on targe
 2. Under *Zones*, choose *Selection*, *Current story* or *Whole project*, and the *Measured area*:
    *Calculated area (as in the Zone Stamp)*, *Net area* or *Gross area*.
 3. Pick the property that holds the target area (*Search* finds it), set its *Target unit* (m² or
-   ft²) and the *Tolerance (%)*, and press *Check*.
+   ft²) and the *Tolerance (%)*, and press *Check*. The target unit is for number and text
+   properties; the values of a property of the type Area are taken with the unit they have in the
+   project.
 4. The list shows each zone's number, name, story, measured and target area in m², the difference
    in percent and its status: *Over*, *Under*, *On target*, *No target* or *No area*. Zones over
    are highlighted red, under blue and on target green; the other zones are dimmed.
@@ -53,6 +55,10 @@ is `Zone area check <date> <time>.xlsx`, with each zone's GUID.
 
 - A zone without a target value, or with a target of 0, is listed as *No target* and not
   highlighted.
+- *Net area* and *Gross area* are Archicad's *Measured Net Area* and *Measured Area*: they include
+  the area of columns, low ceilings and other parts that *Calculated area* takes out.
+- In a text property the first number is the target. A comma before exactly three digits, as in
+  `1,500`, groups the thousands with the target unit ft² and is the decimal separator with m².
 - *Dimension perimeters* skips curved edges, and zones whose boundary is measured to the walls'
   reference lines (it lists them in the status line and the *Dimensions* column), since their
   dimensions would run to the wall centres, not the wall faces.

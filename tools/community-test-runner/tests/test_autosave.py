@@ -4,8 +4,10 @@ tester. Declining in that dialog deletes the work for good, so the runner does n
 and says why. No Archicad needed."""
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -88,6 +90,7 @@ class AutoSaveTest(unittest.TestCase):
         install = self.install()
         with mock.patch.object(r, "archicad_running", return_value=False), mock.patch.object(r, "copy_addon"):
             install.install(Path("b.apx"))
+        install.launched = [time.time() - 1]
         left = folder_with_file(self.graphisoft / "AutoSave-30")  # the test's Archicad was closed by force
         state = self.home / "state"
         with mock.patch.object(r, "archicad_running", return_value=False), \
@@ -108,6 +111,39 @@ class AutoSaveTest(unittest.TestCase):
                 self.assertEqual(install.put_away_autosave(), [])  # an Archicad of this version may own it
         self.assertTrue(left.exists())
 
+    def test_a_folder_an_open_archicad_uses_is_not_left_behind(self):
+        # Archicad 30 GER is open, Archicad 30 INT is to be tested: both keep AutoSave-Archicad-30*
+        in_use = folder_with_file(self.graphisoft / "AutoSave-Archicad-30")
+        crashed = folder_with_file(self.graphisoft / "AutoSave-Archicad-30-1")
+        for folder in (in_use, crashed):
+            (folder / "@Lock.T").write_bytes(b"")
+        real_open = open
+
+        def locked(path, *args, **kwargs):
+            if Path(path) == in_use / "@Lock.T":
+                raise PermissionError(13, "in use")
+            return real_open(path, *args, **kwargs)
+
+        with mock.patch.object(r, "open", locked, create=True):
+            self.assertEqual(r.autosave_folders(self.ac), [crashed])
+        self.assertEqual(r.autosave_folders(self.ac), [in_use, crashed])  # both closed: both left behind
+
+    def test_what_another_language_left_during_the_test_stays(self):
+        install = self.install()
+        install.no_autosave = True
+        install.launched = [time.time() - 1000]
+        own = folder_with_file(self.graphisoft / "AutoSave-Archicad-30")
+        other = folder_with_file(self.graphisoft / "AutoSave-Archicad-30-1")
+        for folder, after in ((own, 20), (other, 600)):
+            (folder / "Archicad.TMP").write_bytes(b"")
+            os.utime(folder / "Archicad.TMP", (install.launched[0] + after,) * 2)
+        with mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r.host, "state_dir", return_value=self.home / "state"):
+            moved = install.put_away_autosave()
+        self.assertEqual([p.name.endswith("AutoSave-Archicad-30") for p in moved], [True])
+        self.assertFalse(own.exists())
+        self.assertTrue(other.exists())
+
     def test_the_last_five_are_kept(self):
         state = self.home / "state"
         keep = state / "autosave-of-tests"
@@ -115,6 +151,7 @@ class AutoSaveTest(unittest.TestCase):
             folder_with_file(keep / f"2026120{i}-000000-AutoSave-30")
         install = self.install()
         install.no_autosave = True
+        install.launched = [time.time() - 1]
         folder_with_file(self.graphisoft / "AutoSave-30")
         with mock.patch.object(r, "archicad_running", return_value=False), \
                 mock.patch.object(r.host, "state_dir", return_value=state):

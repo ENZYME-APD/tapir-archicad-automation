@@ -216,6 +216,7 @@ jobs:
   # ----------------------------------------------------------------- sweep --
   sweep:
     if: >
+      (github.repository == 'ENZYME-APD/tapir-archicad-automation' || vars.RUN_ACTIONS == 'true') &&
       vars.BOT_PR_STEWARD != 'false' &&
       (github.event_name == 'schedule' ||
        (github.event_name == 'workflow_dispatch' && inputs.pr_number == ''))

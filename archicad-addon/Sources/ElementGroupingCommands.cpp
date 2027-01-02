@@ -58,6 +58,85 @@ static GS::UniString GetGroupCreationErrorMessage(const GS::Array<API_Guid>& ele
 
     return "Failed to create group.";
 }
+
+// ACAPI_Grouping_CreateGroup answers NoError and a group id even when it leaves some of the
+// given elements out: Dimensions, Zones, Doors, Windows, Cameras and the view markers stayed
+// ungrouped in Archicad 30 (#4617). An element or group counts as a member when the group lists
+// it, or when its own group is the new one (a group given as a member is not listed by
+// ACAPI_Grouping_GetGroupedElems).
+static GS::Array<API_Guid> GetMembersLeftOutOfGroup (const GS::Array<API_Guid>& elemGuids, const API_Guid& groupGuid)
+{
+    GS::Array<API_Guid> groupedElemGuids;
+    if (ACAPI_Grouping_GetGroupedElems (groupGuid, &groupedElemGuids) != NoError) {
+        groupedElemGuids.Clear ();
+    }
+
+    GS::Array<API_Guid> leftOut;
+    for (const API_Guid& guid : elemGuids) {
+        if (groupedElemGuids.Contains (guid)) {
+            continue;
+        }
+        API_Guid currentGroup = APINULLGuid;
+        if (ACAPI_Grouping_GetGroup (guid, &currentGroup) == NoError && currentGroup == groupGuid) {
+            continue;
+        }
+        leftOut.Push (guid);
+    }
+    return leftOut;
+}
+
+// Dissolves a group that is not nested in another one, like UngroupElements, and reads back
+// that none of the given elements is in it any more.
+static GSErrCode DissolveTopLevelGroup (const GS::Array<API_Guid>& elemGuids, const API_Guid& groupGuid)
+{
+    GS::Array<API_Guid> memberGuids;
+    if (ACAPI_Grouping_GetGroupedElems (groupGuid, &memberGuids) != NoError) {
+        memberGuids.Clear ();
+    }
+    for (const API_Guid& guid : elemGuids) {
+        API_Guid currentGroup = APINULLGuid;
+        if (!memberGuids.Contains (guid) && ACAPI_Grouping_GetGroup (guid, &currentGroup) == NoError && currentGroup == groupGuid) {
+            memberGuids.Push (guid);
+        }
+    }
+    if (memberGuids.IsEmpty ()) {
+        return NoError;
+    }
+
+    GSErrCode err = ACAPI_Grouping_Tool (memberGuids, APITool_Ungroup, nullptr);
+    if (err != NoError) {
+        return err;
+    }
+    for (const API_Guid& guid : memberGuids) {
+        API_Guid currentGroup = APINULLGuid;
+        if (ACAPI_Grouping_GetGroup (guid, &currentGroup) == NoError && currentGroup == groupGuid) {
+            return APIERR_GENERAL;
+        }
+    }
+    return NoError;
+}
+
+static GS::UniString GetMembersLeftOutMessage (const GS::Array<API_Guid>& leftOut, UIndex givenCount, GSErrCode dissolveErr, const API_Guid& groupGuid)
+{
+    GS::UniString message = GS::UniString::Printf ("Failed to create group. Archicad left %u of the %u given elements out of the group:",
+                                                   static_cast<unsigned> (leftOut.GetSize ()), static_cast<unsigned> (givenCount));
+    for (UIndex i = 0; i < leftOut.GetSize (); ++i) {
+        API_Elem_Head elemHead = {};
+        elemHead.guid = leftOut[i];
+        const bool isElement = ACAPI_Element_GetHeader (&elemHead) == NoError;
+        message += " " + APIGuidToString (leftOut[i]);
+        if (isElement) {
+            message += " (" + GetElementTypeNonLocalizedName (GetElemTypeId (elemHead)) + ")";
+        }
+        message += (i + 1 < leftOut.GetSize () ? "," : ".");
+    }
+    if (dissolveErr == NoError) {
+        message += " The group Archicad made of the others was ungrouped again, so no element was grouped.";
+    } else {
+        message += " The group Archicad made of the others could not be ungrouped: " + APIGuidToString (groupGuid) + ".";
+    }
+    return message;
+}
 #endif
 
 CreateGroupsCommand::CreateGroupsCommand() :
@@ -97,7 +176,7 @@ GS::Optional<GS::UniString> CreateGroupsCommand::GetRawResponseSchema() const
         "properties": {
             "groupGuids": {
                 "type": "array",
-                "description": "The results of the group creation operations.",
+                "description": "The results of the group creation operations. A group is only reported as created when Archicad put every given element into it; when it leaves some out, the item is an error that names them, and the elements it did take are ungrouped again.",
                 "items": {
                     "$ref": "#/GroupIdOrError"
                 }
@@ -152,16 +231,41 @@ GS::ObjectState CreateGroupsCommand::Execute(const GS::ObjectState& parameters, 
                 changeReporter.Add(elemGuid);
             }
 
+            // A group nested in a parent cannot be dissolved alone (Ungroup dissolves the outermost
+            // group), so when a parent is given the elements are first grouped on their own to see
+            // whether Archicad takes all of them, and that trial group is dissolved again.
+            GS::Array<API_Guid> leftOut;
+            GSErrCode dissolveErr = NoError;
             API_Guid newGroupGuid = APINULLGuid;
-            GSErrCode err = ACAPI_Grouping_CreateGroup(
-                elemGuids,
-                &newGroupGuid,
-                parentGroupGuid == APINULLGuid ? nullptr : &parentGroupGuid
-            );
+            GSErrCode err = ACAPI_Grouping_CreateGroup(elemGuids, &newGroupGuid, nullptr);
+            if (err == NoError) {
+                leftOut = GetMembersLeftOutOfGroup(elemGuids, newGroupGuid);
+                if (!leftOut.IsEmpty() || parentGroupGuid != APINULLGuid) {
+                    dissolveErr = DissolveTopLevelGroup(elemGuids, newGroupGuid);
+                }
+                if (leftOut.IsEmpty() && parentGroupGuid != APINULLGuid) {
+                    if (dissolveErr != NoError) {
+                        groupGuids(CreateErrorResponse(dissolveErr, "Failed to create group in the parent group: the elements could not be grouped in it, and their group outside it could not be ungrouped: " + APIGuidToString(newGroupGuid) + "."));
+                        continue;
+                    }
+                    newGroupGuid = APINULLGuid;
+                    err = ACAPI_Grouping_CreateGroup(elemGuids, &newGroupGuid, &parentGroupGuid);
+                    if (err == NoError) {
+                        leftOut = GetMembersLeftOutOfGroup(elemGuids, newGroupGuid);
+                        if (!leftOut.IsEmpty()) {
+                            groupGuids(CreateErrorResponse(APIERR_GENERAL, GetMembersLeftOutMessage(leftOut, elemGuids.GetSize(), APIERR_GENERAL, newGroupGuid)));
+                            continue;
+                        }
+                    }
+                }
+            }
 
             if (err != NoError) {
                 GS::UniString errorMsg = GetGroupCreationErrorMessage(elemGuids, err);
                 groupGuids(CreateErrorResponse(err, errorMsg));
+            }
+            else if (!leftOut.IsEmpty()) {
+                groupGuids(CreateErrorResponse(APIERR_GENERAL, GetMembersLeftOutMessage(leftOut, elemGuids.GetSize(), dissolveErr, newGroupGuid)));
             }
             else {
                 for (const API_Guid& elemGuid : elemGuids) {

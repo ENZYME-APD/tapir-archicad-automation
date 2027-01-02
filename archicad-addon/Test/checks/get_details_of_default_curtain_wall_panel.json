@@ -1,0 +1,279 @@
+{
+  "title": "GetDetailsOfElements reads every curtain wall panel that GetElementsByClassification lists, the default panel of the curtain wall included, which crashed Archicad 30",
+  "minTapir": "3.1.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a classification system of the check",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": {
+              "name": "Tapir check curtain wall panel system",
+              "description": "",
+              "source": "",
+              "version": "1",
+              "date": "2026-01-01"
+            },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": {
+        "sys": "classificationSystemIds[0].classificationSystemId.guid"
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "system created"
+        }
+      ]
+    },
+    {
+      "id": "an item for the panels",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "newClassificationItems": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            },
+            "classificationItemDetails": {
+              "id": "P1",
+              "name": "Tapir check panel item",
+              "description": ""
+            }
+          }
+        ]
+      },
+      "save": {
+        "item": "classificationItemIds[0].classificationItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "item created"
+        }
+      ]
+    },
+    {
+      "id": "new curtain wall panels get that item",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elementDefaultClassifications": [
+          {
+            "elementType": "CurtainWallPanel",
+            "classificationId": {
+              "classificationSystemId": {
+                "guid": "${sys}"
+              },
+              "classificationItemId": {
+                "guid": "${item}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the panel default is set"
+        }
+      ]
+    },
+    {
+      "id": "a curtain wall",
+      "command": "CreateCurtainWalls",
+      "stopOnFail": true,
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              {
+                "x": 1900.0,
+                "y": 1580.0
+              },
+              {
+                "x": 1904.0,
+                "y": 1580.0
+              }
+            ],
+            "height": 3.0,
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": {
+        "cw": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "a panel of it",
+      "command": "GetElementsByType",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elementType": "CurtainWallPanel"
+      },
+      "save": {
+        "panel": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the check's classification system is in the project",
+      "command": "API.GetAllClassificationSystems",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "classificationSystems[*].classificationSystemId.guid",
+          "contains": "${sys}",
+          "name": "the system is listed"
+        }
+      ]
+    },
+    {
+      "id": "the panel's item in it",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${panel}"
+            }
+          }
+        ],
+        "classificationSystemIds": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "cls": "elementClassifications[0].classificationIds[0].classificationItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "elementClassifications[0].classificationIds[0].classificationItemId.guid",
+          "eq": "${item}",
+          "name": "the new panel has the default item"
+        }
+      ]
+    },
+    {
+      "id": "every panel with that item, the default one included",
+      "command": "GetElementsByClassification",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "classificationItemIds": [
+          {
+            "classificationItemId": {
+              "guid": "${cls}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "panels": "elementsOfClassificationItems[0].elements"
+      },
+      "expect": [
+        {
+          "path": "elementsOfClassificationItems[0].elements[1].elementId.guid",
+          "exists": true,
+          "name": "more than one panel is listed"
+        }
+      ]
+    },
+    {
+      "id": "all details of all of them",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": "${panels}"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[*].type",
+          "contains": "CurtainWallPanel",
+          "name": "Archicad answers"
+        },
+        {
+          "path": "detailsOfElements[*].details.isDefaultSubElement",
+          "contains": true,
+          "name": "the default panel is one of them"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetClassificationsOfElementDefaults",
+      "params": {
+        "elementDefaultClassifications": [
+          {
+            "elementType": "CurtainWallPanel",
+            "classificationId": {
+              "classificationSystemId": {
+                "guid": "${sys}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteClassificationSystems",
+      "params": {
+        "classificationSystemIds": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

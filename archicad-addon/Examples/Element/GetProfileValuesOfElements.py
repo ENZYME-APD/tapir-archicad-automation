@@ -1,8 +1,7 @@
 """Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element.
 
-The values are measured on the stretched profile each element uses, so a profile stretched by the
-element, or a modifier the element changed, reads with the element's own value. Writing them is not
-possible: the Archicad API has no function for an element's modifier values or stretch.
+A profile stretched by the element, or a modifier the element changed, reads with the element's own
+value. SetProfileValuesOfElements changes the values.
 """
 import aclib
 

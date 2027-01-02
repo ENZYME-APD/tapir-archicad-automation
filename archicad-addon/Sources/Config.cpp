@@ -88,6 +88,7 @@ void Config::GetDefaults ()
     askUpdatingAddOnBeforeEachExecution = false;
     askUpdatingAddOnAtStart = false;
     autoUpdateAddOn = false;
+    toolbarsFitWindow = false;
     uvLocationStr = GS::EmptyUniString;
     pythonLocationStr = GS::EmptyUniString;
     onlineChecksStr = "daily";
@@ -132,6 +133,9 @@ void Config::LoadFromFile (IO::File& file)
     // Optional: with a config file written before this key existed Tapir does not update itself.
     autoUpdateAddOn = false;
     os.Get ("autoUpdateAddOn", autoUpdateAddOn);
+    // Optional: off without the key.
+    toolbarsFitWindow = false;
+    os.Get ("toolbarsFitWindow", toolbarsFitWindow);
     os.Get ("uvLocation", uvLocationStr);
     os.Get ("pythonLocation", pythonLocationStr);
     // Only read, never written: a config file without it uses the default catalogue.
@@ -175,6 +179,7 @@ void Config::SaveToFile (IO::File& file) const
     os.Add ("askUpdatingAddOnBeforeEachExecution", askUpdatingAddOnBeforeEachExecution);
     os.Add ("askUpdatingAddOnAtStart", askUpdatingAddOnAtStart);
     os.Add ("autoUpdateAddOn", autoUpdateAddOn);
+    os.Add ("toolbarsFitWindow", toolbarsFitWindow);
     os.Add ("uvLocation", uvLocationStr);
     os.Add ("pythonLocation", pythonLocationStr);
     os.Add ("onlineChecks", onlineChecksStr);

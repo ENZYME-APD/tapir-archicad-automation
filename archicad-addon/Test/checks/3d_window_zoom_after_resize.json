@@ -35,6 +35,12 @@
       ]
     },
     {
+      "id": "a first resize: after the first one Archicad moved the window by a point once the command had answered, on a screen scaled to 150% (#4402)",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 720, "vSize": 540 }
+    },
+    {
       "id": "setup: the window 640 x 480",
       "command": "Set3DWindowSettings",
       "creates": false,
@@ -198,6 +204,12 @@
     },
     {
       "id": "put back: the size the window had",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": "${h0}", "vSize": "${v0}" }
+    },
+    {
+      "id": "put back: the size again, as Archicad can move the window by a point once the command has answered",
       "command": "Set3DWindowSettings",
       "creates": false,
       "params": { "hSize": "${h0}", "vSize": "${v0}" }

@@ -1,7 +1,9 @@
 #include "BatchCommands.hpp"
 #include "DeveloperTools.hpp"
+#include "ExtendedElementCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "SchemaDefinitions.hpp"
+#include "ModelActivity.hpp"
 #include "TapirPalette.hpp"
 
 #include "ObjectStateJSONConversion.hpp"
@@ -24,26 +26,39 @@ namespace {
 // that change the tool defaults on purpose, which are outside the undo transaction.
 // defaultsType is the element type whose tool defaults the command may change while it runs (a
 // favoriteName is applied through them): the batch puts them back when it fails.
+// droppedMessage marks the commands whose own check after their undo step cannot run inside the
+// batch's: Archicad may remove a new associative dimension when the undo step that created it ends
+// (#2505, #3922), so the batch runs that check (ReplaceDroppedElementsWithErrors, with the command's
+// own message) once its own step has ended.
+// CreateDrawings is not here: it makes the layout the active window, which is not undoable and must
+// stay outside an undo step (see CreateDrawingsCommand::Execute), and a batch is one undo step.
 // Keep the names in the same order as the BatchCommandName enum
 // in RFIX/Images/CommonSchemaDefinitions.json.
 struct BatchableCommand
 {
     const char*    name;
     API_ElemTypeID defaultsType;
+    const char*    droppedMessage = nullptr;
 };
 
 const BatchableCommand BatchableCommands[] = {
     { "CreateArcs",                     API_ArcID },
+    { "CreateAssociativeDimensions",    API_DimensionID, AssociativeDimensionDroppedMessage },
+    { "CreateAssociativeDimensionsOnSection", API_DimensionID, AssociativeDimensionOnSectionDroppedMessage },
     { "CreateBeams",                    API_BeamID },
     { "CreateCircles",                  API_CircleID },
     { "CreateClassificationItems",      API_ZombieElemID },
     { "CreateClassificationSystems",    API_ZombieElemID },
     { "CreateColumns",                  API_ColumnID },
     { "CreateDoors",                    API_DoorID },
+    { "CreateElevations",               API_ZombieElemID },
     { "CreateHatches",                  API_HatchID },
     { "CreateHotspots",                 API_HotspotID },
+    { "CreateLabels",                   API_LabelID },
     { "CreateLamps",                    API_LampID },
     { "CreateLayers",                   API_ZombieElemID },
+    { "CreateLayout",                   API_ZombieElemID },
+    { "CreateLevelDimensions",          API_LevelDimensionID },
     { "CreateLineElements",             API_LineID },
     { "CreateMeshes",                   API_MeshID },
     { "CreateMorphs",                   API_MorphID },
@@ -51,10 +66,12 @@ const BatchableCommand BatchableCommands[] = {
     { "CreatePolylines",                API_PolyLineID },
     { "CreatePropertyDefinitions",      API_ZombieElemID },
     { "CreatePropertyGroups",           API_ZombieElemID },
+    { "CreateSections",                 API_CutPlaneID },
     { "CreateShells",                   API_ShellID },
     { "CreateSlabs",                    API_SlabID },
     { "CreateSplines",                  API_SplineID },
     { "CreateTexts",                    API_TextID },
+    { "CreateViewsInViewMap",           API_ZombieElemID },
     { "CreateWalls",                    API_WallID },
     { "CreateWindows",                  API_WindowID },
     { "CreateZones",                    API_ZoneID },
@@ -537,7 +554,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetRawResponseSchema () cons
         "properties": {
             "success": {
                 "type": "boolean",
-                "description": "True when every command ran without an error: their changes are kept, as one undo step (on a dry run: every command would succeed, and the changes were rolled back). False when the batch was refused before anything ran, or a command failed and Archicad rolled back everything the batch did."
+                "description": "True when every command ran without an error: their changes are kept, as one undo step (on a dry run: every command would succeed, and the changes were rolled back). False when the batch was refused before anything ran, or a command failed and Archicad rolled back everything the batch did, or Archicad removed a dimension of CreateAssociativeDimensions or CreateAssociativeDimensionsOnSection when the batch's undo step ended (the rest of the batch is then kept, see rolledBack)."
             },
             "results": {
                 "type": "array",
@@ -551,7 +568,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetRawResponseSchema () cons
             },
             "rolledBack": {
                 "type": "boolean",
-                "description": "When success is false, or on a dry run: true when commands had run and Archicad rolled back everything they did (and the tool defaults were put back), false when nothing ran."
+                "description": "When success is false, or on a dry run: true when commands had run and Archicad rolled back everything they did (and the tool defaults were put back), false when nothing ran, or when every command had run and Archicad removed a dimension they created only once the batch's undo step had ended: the dimension's item in results is then an error, and the rest of the batch is kept, as one undo step that one Undo in Archicad takes back."
             },
             "dryRun": {
                 "$ref": "#/DryRunFlag"
@@ -620,9 +637,10 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
                 return refuse (index, item.name, "The parameters of '" + item.name + "' were refused, so nothing was run: " + schemaError.Get ());
             }
         }
-        // CreateDoors and CreateWindows make the floor plan the current database when it is not, which
-        // was never tried inside the batch's undo step; with the floor plan current they switch nothing.
-        if (item.defaultsType == API_DoorID || item.defaultsType == API_WindowID) {
+        // CreateDoors, CreateWindows and CreateSections make the floor plan the current database when it
+        // is not, which was never tried inside the batch's undo step; with the floor plan current they
+        // switch nothing.
+        if (item.defaultsType == API_DoorID || item.defaultsType == API_WindowID || item.defaultsType == API_CutPlaneID) {
             API_DatabaseInfo currentDatabase = {};
             if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) != NoError || currentDatabase.typeID != APIWind_FloorPlanID) {
                 return refuse (index, item.name, "'" + item.name + "' runs in a batch only while the floor plan is the current database, so nothing was run. Open the floor plan first (ChangeWindow), or run this command on its own.");
@@ -674,6 +692,7 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
         }
     };
 
+    ModelActivity::BatchScope activity;
     bool bodyRan = false;
     bool commandFailed = false;
     bool allCommandsSucceeded = false;
@@ -711,7 +730,9 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
             GS::UniString reason;
             TapirPalette::NameBatchCommand (item.name);
             try {
+                ModelActivity::CommandWatch watch (item.command->GetName (), itemParameters);
                 commandResponse = item.command->Execute (itemParameters, processControl);
+                watch.Finish (commandResponse);
             } catch (const GS::Exception& exception) {
                 reason = "the command stopped with an exception: " + GetExceptionText (exception);
             } catch (const std::exception& exception) {
@@ -757,9 +778,58 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
         restoreDefaults ();
     }
 
+    // Archicad may remove a new associative dimension when the undo step that created it ends (#2505,
+    // #3922); in a batch that is the batch's step, so the command's own check, made inside it, found
+    // it still there. Checked again now, with the command's own check and message: such a dimension
+    // fails its item, and the batch answers success false, though the rest of it is kept, as one
+    // undo step (it cannot be rolled back now).
+    if (success && !dryRun) {
+        bool dimensionRemoved = false;
+        for (UIndex i = 0; i < items.size () && i < results.GetSize (); ++i) {
+            const BatchableCommand* batchable = FindBatchableCommand (items[i].name);
+            if (batchable == nullptr || batchable->droppedMessage == nullptr) {
+                continue;
+            }
+            GS::ObjectState commandResponse;
+            GS::Array<GS::ObjectState> elements;
+            results[i].Get ("response", commandResponse);
+            commandResponse.Get ("elements", elements);
+            const GS::Array<GS::ObjectState> answered = elements;
+            ReplaceDroppedElementsWithErrors (elements, batchable->droppedMessage);
+            bool removed = false;
+            for (UIndex j = 0; j < elements.GetSize (); ++j) {
+                removed = removed || (answered[j].Contains ("elementId") && !elements[j].Contains ("elementId"));
+            }
+            if (!removed) {
+                continue;
+            }
+            GS::ObjectState checkedResponse;
+            const auto& checkedElements = checkedResponse.AddList<GS::ObjectState> ("elements");
+            for (const GS::ObjectState& element : elements) {
+                checkedElements (element);
+            }
+            GS::ObjectState checkedResult;
+            checkedResult.Add ("command", items[i].name);
+            checkedResult.Add ("response", checkedResponse);
+            results[i] = checkedResult;
+            if (!dimensionRemoved) {
+                dimensionRemoved = true;
+                failure = CreateBatchFailure (static_cast<Int32> (i), items[i].name, "Archicad removed a dimension that '" + items[i].name + "' created, when the batch's undo step ended, because it could not keep its witness points. The rest of the batch is kept, as one undo step: one Undo in Archicad takes it back.");
+            }
+        }
+        if (dimensionRemoved) {
+            response.Add ("success", false);
+            AddResults (response, results);
+            response.Add ("failure", failure);
+            response.Add ("rolledBack", false);
+            return response;
+        }
+    }
+
     response.Add ("success", success);
     AddResults (response, results);
     if (success) {
+        activity.Succeeded ();
         return response;
     }
     if (!bodyRan) {

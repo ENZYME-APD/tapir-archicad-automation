@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Always show the reference axis of a beam on the floor plan, whatever the Model View Options say",
+    "de": "Die Referenzachse eines Unterzugs im Grundriss immer anzeigen, unabhängig von den Model View Options",
+    "es": "Mostrar siempre el eje de referencia de una viga en la planta, digan lo que digan las Model View Options",
+    "fr": "Toujours afficher l’axe de référence d’une poutre sur le plan, quelles que soient les Model View Options",
+    "hi": "Model View Options कुछ भी हों, floor plan पर बीम का reference axis हमेशा दिखाना",
+    "it": "Mostrare sempre l’asse di riferimento di una trave in pianta, qualunque siano le Model View Options",
+    "ja": "Model View Options に関係なく、平面図に梁の基準軸を常に表示する",
+    "zh": "无论 Model View Options 如何设置，始终在平面图上显示梁的参考轴"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Show the axis through the Model View Options, and hide it on single beams with <code>showReferenceAxis</code> <code>HideAlways</code> of <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>. <code>ShowAlways</code> fails, naming the setting.",
+    "de": "Zeigen Sie die Achse über die Model View Options an und blenden Sie sie bei einzelnen Unterzügen mit <code>showReferenceAxis</code> <code>HideAlways</code> von <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> aus. <code>ShowAlways</code> schlägt fehl und nennt die Einstellung.",
+    "es": "Muestre el eje con las Model View Options y ocúltelo en vigas concretas con <code>showReferenceAxis</code> <code>HideAlways</code> de <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>. <code>ShowAlways</code> falla e indica el ajuste.",
+    "fr": "Affichez l’axe par les Model View Options et masquez-le sur certaines poutres avec <code>showReferenceAxis</code> <code>HideAlways</code> de <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>. <code>ShowAlways</code> échoue en nommant le réglage.",
+    "hi": "Axis को Model View Options से दिखाएँ, और अलग-अलग बीम पर <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> के <code>showReferenceAxis</code> <code>HideAlways</code> से छिपाएँ। <code>ShowAlways</code> विफल होता है और setting का नाम बताता है।",
+    "it": "Mostrate l’asse con le Model View Options e nascondetelo sulle singole travi con <code>showReferenceAxis</code> <code>HideAlways</code> di <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a>. <code>ShowAlways</code> fallisce indicando l’impostazione.",
+    "ja": "軸は Model View Options で表示し、個々の梁では <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> の <code>showReferenceAxis</code> の <code>HideAlways</code> で非表示にしてください。<code>ShowAlways</code> は設定名を示して失敗します。",
+    "zh": "通过 Model View Options 显示参考轴，并用 <a href=\"../archicad-addon/#ModifyBeams\">ModifyBeams</a> 的 <code>showReferenceAxis</code> <code>HideAlways</code> 在个别梁上隐藏它。<code>ShowAlways</code> 会失败并指出该设置。"
+  },
+  "evidence": "<code>API_BeamType::showReferenceAxis</code> takes an <code>API_BeamVisibleLinesID</code>, which has <code>APIBeamLineShowAlways</code> (<code>APIdefs_Elements.h</code>, AC26&ndash;AC30), and nothing in the header says that the axis does not take it. In Archicad 29 (AUT) a beam that got it with <code>ACAPI_Element_Change</code> read back <code>APIBeamLineByMVO</code>, while <code>APIBeamLineHideAlways</code> was kept, as was <code>APIBeamLineShowAlways</code> for <code>showContourLines</code> (#3424). The Beam Settings dialog has only a checkbox to always hide the axis.",
+  "issues": [
+    3424
+  ]
+}

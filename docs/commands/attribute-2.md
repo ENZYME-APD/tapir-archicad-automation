@@ -14,14 +14,7 @@ Group: Attribute Commands. Added in Tapir 1.0.3. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `layerDataArray` (array of object, required): Array of data to create new Layers.
-  - `attributeId` (AttributeId): Indentifier of the existing Layer to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Layer to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten. It must not be empty.
-  - `isHidden` (boolean): Hide/Show.
-  - `isLocked` (boolean): Lock/Unlock.
-  - `isWireframe` (boolean): Force the model to wireframe.
-  - `intersectionGroupNr` (integer): Intersection group. Elements on layers having the same group will be intersected.
+- `layerDataArray` (array of LayerCreationData, required): Array of data to create new Layers.
 - `overwriteExisting` (boolean): Overwrite the Layer if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -64,17 +57,7 @@ Group: Attribute Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `lineDataArray` (array of object, required): Array of data to create new Lines.
-  - `attributeId` (AttributeId): Indentifier of the existing Line to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Line to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.
-  - `scaleWithPlan` (boolean): If true, the line type parameters are defined in meters at the given defineScale and scale on printout with the actual plan scale. If false (default), the parameters are fixed values in millimeters as the line will appear on the printout.
-  - `defineScale` (number): The floor plan scale the line type is defined with. Only used if scaleWithPlan is true.
-  - `lineType` (LineTypeKind): Solid, Dashed, or Symbol. Defaults to Solid.
-  - `period` (number): The length of one period (Dashed and Symbol line types).
-  - `height` (number): The height of the symbol line (Symbol line type only).
-  - `dashItems` (array of LineDashItem): Dash-gap pairs describing one period (Dashed line type only).
-  - `lineItems` (array of LineSymbolItemData): Symbol items describing one period (Symbol line type only).
+- `lineDataArray` (array of LineAttributeCreationData, required): Array of data to create new Lines.
 - `overwriteExisting` (boolean): Overwrite the Line if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -93,30 +76,7 @@ Group: Attribute Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `fillDataArray` (array of object, required): Array of data to create new Fills.
-  - `attributeId` (AttributeId): Indentifier of the existing Fill to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Fill to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.
-  - `subType` (FillSubType): Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part.
-  - `scaleWithPlan` (boolean): The fill is scale dependent.
-  - `useForWalls` (boolean): This fill can be used for cut fills.
-  - `useForDraft` (boolean): This fill can be used for drafting fills.
-  - `useForCover` (boolean): This fill can be used for cover fills.
-  - `horizontalSpacing` (number): The fill's spacing factor in the X direction (Vector fills).
-  - `verticalSpacing` (number): The fill's spacing factor in the Y direction (Vector fills).
-  - `angle` (number): The angle of the fill in radians (Vector, Symbol, and gradient fills).
-  - `bitPattern` (string): 16 hex characters (8 bytes) describing the fill's bitmap pattern, one line of the pattern per byte, matching the Pattern field of the Attribute Manager XML export.
-  - `gradientStart` (Coordinate2D): Gradient start point (LinearGradient/RadialGradient fills only).
-  - `gradientEnd` (Coordinate2D): Gradient end point (LinearGradient/RadialGradient fills only).
-  - `symbolOffset1` (Coordinate2D): First offset vector of the repeating symbol motif, X1/Y1 in the Fill Types dialog (Symbol fills only).
-  - `symbolOffset2` (Coordinate2D): Second offset vector of the repeating symbol motif, X2/Y2 in the Fill Types dialog (Symbol fills only).
-  - `percent` (number): Translucency percentage [0..1] (gradient and Solid fills). A Solid fill with a percent below 1 is created as a percent fill (like the 25 % fill), 1 makes it a full Solid fill.
-  - `texture` (Texture): Used for Image and gradient fills. Only name, rotationAngle, xSize, ySize, mirrorX, and mirrorY are used for Fills.
-  - `lineItems` (array of FillLineItem): Vectorial fill line items (Vector fills only).
-  - `symbolLines` (array of FillSymbolLine): Line items of the fill's repeating symbol pattern (Symbol fills only).
-  - `symbolArcs` (array of FillSymbolArc): Arc items of the fill's repeating symbol pattern (Symbol fills only).
-  - `symbolHotspots` (array of Coordinate2D): Hotspot coordinates of the fill's repeating symbol pattern (Symbol fills only).
-  - `symbolSolidFills` (array of FillSymbolSolidFill): Filled polygons of the fill's repeating symbol pattern (Symbol fills only), as GetFills returns them.
+- `fillDataArray` (array of FillCreationData, required): Array of data to create new Fills.
 - `overwriteExisting` (boolean): Overwrite the Fill if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -135,15 +95,7 @@ Group: Attribute Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `zoneCategoryDataArray` (array of object, required): Array of data to create new Zone Categories.
-  - `attributeId` (AttributeId): Indentifier of the existing Zone Category to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Zone Category to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten. It must not be empty.
-  - `categoryCode` (string): Code of the Zone Category.
-  - `color` (ColorRGB)
-  - `stampName` (string): Document name of the zone stamp library part (GSM) to use, e.g. the value returned by GetZoneCategories or shown as StampDocumentName in an Attribute Manager XML export. Only used together with stampMainGuid/stampRevGuid; ignored otherwise.
-  - `stampMainGuid` (string): Main GUID of the zone stamp library part to use, e.g. the value returned by GetZoneCategories for an existing Zone Category or shown as MainGuid in an Attribute Manager XML export. If omitted, the stamp is copied from the Zone Category being overwritten, or from an existing Zone Category of the project when creating a new one.
-  - `stampRevGuid` (string): Revision GUID of the zone stamp library part to use, e.g. the value shown as RevGuid in an Attribute Manager XML export. Required together with stampMainGuid.
+- `zoneCategoryDataArray` (array of ZoneCategoryCreationData, required): Array of data to create new Zone Categories.
 - `overwriteExisting` (boolean): Overwrite the Zone Category if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -162,19 +114,7 @@ Group: Attribute Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `mepSystemDataArray` (array of object, required): Array of data to create new MEP Systems.
-  - `attributeId` (AttributeId): Indentifier of the existing MEP System to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing MEP System to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten. It must not be empty.
-  - `domain` (MEPDomain): Only elements belonging to the same domain can use this system.
-  - `contourPen` (integer): The index of the contour pen [1..255].
-  - `fillPen` (integer): The index of the fill (foreground) pen [1..255].
-  - `fillBackgroundPen` (integer): The index of the background pen [0..255]. 0 means transparent background.
-  - `centerLinePen` (integer): The index of the center line pen [1..255].
-  - `fillId` (AttributeIdArrayItem): Identifier of the fill pattern attribute.
-  - `centerLineTypeId` (AttributeIdArrayItem): Identifier of the center line type attribute.
-  - `materialId` (AttributeIdArrayItem): Identifier of the surface (material) attribute applied to the 3D model of the elements of the system.
-  - `insulationMaterialId` (AttributeIdArrayItem): Identifier of the surface (material) attribute applied to the insulation of the elements of the system.
+- `mepSystemDataArray` (array of MEPSystemCreationData, required): Array of data to create new MEP Systems.
 - `overwriteExisting` (boolean): Overwrite the MEP System if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -193,14 +133,7 @@ Group: Attribute Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `penTableDataArray` (array of object, required): Array of data to create new Pen Tables.
-  - `attributeId` (AttributeId): Indentifier of the existing Pen Table to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Pen Table to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten. It must not be empty.
-  - `isActiveForModel` (boolean): Make this the active Pen Table for the model window. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one.
-  - `isActiveForLayout` (boolean): Make this the active Pen Table for layouts. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one.
-  - `sourceAttributeId` (AttributeIdArrayItem): Identifier of the Pen Table whose 255 pens are used as the starting point, before the pens listed in the pens array are applied on top. Defaults to the Pen Table being overwritten itself (so unlisted pens keep their current color/width/description), or an arbitrary existing Pen Table in the project when creating a brand new one (or a plain black, 0.1 mm pen for all 255 if the project has no Pen Table at all yet).
-  - `pens` (array of PenData): The pens to set in the Pen Table, on top of the 255 pens copied from sourceAttributeId (or the current Pen Table, or an arbitrary existing one - see sourceAttributeId). Only list the pens you actually want to change.
+- `penTableDataArray` (array of PenTableCreationData, required): Array of data to create new Pen Tables.
 - `overwriteExisting` (boolean): Overwrite the Pen Table if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -238,26 +171,7 @@ Group: Attribute Commands. Added in Tapir 1.5.4. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `profileDataArray` (array of object, required): Array of data to create new Profiles.
-  - `attributeId` (AttributeId): Indentifier of the existing Profile to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Profile to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten. It must not be empty.
-  - `sourceAttributeId` (AttributeIdArrayItem): Identifier of an existing Profile whose geometry (cross-section shape) will be copied as the starting point. Optional if newSkins is given: omit it to build the Profile's geometry entirely from newSkins instead of copying anything (AC27+ only).
-  - `wallType` (boolean): Profile available for walls. Defaults to the source Profile's value.
-  - `beamType` (boolean): Profile available for beams. Defaults to the source Profile's value.
-  - `coluType` (boolean): Profile available for columns. Defaults to the source Profile's value.
-  - `handrailType` (boolean): Profile available for handrails. Defaults to the source Profile's value.
-  - `otherGDLObjectType` (boolean): Profile available for other GDL based objects. Defaults to the source Profile's value.
-  - `skinOverrides` (array of object): Modifications to apply to specific skins of the copied geometry, e.g. to change a skin's building material without rebuilding the profile's shape. Each skinId comes from a prior GetProfiles call's skins[].skinId on the source Profile (or, when overwriteExisting is true, on the Profile being overwritten).
-  - `moveVertices` (array of object): Moves vertices of the copied (or, when overwriting, the preserved existing) geometry in place, e.g. to change the height of a wall profile by moving its top band, without rebuilding its skins: the skins keep their skinIds, edges and edge settings, so the profileModifiers, the stretch zones and every edge flag are kept. Applied in order, after skinOverrides and before newSkins. Hotspots and fixed modifier anchors inside the region are moved too, and so is a stretch zone limit inside it: a vertical stretch zone limit (a height) when the region has no xMin/xMax, a horizontal one when it has no yMin/yMax.
-  - `newSkins` (array of ProfileSkinData): AC27+ only. Adds brand-new skins built from caller-supplied polygon geometry, instead of (or in addition to) whatever was copied from sourceAttributeId. Combine with sourceAttributeId to add skins to a copied Profile, or omit sourceAttributeId to build a Profile's geometry entirely from newSkins.
-  - `replaceSkins` (boolean): AC27+ only. When overwriteExisting targets an existing Profile, discard every one of its existing skins (and any sourceAttributeId geometry given alongside it) before applying newSkins, instead of adding newSkins on top of the preserved existing geometry. Use this to fully replace a Profile's cross-section with a caller-authored shape while keeping its guid and scalar fields (wallType etc.) - e.g. to sync a Profile's geometry from another project, where sourceAttributeId can't be used because it only resolves within the same file. Also discards any existing profileModifiers, since those are tied to the specific geometry being replaced. Ignored when creating a brand-new Profile (there is nothing to discard yet).
-  - `openingReferenceLines` (array of ProfileOpeningReferenceLine): Replaces every opening reference line of the Profile (Profile Editor, "Opening Reference"; read them with GetProfiles' openingReferenceLines) with these lines; an empty array removes them all, so doors and windows in walls with this Profile are placed by its bounding box again. Omit to keep the lines the copied or overwritten Profile has. A wall profile normally has two, one on each side. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates; the new lines take the pen and line type of the Profile's existing opening reference lines.
-  - `newProfileModifiers` (array of ProfileModifierCreationData): Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.
-  - `renameProfileModifiers` (array of ProfileModifierRename): Renames offset modifiers of the Profile. Applied before newProfileModifiers.
-  - `stretchZones` (ProfileStretchZonesData)
-  - `nominalSize` (ProfileNominalSize): Sets the nominal width and height lines of the Profile (Profile Editor; read them with GetProfiles' nominalSize) at these positions, replacing the ones it has. right must be greater than left and top greater than bottom. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates. Omit to keep the Profile's nominal size lines.
-  - `addHotspots` (array of Coordinate2D): Adds hotspots to the Profile at these positions (Profile Editor; read them with GetProfiles' hotspots), in the final coordinates after skinOverrides, moveVertices and newSkins. The Profile's existing hotspots are kept: Archicad ties a hotspot on a skin vertex to that vertex, and the Archicad API cannot tie it again once removed, so hotspots cannot be removed or moved here. New hotspots take the settings of the Profile's first hotspot.
+- `profileDataArray` (array of ProfileCreationData, required): Array of data to create new Profiles.
 - `overwriteExisting` (boolean): Overwrite the Profile if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -276,26 +190,7 @@ Group: Attribute Commands. Added in Tapir 1.0.1. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `buildingMaterialDataArray` (array of object, required): Array of data to create new Building Materials.
-  - `attributeId` (AttributeId): Indentifier of the existing Building Material to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Building Material to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten. It must not be empty.
-  - `id` (string): Identifier.
-  - `manufacturer` (string): Manufacturer.
-  - `description` (string): Decription.
-  - `connPriority` (integer): Intersection priority.
-  - `cutFillIndex` (integer): Index of the Cut Fill.
-  - `cutFillPen` (integer): Cut Fill Foreground Pen.
-  - `cutFillBackgroundPen` (integer): Cut Fill Background Pen.
-  - `cutSurfaceIndex` (integer): Index of the Cut Surface.
-  - `thermalConductivity` (number): Thermal Conductivity.
-  - `density` (number): Density.
-  - `heatCapacity` (number): Heat Capacity.
-  - `embodiedEnergy` (number): Embodied Energy.
-  - `embodiedCarbon` (number): Embodied Carbon.
-  - `showUncutLines` (boolean): Show Contours in Model Views.
-  - `collisionDetection` (boolean): Whether the Building Material participates in collision detection.
-  - `cutFillOrientation` (CutFillOrientation): ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill.
+- `buildingMaterialDataArray` (array of BuildingMaterialCreationData, required): Array of data to create new Building Materials.
 - `overwriteExisting` (boolean): Overwrite the Building Material if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -314,13 +209,7 @@ Group: Attribute Commands. Added in Tapir 1.0.2. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `compositeDataArray` (array of object, required): Array of data to create Composites.
-  - `attributeId` (AttributeId): Indentifier of the existing Composite to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing Composite to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten. It must not be empty.
-  - `useWith` (array of string): Array of types the composite can used with. If omitted when overwriting an existing Composite, its current setting is kept.
-  - `skins` (array of object): Array of skin data. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current skins are kept.
-  - `separators` (array of object): Array of skin separator data. The number of items must be the number of skins plus one. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current separators are kept (only possible if the number of skins does not change).
+- `compositeDataArray` (array of CompositeCreationData, required): Array of data to create Composites.
 - `overwriteExisting` (boolean): Overwrite the Composite if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -339,23 +228,7 @@ Group: Attribute Commands. Added in Tapir 1.2.2. Docs: https://archicad-api.com/
 
 Parameters:
 
-- `surfaceDataArray` (array of object, required): Array of data to create new surfaces.
-  - `attributeId` (AttributeId): Indentifier of the existing Surface to overwrite, ignored if overwriteExisting is false.
-  - `index` (string): Index of the existing surface to overwrite, ignored if overwriteExisting is false.
-  - `name` (string, required): Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten. It must not be empty.
-  - `materialType` (SurfaceType)
-  - `ambientReflection` (number): Ambient percentage [0..100].
-  - `diffuseReflection` (number): Diffuse percentage [0..100].
-  - `specularReflection` (number): Specular percentage [0..100].
-  - `transparency` (number): Transparency percentage [0..100].
-  - `shine` (number): The shininess factor multiplied by 100 [0..10000].
-  - `transparencyAttenuation` (number): Transparency attenuation multiplied by 100 [0..10000].
-  - `emissionAttenuation` (number): Emission attenuation multiplied by 100 [0..10000].
-  - `surfaceColor` (ColorRGB)
-  - `specularColor` (ColorRGB)
-  - `emissionColor` (ColorRGB)
-  - `fillId` (AttributeIdArrayItem)
-  - `texture` (Texture)
+- `surfaceDataArray` (array of SurfaceCreationData, required): Array of data to create new surfaces.
 - `overwriteExisting` (boolean): Overwrite the Surface if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -438,6 +311,10 @@ Example: [archicad-addon/Examples/Attribute/ActivateLayerCombination.py](https:/
 
 Types that parameters and results refer to by name.
 
+### BuildingMaterialPhysicalPropertiesOrError
+
+BuildingMaterialPhysicalPropertiesArrayItem or ErrorItem: The physical properties of a building material, or an error.
+
 ### SurfaceType
 
 string ("General", "Simple", "Matte", "Metal", "Plastic", "Glass", "Glowing", "Constant"): The type of a surface material.
@@ -489,11 +366,52 @@ object: A layer combination attribute.
 
 LayerCombinationAttribute or ErrorItem: A layer combination attribute or an error.
 
+### LineAttributeCreationData
+
+object: Data to create a Line.
+- `attributeId` (AttributeId): Indentifier of the existing Line to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Line to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.
+- `scaleWithPlan` (boolean): If true, the line type parameters are defined in meters at the given defineScale and scale on printout with the actual plan scale. If false (default), the parameters are fixed values in millimeters as the line will appear on the printout.
+- `defineScale` (number): The floor plan scale the line type is defined with. Only used if scaleWithPlan is true.
+- `lineType` (LineTypeKind): Solid, Dashed, or Symbol. Defaults to Solid.
+- `period` (number): The length of one period (Dashed and Symbol line types).
+- `height` (number): The height of the symbol line (Symbol line type only).
+- `dashItems` (array of LineDashItem): Dash-gap pairs describing one period (Dashed line type only).
+- `lineItems` (array of LineSymbolItemData): Symbol items describing one period (Symbol line type only).
+
 ### LineDashItem
 
 object
 - `dash` (number, required): Length of the visible part of the item.
 - `gap` (number, required): Length of the invisible part of the item.
+
+### FillCreationData
+
+object: Data to create a Fill.
+- `attributeId` (AttributeId): Indentifier of the existing Fill to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Fill to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.
+- `subType` (FillSubType): Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part.
+- `scaleWithPlan` (boolean): The fill is scale dependent.
+- `useForWalls` (boolean): This fill can be used for cut fills.
+- `useForDraft` (boolean): This fill can be used for drafting fills.
+- `useForCover` (boolean): This fill can be used for cover fills.
+- `horizontalSpacing` (number): The fill's spacing factor in the X direction (Vector fills).
+- `verticalSpacing` (number): The fill's spacing factor in the Y direction (Vector fills).
+- `angle` (number): The angle of the fill in radians (Vector, Symbol, and gradient fills).
+- `bitPattern` (string): 16 hex characters (8 bytes) describing the fill's bitmap pattern, one line of the pattern per byte, matching the Pattern field of the Attribute Manager XML export.
+- `gradientStart` (Coordinate2D): Gradient start point (LinearGradient/RadialGradient fills only).
+- `gradientEnd` (Coordinate2D): Gradient end point (LinearGradient/RadialGradient fills only).
+- `symbolOffset1` (Coordinate2D): First offset vector of the repeating symbol motif, X1/Y1 in the Fill Types dialog (Symbol fills only).
+- `symbolOffset2` (Coordinate2D): Second offset vector of the repeating symbol motif, X2/Y2 in the Fill Types dialog (Symbol fills only).
+- `percent` (number): Translucency percentage [0..1] (gradient and Solid fills). A Solid fill with a percent below 1 is created as a percent fill (like the 25 % fill), 1 makes it a full Solid fill.
+- `texture` (Texture): Used for Image and gradient fills. Only name, rotationAngle, xSize, ySize, mirrorX, and mirrorY are used for Fills.
+- `lineItems` (array of FillLineItem): Vectorial fill line items (Vector fills only).
+- `symbolLines` (array of FillSymbolLine): Line items of the fill's repeating symbol pattern (Symbol fills only).
+- `symbolArcs` (array of FillSymbolArc): Arc items of the fill's repeating symbol pattern (Symbol fills only).
+- `symbolHotspots` (array of Coordinate2D): Hotspot coordinates of the fill's repeating symbol pattern (Symbol fills only).
+- `symbolSolidFills` (array of FillSymbolSolidFill): Filled polygons of the fill's repeating symbol pattern (Symbol fills only), as GetFills returns them.
 
 ### FillLineItem
 
@@ -523,6 +441,84 @@ object: A filled polygon of a symbol fill's pattern (sfill_SolidFills with sfill
 - `coordinates` (array of Coordinate2D, required)
 - `subPolygons` (array of integer, required): 1-based index of the last coordinate of each contour (the outline first, then the holes).
 - `arcs` (array of PolyArc)
+
+### ZoneCategoryCreationData
+
+object: Data to create a Zone Category.
+- `attributeId` (AttributeId): Indentifier of the existing Zone Category to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Zone Category to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Zone Category with the given name will be overwritten. It must not be empty.
+- `categoryCode` (string): Code of the Zone Category.
+- `color` (ColorRGB)
+- `stampName` (string): Document name of the zone stamp library part (GSM) to use, e.g. the value returned by GetZoneCategories or shown as StampDocumentName in an Attribute Manager XML export. Only used together with stampMainGuid/stampRevGuid; ignored otherwise.
+- `stampMainGuid` (string): Main GUID of the zone stamp library part to use, e.g. the value returned by GetZoneCategories for an existing Zone Category or shown as MainGuid in an Attribute Manager XML export. If omitted, the stamp is copied from the Zone Category being overwritten, or from an existing Zone Category of the project when creating a new one.
+- `stampRevGuid` (string): Revision GUID of the zone stamp library part to use, e.g. the value shown as RevGuid in an Attribute Manager XML export. Required together with stampMainGuid.
+
+### MEPSystemCreationData
+
+object: Data to create an MEP System.
+- `attributeId` (AttributeId): Indentifier of the existing MEP System to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing MEP System to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing MEP System with the given name will be overwritten. It must not be empty.
+- `domain` (MEPDomain): Only elements belonging to the same domain can use this system.
+- `contourPen` (integer): The index of the contour pen [1..255].
+- `fillPen` (integer): The index of the fill (foreground) pen [1..255].
+- `fillBackgroundPen` (integer): The index of the background pen [0..255]. 0 means transparent background.
+- `centerLinePen` (integer): The index of the center line pen [1..255].
+- `fillId` (AttributeIdArrayItem): Identifier of the fill pattern attribute.
+- `centerLineTypeId` (AttributeIdArrayItem): Identifier of the center line type attribute.
+- `materialId` (AttributeIdArrayItem): Identifier of the surface (material) attribute applied to the 3D model of the elements of the system.
+- `insulationMaterialId` (AttributeIdArrayItem): Identifier of the surface (material) attribute applied to the insulation of the elements of the system.
+
+### PenTableCreationData
+
+object: Data to create a Pen Table.
+- `attributeId` (AttributeId): Indentifier of the existing Pen Table to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Pen Table to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Pen Table with the given name will be overwritten. It must not be empty.
+- `isActiveForModel` (boolean): Make this the active Pen Table for the model window. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one.
+- `isActiveForLayout` (boolean): Make this the active Pen Table for layouts. Defaults to false for a new Pen Table, or to the current value when overwriting an existing one.
+- `sourceAttributeId` (AttributeIdArrayItem): Identifier of the Pen Table whose 255 pens are used as the starting point, before the pens listed in the pens array are applied on top. Defaults to the Pen Table being overwritten itself (so unlisted pens keep their current color/width/description), or an arbitrary existing Pen Table in the project when creating a brand new one (or a plain black, 0.1 mm pen for all 255 if the project has no Pen Table at all yet).
+- `pens` (array of PenData): The pens to set in the Pen Table, on top of the 255 pens copied from sourceAttributeId (or the current Pen Table, or an arbitrary existing one - see sourceAttributeId). Only list the pens you actually want to change.
+
+### ProfileCreationData
+
+object: Data to create or modify a Profile. Its geometry (the cross-section shape) comes from sourceAttributeId (an existing Profile's geometry, copied), from newSkins (AC27+ only, caller-supplied polygon geometry), or both combined. When creating a brand-new Profile (overwriteExisting false, or true but no existing match), at least one of the two must be given. When overwriteExisting targets an existing Profile, both are optional - the existing Profile's own current geometry is preserved by default (e.g. to change only wallType, or to add newSkins on top of the unchanged existing shape). skinOverrides and newSkins' edgeOverrides target skins/edges by the identifiers/indices GetProfiles reports.
+- `attributeId` (AttributeId): Indentifier of the existing Profile to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Profile to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Profile with the given name will be overwritten. It must not be empty.
+- `sourceAttributeId` (AttributeIdArrayItem): Identifier of an existing Profile whose geometry (cross-section shape) will be copied as the starting point. Optional if newSkins is given: omit it to build the Profile's geometry entirely from newSkins instead of copying anything (AC27+ only).
+- `wallType` (boolean): Profile available for walls. Defaults to the source Profile's value.
+- `beamType` (boolean): Profile available for beams. Defaults to the source Profile's value.
+- `coluType` (boolean): Profile available for columns. Defaults to the source Profile's value.
+- `handrailType` (boolean): Profile available for handrails. Defaults to the source Profile's value.
+- `otherGDLObjectType` (boolean): Profile available for other GDL based objects. Defaults to the source Profile's value.
+- `skinOverrides` (array of object): Modifications to apply to specific skins of the copied geometry, e.g. to change a skin's building material without rebuilding the profile's shape. Each skinId comes from a prior GetProfiles call's skins[].skinId on the source Profile (or, when overwriteExisting is true, on the Profile being overwritten).
+  - `skinId` (string, required): Identifies which skin to modify, from GetProfiles' skins[].skinId.
+  - `buildingMaterialId` (AttributeIdArrayItem)
+  - `surfaceId` (AttributeIdArrayItem)
+  - `fillId` (AttributeIdArrayItem)
+  - `contourPen` (integer)
+  - `contourLineTypeId` (AttributeIdArrayItem)
+  - `isCore` (boolean)
+  - `isFinish` (boolean)
+  - `visibleCutEndLines` (boolean)
+  - `cutEndLinePen` (integer)
+  - `cutEndLineTypeId` (AttributeIdArrayItem)
+  - `areaMethod` (ProfileAreaMethod): Sets the component area method of this skin (read it with GetProfiles' skins[].areaMethod). None removes it.
+  - `edgeOverrides` (array of ProfileEdgeOverride): Modifications to specific edges of this skin, targeted by their position (0-based) in GetProfiles' skins[].edges.
+- `moveVertices` (array of object): Moves vertices of the copied (or, when overwriting, the preserved existing) geometry in place, e.g. to change the height of a wall profile by moving its top band, without rebuilding its skins: the skins keep their skinIds, edges and edge settings, so the profileModifiers, the stretch zones and every edge flag are kept. Applied in order, after skinOverrides and before newSkins. Hotspots and fixed modifier anchors inside the region are moved too, and so is a stretch zone limit inside it: a vertical stretch zone limit (a height) when the region has no xMin/xMax, a horizontal one when it has no yMin/yMax.
+  - `region` (object): Selects the vertices to move: those with xMin <= x <= xMax and yMin <= y <= yMax, in the coordinates GetProfiles reports in skins[].outlineCoords. Each omitted bound leaves that side open, so { "yMin": 2.5 } selects every vertex at or above 2.5. Omit region to move every vertex.
+  - `vector` (Coordinate2D, required): The displacement of the selected vertices.
+  - `skinIds` (array of string): Moves only the vertices of these skins (GetProfiles' skins[].skinId). Omit to move the vertices of every skin.
+- `newSkins` (array of ProfileSkinData): AC27+ only. Adds brand-new skins built from caller-supplied polygon geometry, instead of (or in addition to) whatever was copied from sourceAttributeId. Combine with sourceAttributeId to add skins to a copied Profile, or omit sourceAttributeId to build a Profile's geometry entirely from newSkins.
+- `replaceSkins` (boolean): AC27+ only. When overwriteExisting targets an existing Profile, discard every one of its existing skins (and any sourceAttributeId geometry given alongside it) before applying newSkins, instead of adding newSkins on top of the preserved existing geometry. Use this to fully replace a Profile's cross-section with a caller-authored shape while keeping its guid and scalar fields (wallType etc.) - e.g. to sync a Profile's geometry from another project, where sourceAttributeId can't be used because it only resolves within the same file. Also discards any existing profileModifiers, since those are tied to the specific geometry being replaced. Ignored when creating a brand-new Profile (there is nothing to discard yet).
+- `openingReferenceLines` (array of ProfileOpeningReferenceLine): Replaces every opening reference line of the Profile (Profile Editor, "Opening Reference"; read them with GetProfiles' openingReferenceLines) with these lines; an empty array removes them all, so doors and windows in walls with this Profile are placed by its bounding box again. Omit to keep the lines the copied or overwritten Profile has. A wall profile normally has two, one on each side. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates; the new lines take the pen and line type of the Profile's existing opening reference lines.
+- `newProfileModifiers` (array of ProfileModifierCreationData): Adds offset modifiers (Profile Manager, Modifiers) to the Profile, read back with GetProfiles' profileModifiers. Applied after skinOverrides, moveVertices and newSkins, so edges and anchors refer to the final shape; their skinIds come from GetProfiles, so a Profile built from newSkins gets its modifiers in a second CreateProfiles call with overwriteExisting. A modifier's value is the distance its dimension measures on the shape: draw the shape so it measures the default value you want. Archicad has no function to delete one modifier: to remove modifiers, rebuild the Profile with replaceSkins (which drops them all) and add the ones to keep again.
+- `renameProfileModifiers` (array of ProfileModifierRename): Renames offset modifiers of the Profile. Applied before newProfileModifiers.
+- `stretchZones` (ProfileStretchZonesData)
+- `nominalSize` (ProfileNominalSize): Sets the nominal width and height lines of the Profile (Profile Editor; read them with GetProfiles' nominalSize) at these positions, replacing the ones it has. right must be greater than left and top greater than bottom. Applied after skinOverrides, moveVertices and newSkins, in their final coordinates. Omit to keep the Profile's nominal size lines.
+- `addHotspots` (array of Coordinate2D): Adds hotspots to the Profile at these positions (Profile Editor; read them with GetProfiles' hotspots), in the final coordinates after skinOverrides, moveVertices and newSkins. The Profile's existing hotspots are kept: Archicad ties a hotspot on a skin vertex to that vertex, and the Archicad API cannot tie it again once removed, so hotspots cannot be removed or moved here. New hotspots take the settings of the Profile's first hotspot.
 
 ### ProfileOpeningReferenceLine
 
@@ -569,6 +565,76 @@ object: One end of an offset modifier's dimension. Fixed: a point (position). Ve
 - `vertexIndex` (integer): The vertex of a Vertex anchor: its position in the skin's outlineCoords.
 - `edgeIndex` (integer): The edge of an Edge anchor: edge i runs from outlineCoords[i] to outlineCoords[i + 1].
 - `positiveSideOnRight` (boolean): Edge anchor: whether the dimension grows to the right of the edge, seen from its start to its end. CreateProfiles sets it so the value grows as the edge moves away from the other anchor when it is omitted.
+
+### CompositeCreationData
+
+object: Data to create a Composite.
+- `attributeId` (AttributeId): Indentifier of the existing Composite to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Composite to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Composite with the given name will be overwritten. It must not be empty.
+- `useWith` (array of string): Array of types the composite can used with. If omitted when overwriting an existing Composite, its current setting is kept.
+- `skins` (array of object): Array of skin data. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current skins are kept.
+  - `type` (string, required): Skin type (Core, Finish, or Other)
+  - `buildingMaterialId` (AttributeIdArrayItem, required)
+  - `framePen` (integer, required): Skin frame pen index.
+  - `thickness` (number, required): Skin thickness (in meters).
+- `separators` (array of object): Array of skin separator data. The number of items must be the number of skins plus one. Required when creating a new Composite. If omitted when overwriting an existing Composite, its current separators are kept (only possible if the number of skins does not change).
+  - `lineTypeId` (AttributeIdArrayItem, required)
+  - `linePen` (integer, required): Separator line pen index.
+
+### SurfaceCreationData
+
+object: Data to create a surface.
+- `attributeId` (AttributeId): Indentifier of the existing Surface to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing surface to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing surface with the given name will be overwritten. It must not be empty.
+- `materialType` (SurfaceType)
+- `ambientReflection` (number): Ambient percentage [0..100].
+- `diffuseReflection` (number): Diffuse percentage [0..100].
+- `specularReflection` (number): Specular percentage [0..100].
+- `transparency` (number): Transparency percentage [0..100].
+- `shine` (number): The shininess factor multiplied by 100 [0..10000].
+- `transparencyAttenuation` (number): Transparency attenuation multiplied by 100 [0..10000].
+- `emissionAttenuation` (number): Emission attenuation multiplied by 100 [0..10000].
+- `surfaceColor` (ColorRGB)
+- `specularColor` (ColorRGB)
+- `emissionColor` (ColorRGB)
+- `fillId` (AttributeIdArrayItem)
+- `texture` (Texture)
+
+### LayerCreationData
+
+object: Data to create a Layer.
+- `attributeId` (AttributeId): Indentifier of the existing Layer to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Layer to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Layer with the given name will be overwritten. It must not be empty.
+- `isHidden` (boolean): Hide/Show.
+- `isLocked` (boolean): Lock/Unlock.
+- `isWireframe` (boolean): Force the model to wireframe.
+- `intersectionGroupNr` (integer): Intersection group. Elements on layers having the same group will be intersected.
+
+### BuildingMaterialCreationData
+
+object: Data to create a Building Material.
+- `attributeId` (AttributeId): Indentifier of the existing Building Material to overwrite, ignored if overwriteExisting is false.
+- `index` (string): Index of the existing Building Material to overwrite, ignored if overwriteExisting is false.
+- `name` (string, required): Name. If overwriteExisting is true, then the existing Building Material with the given name will be overwritten. It must not be empty.
+- `id` (string): Identifier.
+- `manufacturer` (string): Manufacturer.
+- `description` (string): Decription.
+- `connPriority` (integer): Intersection priority.
+- `cutFillIndex` (integer): Index of the Cut Fill.
+- `cutFillPen` (integer): Cut Fill Foreground Pen.
+- `cutFillBackgroundPen` (integer): Cut Fill Background Pen.
+- `cutSurfaceIndex` (integer): Index of the Cut Surface.
+- `thermalConductivity` (number): Thermal Conductivity.
+- `density` (number): Density.
+- `heatCapacity` (number): Heat Capacity.
+- `embodiedEnergy` (number): Embodied Energy.
+- `embodiedCarbon` (number): Embodied Carbon.
+- `showUncutLines` (boolean): Show Contours in Model Views.
+- `collisionDetection` (boolean): Whether the Building Material participates in collision detection.
+- `cutFillOrientation` (CutFillOrientation): ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill.
 
 ### Guid
 
@@ -653,7 +719,7 @@ object: RGB color.
 ### Texture
 
 object: Texture parameters
-- `name` (string, required): The filename of the texture in the library (without extension).
+- `name` (string, required): The filename of the texture in the library (without extension). An overwritten Surface takes the picture of this name, and an empty name removes its texture. A flag given as false is switched off, a flag left out is kept.
 - `rotationAngle` (number): Rotation angle in radians.
 - `xSize` (number): X size of the picture in model space, by default 1.
 - `ySize` (number): Y size of the picture in model space, by default 1.
@@ -751,7 +817,7 @@ string ("Left", "Right"): Which way Archicad moves the edge for a growing value,
 
 ### BuildingMaterialPhysicalPropertiesList
 
-array of BuildingMaterialPhysicalPropertiesArrayItem: A list of building material physical properties
+array of BuildingMaterialPhysicalPropertiesOrError: A list of building material physical properties, one item for each attribute of the input, in the same order; an error for an attribute that cannot be read.
 
 ### BuildingMaterialPhysicalPropertiesArrayItem
 

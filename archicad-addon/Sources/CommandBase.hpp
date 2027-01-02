@@ -278,6 +278,8 @@ GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::Objec
 // Names the fields of those two marked in mask that differ between wanted and got (empty: none).
 GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+// Adds "anchorPosition", the point CreateColumns and ModifyColumns place the column by (#3008).
+void AddColumnAnchorPosition (const API_ColumnType& column, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
 void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
@@ -299,9 +301,11 @@ API_OverriddenAttribute GetOverriddenMaterialFromObjectState (const GS::ObjectSt
 GS::ObjectState CreateOverriddenPenObjectState (const API_OverriddenPen& pen);
 API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os);
 // The guid of a Model View Options combination read by index with ACAPI_Navigator_ModelViewOptions_Get
-// (name is the uniStringNamePtr it filled). Archicad 29 leaves head.guid empty there (#3482), so it is then
-// asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid that search gives
-// for another index is not taken. APINULLGuid when Archicad gives none.
+// (name is the uniStringNamePtr it filled). A combination has no guid of its own ("Model View Options do not
+// have own GUID", APIdefs_Attributes.h, AC27 to AC30): Archicad 28 to 30 leave head.guid empty there (#3482,
+// #4163), so it is then asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid
+// that search gives for another index is not taken. In Archicad 28 and 30 it gives none either, by index, by
+// name and by both (#4163). APINULLGuid when Archicad gives none.
 API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name);
 // Adds modelViewOptionId to os only when the combination has a guid, so no command returns an empty id
 // that it would then refuse as input.
@@ -432,6 +436,15 @@ GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_El
 // sizeof the type struct of a Line, PolyLine, Arc, Circle or Spline (0 for other element types).
 size_t LineFamilyTypeSize (const API_Elem_Head& head);
 
+// The Bezier handles of a Spline's points (#/SplineBezierHandle: direction, previousLength,
+// nextLength; API_SplineDir dirAng, lenPrev, lenNext), one per point of its coords memo.
+// SetSplineBezierDirs allocates memo.bezierDirs from them (false when out of memory).
+// GetSplineBezierHandlesNotKept reads the spline's memo back and names, with both values, each
+// handle that differs from the given ones (directions compared modulo a full turn); empty when
+// Archicad kept them all.
+bool          SetSplineBezierDirs (const GS::Array<GS::ObjectState>& handles, API_ElementMemo& memo);
+GS::UniString GetSplineBezierHandlesNotKept (const API_Guid& splineGuid, const GS::Array<GS::ObjectState>& handles);
+
 struct Story {
     Story (short _index, double _level)
         : index (_index)
@@ -448,6 +461,15 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// Maps an arc given by begIndex/endIndex, 0-based into a closed contour of nVertices points, onto the
+// edge it lies on, returned forward (i -> i+1, the closing edge ending at index nVertices); outReversed
+// is true when it was given backwards, and its arcAngle must then be negated. False when the arc is not
+// on an edge of the contour. Used by CreateProfiles, the fill commands and SetOpeningDetails.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed);
+// The main GUID of the built-in railing component subtype with the international name subtypeName
+// ("Railing Rail Component", "Railing Post Component", "Railing End Component"), the same in every
+// language's library while its name is not. Null when subtypeName is none of these or Archicad gives none.
+GS::Guid GetBuiltInRailingSubtypeMainGuid (const GS::UniString& subtypeName);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
@@ -460,6 +482,8 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// The four-character code of an element variation ('CRWD' is "CRWD"); empty for APIVarId_Generic.
+GS::UniString ToolVariationToString (API_ElemVariationID variationID);
 // The same name for an element of type typeID (GetElemTypeId of its header, or the type read from the
 // element), except that an MEP element (API_ExternalElemID with an MEP class ID, Archicad 28 or later)
 // gets its MEP type as GetMEPElements names it ("RigidSegment", "Terminal", ...) instead of "Unknown"
@@ -665,8 +689,8 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
 // The kind of the current window ("section", "3D document", ...) when it is a viewpoint that is not
-// set to Auto-rebuild Model: changing its renovation filter makes Archicad open a modal warning that a
-// JSON command cannot answer (#3107). Nothing otherwise. Defined in NavigatorCommands.cpp.
+// set to Auto-rebuild Model: changing its renovation filter (#3107) or its graphic override combination
+// (#4038) makes Archicad open a modal warning that a JSON command cannot answer. Nothing otherwise. Defined in NavigatorCommands.cpp.
 GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ();
 
 // The names of every Favorite of the project. From Archicad 29 the Favorite manager lists them all, also
@@ -733,6 +757,25 @@ GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo
 inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
 {
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
+}
+
+// Calls an Archicad API function that may throw a C++ exception out of Archicad and returns its
+// error code, or APIERR_GENERAL with `outThrown` set when it threw. Uncaught, such an exception ended
+// the undoable command or closed Archicad; caught, only that one item gets an error. Found in
+// ACAPI_GraphicalOverride_CreateOverrideRule / ChangeOverrideRule for a criterion they cannot use
+// (e.g. "is not" on a multiple choice option set property, Archicad 29), and in the cut functions
+// of ACAPI_CuttingPlane for a mesh with smooth ridges and a level line (MeshBodyEditor::
+// PgonToPolygon2DData, Archicad 29, #4533). An access violation is no C++ exception and is not caught.
+template <typename ApiCall>
+GSErrCode CallCatchingArchicadException (const ApiCall& apiCall, bool& outThrown)
+{
+    outThrown = false;
+    try {
+        return apiCall ();
+    } catch (...) {
+        outThrown = true;
+        return APIERR_GENERAL;
+    }
 }
 
 // Makes one database of a scan over every view and layout database the current one, and tells

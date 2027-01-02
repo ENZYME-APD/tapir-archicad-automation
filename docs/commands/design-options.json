@@ -923,26 +923,10 @@
        "type": "object",
        "oneOf": [
         {
-         "properties": {
-          "hotlinkNodeId": {
-           "$ref": "#/HotlinkNodeId"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "hotlinkNodeId"
-         ]
+         "$ref": "#/HotlinkDesignOptionsByNode"
         },
         {
-         "properties": {
-          "elementId": {
-           "$ref": "#/ElementId"
-          }
-         },
-         "additionalProperties": false,
-         "required": [
-          "elementId"
-         ]
+         "$ref": "#/HotlinkDesignOptionsByElement"
         }
        ]
       }
@@ -1904,6 +1888,30 @@
     "Missing"
    ],
    "description": "MainModelOnly: the view shows only the main model, no design option. Standard: the view shows a design option combination. Custom: the view shows a set of design options modified by the user, without a name. Missing: the combination of the view was deleted."
+  },
+  "HotlinkDesignOptionsByNode": {
+   "type": "object",
+   "properties": {
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "hotlinkNodeId"
+   ]
+  },
+  "HotlinkDesignOptionsByElement": {
+   "type": "object",
+   "properties": {
+    "elementId": {
+     "$ref": "#/ElementId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "elementId"
+   ]
   },
   "Guid": {
    "type": "string",

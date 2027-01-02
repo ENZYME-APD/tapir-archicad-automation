@@ -1,0 +1,126 @@
+{
+  "title": "ChangeWindow opens a story and a rotated view of the View Map by their navigatorItemId in every Archicad version, and refuses a folder (#4672)",
+  "minTapir": "3.2.1",
+  "steps": [
+    {
+      "id": "a wall so that the view has an extent",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 640, "y": 610 }, "endCoordinate": { "x": 652, "y": 610 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" } ]
+    },
+    {
+      "id": "a story of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the stories group of the project is a story" }
+      ]
+    },
+    {
+      "id": "the story's floor plan by its navigatorItemId",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorItemId": { "guid": "${story}" } },
+      "expect": [ { "path": "success", "eq": true, "name": "the story is opened" } ]
+    },
+    {
+      "id": "the floor plan is in front, unrotated",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "transformations[0].rotation", "approx": 0, "tol": 0.000001, "name": "floor plan not rotated" } ]
+    },
+    {
+      "id": "folder at the View Map root",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderName": "TapirCheck ChangeWindow navigator item" },
+      "save": { "folder": "navigatorItemId.guid" },
+      "expect": [ { "path": "navigatorItemId.guid", "exists": true, "name": "folder created" } ]
+    },
+    {
+      "id": "view of the story",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${story}" }, "parentNavigatorItemId": { "guid": "${folder}" }, "name": "TapirCheck ChangeWindow navigator item view" }
+        ]
+      },
+      "save": { "view": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [ { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "view created" } ]
+    },
+    {
+      "id": "rotate the view by 1 rad",
+      "command": "SetViewRotation",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorItemIdsWithRotation": [ { "navigatorItemId": { "guid": "${view}" }, "rotation": 1.0 } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true } ]
+    },
+    {
+      "id": "open the rotated view by its navigatorItemId",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorItemId": { "guid": "${view}" } },
+      "expect": [ { "path": "success", "eq": true, "name": "the view is opened" } ]
+    },
+    {
+      "id": "the window shows the rotation the view is saved with",
+      "command": "GetView2DTransformations",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "transformations[0].rotation", "ne": 0, "name": "the opened view is rotated" } ]
+    },
+    {
+      "id": "the folder is refused",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${folder}" } },
+      "expect": [
+        { "path": "success", "eq": false, "name": "a folder opens no window" },
+        { "path": "error.message", "contains": "must be a view or viewpoint", "name": "saying why" }
+      ]
+    },
+    {
+      "id": "back to the story's floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${story}" } },
+      "expect": [ { "path": "success", "eq": true } ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetViewRotation",
+      "params": { "navigatorItemIdsWithRotation": [ { "navigatorItemId": { "guid": "${view}" }, "rotation": 0.0 } ] }
+    },
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ] }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] }
+    }
+  ]
+}

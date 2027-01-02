@@ -1,0 +1,27 @@
+# Cloudflare Workers config for the share service (setup: README.md).
+name = "tapir-share"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+# The service answers on https://tapir-share.<account>.workers.dev; the add-on finds that
+# address in docs/scripts/share/service.json (https://archicad-api.com/scripts/share/service.json).
+workers_dev = true
+
+# Nothing is logged: no request logs, no traces, no Logpush.
+[observability]
+enabled = false
+logs = { enabled = false, invocation_logs = false }
+
+[vars]
+GITHUB_REPOSITORY = "ENZYME-APD/tapir-archicad-automation"
+# At most this many shares a day, counted in SHARE_COUNTS (one number per day, nothing else).
+MAX_SHARES_PER_DAY = "20"
+
+# The daily count. Create it once with `npx wrangler kv namespace create SHARE_COUNTS`
+# and put its id here; without it there is no daily cap.
+# [[kv_namespaces]]
+# binding = "SHARE_COUNTS"
+# id = "<the namespace id>"
+
+# Secrets (npx wrangler secret put <name>), never written here:
+#   GITHUB_TOKEN       fine-grained token, Issues: Read and write, this repository only
+#   SHARE_KEY_SECRET   a long random string; changing it makes every share's key invalid

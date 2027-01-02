@@ -9,6 +9,18 @@
     "entry": "WallClearance.py",
     "versions": [
         {
+            "version": "1.0.2",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Current story now takes only the doors, windows and objects whose home story it is: before, a door or window of another story in a wall several stories high was checked with them, and Apply could move it."
+        },
+        {
+            "version": "1.0.1",
+            "archicadVersions": [25, 26, 27, 28, 29, 30],
+            "minTapirVersion": "1.8.1",
+            "changelog": "Measures right where it was wrong: curved walls and round columns to their curved face instead of the straight line between their corners; doors and windows by their opening, no longer with the swing of the door; walls and columns that reach up from the story below, and doors placed on an upper story of a wall several stories high, which were left out; walls lower than the cut height on the side they are on; how deep an element reaches into a composite wall. An object is no longer pushed into a neighbour of the same depth, such as the next cabinet along a wall."
+        },
+        {
             "version": "1.0.0",
             "archicadVersions": [25, 26, 27, 28, 29, 30],
             "minTapirVersion": "1.8.1",

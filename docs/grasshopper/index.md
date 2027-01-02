@@ -20,6 +20,10 @@ Each component sends a Tapir command to Archicad and gives you the answer as Gra
 
 Which Tapir commands have a component, and which settings each covers, is on the [Grasshopper coverage](https://archicad-api.com/gh-coverage/) page.
 
+A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.
+
+An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose **Add options lists**. The lists of the project are read from Archicad; right-click a list to read it again.
+
 Every component with its inputs, outputs and JSON keys is in the [Grasshopper components](https://archicad-api.com/grasshopper-components/) reference.
 
 Coming from Revit and Dynamo? [Dynamo for Archicad](https://archicad-api.com/dynamo-for-archicad/) compares Grasshopper with the other ways Archicad offers.
@@ -67,6 +71,8 @@ Tool components
 **Create** **Makes new elements**From the geometry inputs, starting from the tool's defaults or from a `FavoriteName`.
 
 Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.
+
+Prefer plain inputs to JSON? The **Settings** component turns one panel of a tool's settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel's input. Pick the tool and the panel in its menu. **Read Settings** splits a panel's JSON output the same way.
 
 **Note** Some tool components, such as Walls and Slabs, remember the elements their Create made, in the `.gh` file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component's menu.
 

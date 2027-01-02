@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Texts tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class ModifyTextsComponent : ModifyElementsComponentBase
     {
         public override string CommandName => "ModifyTexts";
@@ -10,6 +14,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public ModifyTextsComponent()
             : base(
                 "ModifyTexts",
+                "Replaced by the Texts component. " +
                 "Modify standalone Text elements. Only the connected optional inputs are changed on the " +
                 "elements. A change of the text, or of the pen, font, face or height, rebuilds the content as " +
                 "one paragraph, which makes the element auto-width unless a width is given; the other inputs leave the content as it is. Multi-run content (runs), effects, the text frame, " +
@@ -18,6 +23,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementModification)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "textsWithDetails";
 

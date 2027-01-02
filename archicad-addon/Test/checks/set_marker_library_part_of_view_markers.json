@@ -1,0 +1,770 @@
+{
+  "title": "SetMarkerLibraryPartOfElements changes the marker of Details and Worksheets, the marker and story handle marker of Sections, Elevations and Interior Elevation segments, and the common marker of Interior Elevations (#4611)",
+  "minTapir": "3.2.0",
+  "steps": [
+    {
+      "id": "detail marker",
+      "command": "CreateDetailMarkers",
+      "params": {
+        "detailMarkersData": [
+          {
+            "clipPolygon": [ { "x": 1940.0, "y": 1900.0 }, { "x": 1944.0, "y": 1900.0 }, { "x": 1944.0, "y": 1903.0 }, { "x": 1940.0, "y": 1903.0 } ],
+            "markerCoordinate": { "x": 1939.0, "y": 1899.0 },
+            "angle": 0.0,
+            "name": "TapirCheck marker detail",
+            "id": "TCVM-D",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "detail": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "detail marker created" }
+      ]
+    },
+    {
+      "id": "the detail marker's settings",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${detail}" } } ] },
+      "save": { "detailAngle": "detailsOfElements[0].details.angle" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.angle", "exists": true, "name": "the detail marker's angle is read" }
+      ]
+    },
+    {
+      "id": "[detail] the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${detail}" } } ] },
+      "save": { "detailMarker": "detailsOfElements[0].details.markerId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.markerId.guid", "exists": true, "name": "[detail] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[detail] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${detailMarker}" } } ] },
+      "save": { "detailMarkerParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[detail] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[detail] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckDetailMarker", "parentId": "${detailMarkerParent}", "path": "TapirCheckViewMarkers/TapirCheckDetailMarker.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[detail] library part created" }
+      ]
+    },
+    {
+      "id": "[detail] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${detail}" }, "libraryPartName": "TapirCheckDetailMarker" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[detail] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[detail] the marker read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${detail}" } } ] },
+      "save": { "detailMarkerAfter": "detailsOfElements[0].details.markerId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.markerId.guid", "exists": true, "name": "[detail] the element still has the marker" },
+        { "path": "detailsOfElements[0].details.angle", "eq": "${detailAngle}", "name": "[detail] the angle is as it was" }
+      ]
+    },
+    {
+      "id": "[detail] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${detailMarkerAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckDetailMarker", "name": "[detail] the marker read back uses TapirCheckDetailMarker" }
+      ]
+    },
+    {
+      "id": "worksheet marker",
+      "command": "CreateWorksheetMarkers",
+      "params": {
+        "worksheetMarkersData": [
+          {
+            "clipPolygon": [ { "x": 1950.0, "y": 1900.0 }, { "x": 1954.0, "y": 1900.0 }, { "x": 1954.0, "y": 1903.0 }, { "x": 1950.0, "y": 1903.0 } ],
+            "markerCoordinate": { "x": 1949.0, "y": 1899.0 },
+            "angle": 0.0,
+            "name": "TapirCheck marker worksheet",
+            "id": "TCVM-W",
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "worksheet": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "worksheet marker created" }
+      ]
+    },
+    {
+      "id": "[worksheet] the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${worksheet}" } } ] },
+      "save": { "worksheetMarker": "detailsOfElements[0].details.markerId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.markerId.guid", "exists": true, "name": "[worksheet] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[worksheet] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${worksheetMarker}" } } ] },
+      "save": { "worksheetMarkerParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[worksheet] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[worksheet] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckWorksheetMarker", "parentId": "${worksheetMarkerParent}", "path": "TapirCheckViewMarkers/TapirCheckWorksheetMarker.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[worksheet] library part created" }
+      ]
+    },
+    {
+      "id": "[worksheet] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${worksheet}" }, "libraryPartName": "TapirCheckWorksheetMarker" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[worksheet] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[worksheet] the marker read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${worksheet}" } } ] },
+      "save": { "worksheetMarkerAfter": "detailsOfElements[0].details.markerId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.markerId.guid", "exists": true, "name": "[worksheet] the element still has the marker" }
+      ]
+    },
+    {
+      "id": "[worksheet] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${worksheetMarkerAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckWorksheetMarker", "name": "[worksheet] the marker read back uses TapirCheckWorksheetMarker" }
+      ]
+    },
+    {
+      "id": "section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          {
+            "startCoordinate": { "x": 1900.0, "y": 1900.0 },
+            "endCoordinate": { "x": 1906.0, "y": 1900.0 },
+            "depth": 2.0,
+            "name": "TapirCheck marker section",
+            "id": "TCVM-S"
+          }
+        ]
+      },
+      "save": { "section": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the section's marker settings",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "save": {
+        "sectionSize": "detailsOfElements[0].markerSize",
+        "sectionHandleSize": "detailsOfElements[0].storyHandleMarkerSize"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].markerSize", "exists": true, "name": "the section's marker size is read" }
+      ]
+    },
+    {
+      "id": "[section] the present marker",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "save": { "sectionMarker": "detailsOfElements[0].middleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid", "exists": true, "name": "[section] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[section] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionMarker}" } } ] },
+      "save": { "sectionMarkerParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[section] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[section] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckSectionMarker", "parentId": "${sectionMarkerParent}", "path": "TapirCheckViewMarkers/TapirCheckSectionMarker.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[section] library part created" }
+      ]
+    },
+    {
+      "id": "[section] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${section}" }, "libraryPartName": "TapirCheckSectionMarker" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[section] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[section] the marker read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "save": { "sectionMarkerAfter": "detailsOfElements[0].middleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid", "exists": true, "name": "[section] the element still has the marker" },
+        { "path": "detailsOfElements[0].markerSize", "eq": "${sectionSize}", "name": "[section] markerSize is as it was" }
+      ]
+    },
+    {
+      "id": "[section] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionMarkerAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckSectionMarker", "name": "[section] the marker read back uses TapirCheckSectionMarker" }
+      ]
+    },
+    {
+      "id": "[section story handle] the present marker",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "save": { "sectionHandle": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid", "exists": true, "name": "[section story handle] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[section story handle] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionHandle}" } } ] },
+      "save": { "sectionHandleParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[section story handle] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[section story handle] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckSectionHandle", "parentId": "${sectionHandleParent}", "path": "TapirCheckViewMarkers/TapirCheckSectionHandle.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[section story handle] library part created" }
+      ]
+    },
+    {
+      "id": "[section story handle] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${section}" }, "libraryPartName": "TapirCheckSectionHandle", "marker": "StoryHandle" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[section story handle] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[section story handle] the marker read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "save": { "sectionHandleAfter": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid", "exists": true, "name": "[section story handle] the element still has the marker" },
+        { "path": "detailsOfElements[0].markerSize", "eq": "${sectionSize}", "name": "[section story handle] markerSize is as it was" },
+        { "path": "detailsOfElements[0].storyHandleMarkerSize", "eq": "${sectionHandleSize}", "name": "[section story handle] storyHandleMarkerSize is as it was" }
+      ]
+    },
+    {
+      "id": "[section story handle] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${sectionHandleAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckSectionHandle", "name": "[section story handle] the marker read back uses TapirCheckSectionHandle" }
+      ]
+    },
+    {
+      "id": "[section] a common marker is refused",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${section}" }, "libraryPartName": "TapirCheckSectionMarker", "marker": "Common" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a section has no common marker" }
+      ]
+    },
+    {
+      "id": "interior elevation",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [ { "x": 1900.0, "y": 1940.0 }, { "x": 1906.0, "y": 1940.0 } ],
+            "depth": 1.0,
+            "name": "TapirCheck marker IE",
+            "id": "TCVM-I"
+          }
+        ]
+      },
+      "save": { "ie": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "interior elevation created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the interior elevation's marker settings",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": {
+        "ieSize": "detailsOfElements[0].details.commonMarkerSize",
+        "iePen": "detailsOfElements[0].details.commonMarkerPenIndex"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "exists": true, "name": "the common marker's size is read" }
+      ]
+    },
+    {
+      "id": "[interior elevation] a segment marker without segmentIndex is refused",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${ie}" }, "libraryPartName": "TapirCheckSectionMarker" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an interior elevation needs segmentIndex for a segment's marker" },
+        { "path": "executionResults[0].error.message", "contains": "segmentIndex", "name": "the refusal names segmentIndex" }
+      ]
+    },
+    {
+      "id": "[interior elevation common marker] the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": { "ieCommon": "detailsOfElements[0].details.commonMarkerGuid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.commonMarkerGuid", "exists": true, "name": "[interior elevation common marker] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[interior elevation common marker] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ieCommon}" } } ] },
+      "save": { "ieCommonParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[interior elevation common marker] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[interior elevation common marker] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckInteriorElevationCommonMarker", "parentId": "${ieCommonParent}", "path": "TapirCheckViewMarkers/TapirCheckInteriorElevationCommonMarker.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[interior elevation common marker] library part created" }
+      ]
+    },
+    {
+      "id": "[interior elevation common marker] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${ie}" }, "libraryPartName": "TapirCheckInteriorElevationCommonMarker", "marker": "Common" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[interior elevation common marker] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[interior elevation common marker] the marker read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": { "ieCommonAfter": "detailsOfElements[0].details.commonMarkerGuid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.commonMarkerGuid", "exists": true, "name": "[interior elevation common marker] the element still has the marker" },
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "eq": "${ieSize}", "name": "[interior elevation common marker] commonMarkerSize is as it was" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${iePen}", "name": "[interior elevation common marker] commonMarkerPenIndex is as it was" }
+      ]
+    },
+    {
+      "id": "[interior elevation common marker] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ieCommonAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckInteriorElevationCommonMarker", "name": "[interior elevation common marker] the marker read back uses TapirCheckInteriorElevationCommonMarker" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment marker] the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": { "ieSegmentMarker": "detailsOfElements[0].details.segments[0].settings.middleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.middleMarkerElementId.elementId.guid", "exists": true, "name": "[interior elevation segment marker] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment marker] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ieSegmentMarker}" } } ] },
+      "save": { "ieSegmentMarkerParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[interior elevation segment marker] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment marker] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckInteriorElevationMarker", "parentId": "${ieSegmentMarkerParent}", "path": "TapirCheckViewMarkers/TapirCheckInteriorElevationMarker.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[interior elevation segment marker] library part created" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment marker] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${ie}" }, "libraryPartName": "TapirCheckInteriorElevationMarker", "segmentIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[interior elevation segment marker] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment marker] the marker read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": { "ieSegmentMarkerAfter": "detailsOfElements[0].details.segments[0].settings.middleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.middleMarkerElementId.elementId.guid", "exists": true, "name": "[interior elevation segment marker] the element still has the marker" },
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "eq": "${ieSize}", "name": "[interior elevation segment marker] commonMarkerSize is as it was" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${iePen}", "name": "[interior elevation segment marker] commonMarkerPenIndex is as it was" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment marker] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ieSegmentMarkerAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckInteriorElevationMarker", "name": "[interior elevation segment marker] the marker read back uses TapirCheckInteriorElevationMarker" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment story handle] the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": { "ieSegmentHandle": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerElementId.elementId.guid", "exists": true, "name": "[interior elevation segment story handle] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment story handle] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ieSegmentHandle}" } } ] },
+      "save": { "ieSegmentHandleParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[interior elevation segment story handle] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment story handle] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckInteriorElevationHandle", "parentId": "${ieSegmentHandleParent}", "path": "TapirCheckViewMarkers/TapirCheckInteriorElevationHandle.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[interior elevation segment story handle] library part created" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment story handle] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${ie}" }, "libraryPartName": "TapirCheckInteriorElevationHandle", "marker": "StoryHandle", "segmentIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[interior elevation segment story handle] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment story handle] the marker read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "save": { "ieSegmentHandleAfter": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerElementId.elementId.guid", "exists": true, "name": "[interior elevation segment story handle] the element still has the marker" },
+        { "path": "detailsOfElements[0].details.commonMarkerSize", "eq": "${ieSize}", "name": "[interior elevation segment story handle] commonMarkerSize is as it was" },
+        { "path": "detailsOfElements[0].details.commonMarkerPenIndex", "eq": "${iePen}", "name": "[interior elevation segment story handle] commonMarkerPenIndex is as it was" }
+      ]
+    },
+    {
+      "id": "[interior elevation segment story handle] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ieSegmentHandleAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckInteriorElevationHandle", "name": "[interior elevation segment story handle] the marker read back uses TapirCheckInteriorElevationHandle" }
+      ]
+    },
+    {
+      "id": "elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          {
+            "startCoordinate": { "x": 1900.0, "y": 1920.0 },
+            "endCoordinate": { "x": 1906.0, "y": 1920.0 },
+            "depth": 2.0,
+            "name": "TapirCheck marker elevation",
+            "id": "TCVM-E"
+          }
+        ]
+      },
+      "save": { "elevation": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the elevation's marker settings",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "save": {
+        "elevationSize": "detailsOfElements[0].markerSize",
+        "elevationHandleSize": "detailsOfElements[0].storyHandleMarkerSize"
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].markerSize", "exists": true, "name": "the elevation's marker size is read" }
+      ]
+    },
+    {
+      "id": "[elevation] the present marker",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "save": { "elevationMarker": "detailsOfElements[0].middleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid", "exists": true, "name": "[elevation] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[elevation] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevationMarker}" } } ] },
+      "save": { "elevationMarkerParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[elevation] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[elevation] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckElevationMarker", "parentId": "${elevationMarkerParent}", "path": "TapirCheckViewMarkers/TapirCheckElevationMarker.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[elevation] library part created" }
+      ]
+    },
+    {
+      "id": "[elevation] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${elevation}" }, "libraryPartName": "TapirCheckElevationMarker" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[elevation] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[elevation] the marker read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "save": { "elevationMarkerAfter": "detailsOfElements[0].middleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].middleMarkerElementId.elementId.guid", "exists": true, "name": "[elevation] the element still has the marker" },
+        { "path": "detailsOfElements[0].markerSize", "eq": "${elevationSize}", "name": "[elevation] markerSize is as it was" }
+      ]
+    },
+    {
+      "id": "[elevation] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevationMarkerAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckElevationMarker", "name": "[elevation] the marker read back uses TapirCheckElevationMarker" }
+      ]
+    },
+    {
+      "id": "[elevation story handle] the present marker",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "save": { "elevationHandle": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid", "exists": true, "name": "[elevation story handle] the element has the marker" }
+      ]
+    },
+    {
+      "id": "[elevation story handle] the subtype of the present marker",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevationHandle}" } } ] },
+      "save": { "elevationHandleParent": "detailsOfElements[0].details.libPart.parentUnID.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.parentUnID.guid", "exists": true, "name": "[elevation story handle] the marker's library part is read" }
+      ]
+    },
+    {
+      "id": "[elevation story handle] a marker library part of that subtype",
+      "command": "CreateLibraryParts",
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckElevationHandle", "parentId": "${elevationHandleParent}", "path": "TapirCheckViewMarkers/TapirCheckElevationHandle.gsm", "a": 1.0, "b": 1.0, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].guid", "exists": true, "name": "[elevation story handle] library part created" }
+      ]
+    },
+    {
+      "id": "[elevation story handle] set the marker library part",
+      "command": "SetMarkerLibraryPartOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithMarkerLibraryPart": [
+          { "elementId": { "guid": "${elevation}" }, "libraryPartName": "TapirCheckElevationHandle", "marker": "StoryHandle" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "[elevation story handle] the marker takes the library part (before #4611 only windows, doors and skylights did)" }
+      ]
+    },
+    {
+      "id": "[elevation story handle] the marker read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevation}" } } ] },
+      "save": { "elevationHandleAfter": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid" },
+      "expect": [
+        { "path": "detailsOfElements[0].storyHandleMarkerElementId.elementId.guid", "exists": true, "name": "[elevation story handle] the element still has the marker" },
+        { "path": "detailsOfElements[0].markerSize", "eq": "${elevationSize}", "name": "[elevation story handle] markerSize is as it was" },
+        { "path": "detailsOfElements[0].storyHandleMarkerSize", "eq": "${elevationHandleSize}", "name": "[elevation story handle] storyHandleMarkerSize is as it was" }
+      ]
+    },
+    {
+      "id": "[elevation story handle] the marker uses the library part",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${elevationHandleAfter}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "TapirCheckElevationHandle", "name": "[elevation story handle] the marker read back uses TapirCheckElevationHandle" }
+      ]
+    }
+  ]
+}

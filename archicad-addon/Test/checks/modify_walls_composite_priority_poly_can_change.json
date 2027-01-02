@@ -1,0 +1,120 @@
+{
+  "title": "ModifyWalls reads useCompositePriority and polyCanChange back: a value Archicad does not keep on a straight Basic wall fails the item, names the field, and the wall is put back (#4618)",
+  "minTapir": "3.2.0",
+  "steps": [
+    {
+      "id": "straight basic wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1230.0, "y": 970.0 },
+            "endCoordinate": { "x": 1234.0, "y": 970.0 },
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "height": 2.8,
+            "structureType": "Basic",
+            "thickness": 0.3,
+            "referenceLineLocation": "Outside",
+            "offset": 0.0,
+            "flipped": false
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "a straight Basic wall is created" }
+      ]
+    },
+    {
+      "id": "read the new wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Straight" },
+        { "path": "detailsOfElements[0].details.useCompositePriority", "eq": false },
+        { "path": "detailsOfElements[0].details.polyCanChange", "eq": false },
+        { "path": "detailsOfElements[0].details.height", "approx": 2.8, "tol": 0.0001 }
+      ]
+    },
+    {
+      "id": "useCompositePriority false (the value the wall has)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${wall}" }, "useCompositePriority": false } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the value the wall already has is written" }
+      ]
+    },
+    {
+      "id": "polyCanChange false (the value the wall has)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${wall}" }, "polyCanChange": false } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the value the wall already has is written" }
+      ]
+    },
+    {
+      "id": "useCompositePriority true (the reported case)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${wall}" }, "useCompositePriority": true } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a useCompositePriority Archicad does not keep fails the item" },
+        { "path": "executionResults[0].error.message", "contains": "useCompositePriority (it stayed false)", "name": "the error names the field and the value it kept" }
+      ]
+    },
+    {
+      "id": "read the wall after useCompositePriority true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.useCompositePriority", "eq": false, "name": "the wall holds what the error said" }
+      ]
+    },
+    {
+      "id": "polyCanChange true (the reported case)",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${wall}" }, "polyCanChange": true } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a polyCanChange Archicad does not keep fails the item" },
+        { "path": "executionResults[0].error.message", "contains": "polyCanChange (it stayed false)", "name": "the error names the field and the value it kept" }
+      ]
+    },
+    {
+      "id": "read the wall after polyCanChange true",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.polyCanChange", "eq": false, "name": "the wall holds what the error said" }
+      ]
+    },
+    {
+      "id": "polyCanChange true with a new height",
+      "command": "ModifyWalls",
+      "creates": false,
+      "params": { "wallsWithDetails": [ { "elementId": { "guid": "${wall}" }, "polyCanChange": true, "height": 3.5 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the item fails as a whole" },
+        { "path": "executionResults[0].error.message", "contains": "polyCanChange", "name": "the error names polyCanChange" }
+      ]
+    },
+    {
+      "id": "read the wall after the failed item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.height", "approx": 2.8, "tol": 0.0001, "name": "the failed item's height is not kept" },
+        { "path": "detailsOfElements[0].details.polyCanChange", "eq": false },
+        { "path": "detailsOfElements[0].details.useCompositePriority", "eq": false },
+        { "path": "detailsOfElements[0].details.geometryType", "eq": "Straight" }
+      ]
+    }
+  ]
+}

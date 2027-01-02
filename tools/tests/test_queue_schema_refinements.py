@@ -23,6 +23,15 @@ class FakeGitHub:
         self.events = []
         self.fail_run = None
         self.fail_checks = None
+        self.check_runs = []
+        self.refresh = None
+        self.status = {"total_count": 0, "state": "pending"}
+        self.job = {"name": "generate_docs", "head_sha": "1" * 40,
+                    "steps": [{"name": "Run the tools tests", "conclusion": "failure"}]}
+        self.job_log = ("FAIL: test_the_table_is_current_and_carries_the_element_types "
+                        "(test_generate_gh_input_options.TestTable.test_the_table_is_current_and_carries_the_element_types)\n"
+                        "AssertionError: mismatch : run python tools/generate_gh_input_options.py\n"
+                        "FAILED (failures=1, skipped=1)")
         self.skip_merge = False
         self.change_after_first = False
         self.missing_url = False
@@ -56,6 +65,12 @@ class FakeGitHub:
     def json(self, *args):
         path = args[1]
         self.events.append(("read", path))
+        if path.endswith("/status"):
+            return self.status
+        if path.endswith("/actions/jobs/123"):
+            return self.job
+        if "/check-runs?" in path:
+            return {"total_count": len(self.check_runs), "check_runs": self.check_runs}
         if "/pulls/" in path:
             return copy.deepcopy(self.proposals[int(path.rsplit("/", 1)[1])])
         if path.endswith("/git/ref/heads/main"):
@@ -80,6 +95,8 @@ class FakeGitHub:
                 "status": self.run_status.get(number, "queued")}
 
     def run(self, *args, **kwargs):
+        if args[:2] == ("api", "--allow-escape-sequences") and args[2].endswith("/actions/jobs/123/logs"):
+            return self.job_log
         if args[:2] == ("pr", "checks"):
             number = int(args[2]);self.events.append(("checks", number))
             if self.change_during_checks:self.proposals[number]["head"]["sha"] = "f" * 40
@@ -139,7 +156,11 @@ class FakeGitHub:
             if self.missing_request:raise queue.ItemFailed("Artifact missing")
             request = dict(self.run_requests[int(args[2])]);request.update(self.request_override)
             directory = Path(args[args.index("--dir")+1])
-            (directory/"schema-request.json").write_text(json.dumps(request), encoding="utf-8")
+            if args[args.index("--name")+1] == "schema-refresh":
+                request["refreshed"] = self.refresh
+                (directory/"schema-refresh.json").write_text(json.dumps(request), encoding="utf-8")
+            else:
+                (directory/"schema-request.json").write_text(json.dumps(request), encoding="utf-8")
         else:raise AssertionError(args)
         return ""
 
@@ -241,6 +262,44 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(set(failures), {1, 2})
         self.assertIn("not merged", failures[1])
         self.assertIn(("dispatch", 2), gh.events)
+
+    def test_docs_failure_can_reach_controller_and_accept_its_confirmed_refresh(self):
+        gh = FakeGitHub({1: pr(1)})
+        gh.check_runs = [{"name": "generate_docs", "conclusion": "failure", "id": 123}]
+        gh.fail_checks = 1
+        gh.change_after_merge = True
+        gh.refresh = "f" * 40
+        self.assertFalse(self.run_queue(gh, (1,)))
+
+    def test_unrelated_or_unverified_docs_failures_block_dispatch(self):
+        for case in ("step", "head", "test", "assertion", "multiple", "status", "missing"):
+            with self.subTest(case=case):
+                gh = FakeGitHub({1: pr(1)})
+                gh.check_runs = [{"name": "generate_docs", "conclusion": "failure", "id": 123}]
+                gh.fail_checks = 1
+                if case == "step":
+                    gh.job["steps"][0]["name"] = "Build documentation"
+                elif case == "head":
+                    gh.job["head_sha"] = "0" * 40
+                elif case == "test":
+                    gh.job_log = gh.job_log.replace("test_the_table", "test_something")
+                elif case == "assertion":
+                    gh.job_log = gh.job_log.replace("run python", "something else")
+                elif case == "multiple":
+                    gh.job_log = gh.job_log.replace("failures=1", "failures=1, errors=1")
+                elif case == "status":
+                    gh.status = {"total_count": 1, "state": "failure"}
+                else:
+                    gh.job_log = ""
+                self.assertIn(1, self.run_queue(gh, (1,)))
+                self.assertNotIn(("dispatch", 1), gh.events)
+
+    def test_docs_and_another_failure_are_not_repairable(self):
+        gh = FakeGitHub({1: pr(1)})
+        gh.check_runs = [{"name": name, "conclusion": "failure"} for name in ("generate_docs", "build")]
+        gh.fail_checks = 1
+        self.assertIn(1, self.run_queue(gh, (1,)))
+        self.assertNotIn(("dispatch", 1), gh.events)
 
     def test_changed_later_head_moves_behind_other_prs_and_uses_new_head(self):
         gh = FakeGitHub({1: pr(1), 2: pr(2), 3: pr(3)});gh.change_after_first = True

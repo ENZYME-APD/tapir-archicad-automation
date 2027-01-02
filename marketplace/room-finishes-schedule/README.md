@@ -16,12 +16,13 @@ Excel.
 
 How the areas are found:
 
-- Floor and ceiling: the zone's net area as Archicad calculates it.
+- Floor and ceiling: the zone's net area as Archicad calculates it (its *Measured Net Area*: the
+  area of columns inside the zone is not taken out).
 - Walls: Archicad's walls surface of the zone, which uses the real height of each wall and leaves
   out the doors, windows and covered parts. It is split by the surface each wall around the zone
-  shows, in proportion to the wall's length around the zone (*Length*) times the zone's height
-  (*Height*), less the doors and windows that open into the zone (*Openings*, width × height of
-  each).
+  shows, in proportion to the wall's length around the zone (*Length*) times its height within the
+  zone, above the zone's floor thickness (*Height*, the mean of the walls with that surface), less
+  the doors and windows that open into the zone (*Openings*, width × height of each).
 
 ## Settings
 

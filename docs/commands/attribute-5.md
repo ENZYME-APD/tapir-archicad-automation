@@ -8,7 +8,7 @@
 
 ### GetGraphicOverrideRulesByName
 
-Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. Available from Archicad 27.
+Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and includeCriterion has no effect.
 
 Group: Attribute Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#GetGraphicOverrideRulesByName
 
@@ -23,7 +23,7 @@ Returns:
 
 Grasshopper: `GetGraphicOverrideRulesByNameComponent`
 
-Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideRulesByName.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRulesByName.py): Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName. Requires Archicad 27 or later.
+Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideRulesByName.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRulesByName.py): Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName.
 
 ## Shared schema definitions
 
@@ -871,7 +871,7 @@ GraphicOverrideRule or ErrorItem: A graphic override rule or an error.
 
 object
 - `name` (string, required): The name of the rule. Rule names are unique within the project.
-- `ruleGroupName` (string): The name of the rule group to search the rule in. Left out: every rule group is searched.
+- `ruleGroupName` (string): The name of the rule group to search the rule in. Left out: every rule group is searched. Archicad 25 and 26 have no rule groups and ignore it.
 
 ### GraphicOverrideStructureType
 

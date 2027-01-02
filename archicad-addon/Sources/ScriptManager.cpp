@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include "ScriptManager.hpp"
 #include "AddOnLanguage.hpp"
+#include "AddOnIds.hpp"
 #include "SettingsDialog.hpp"
 #include "ResourceIds.hpp"
 #include "AddOnVersion.hpp"
@@ -233,8 +234,6 @@ static void SortByName (std::vector<size_t>& indexes, NameOf nameOf, CategoryOf 
 
 // The commands of the Scripts tab's right-click menu. Each is a DG::Command of Tapir's 'MDID' (RFIX/AddOnFix.grc), so
 // that it is never taken for a command of Archicad or another add-on.
-static constexpr ULong TapirDeveloperId = 826567491;
-static constexpr ULong TapirLocalId = 368333322;
 enum LocalMenuCommand : ULong {
     RunCommand = 1,
     StopCommand,
@@ -603,6 +602,7 @@ static bool ParseCatalogue (const GS::ObjectState& os, std::vector<ScriptManager
         if (scriptOS.Get ("author", authorOS)) {
             authorOS.Get ("name", script.authorName);
             authorOS.Get ("github", script.authorGithub);
+            authorOS.Get ("sponsors", script.authorSponsors);
         }
         scriptOS.Get ("license", script.license);
         scriptOS.Get ("entry", script.entry);
@@ -1695,8 +1695,7 @@ bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner,
     return true;
 }
 
-// Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a separator.
-static ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items)
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked)
 {
     DG::Menu menu ("-");
     DG::CommandTable commandTable;
@@ -1706,7 +1705,11 @@ static ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>
             continue;
         }
         const DG::Command command (item.first, TapirDeveloperId, TapirLocalId);
-        commandTable.Add (command, new DG::CommandDescriptor (command, item.second));
+        DG::CommandDescriptor* const descriptor = new DG::CommandDescriptor (command, item.second);
+        if (std::find (checked.begin (), checked.end (), item.first) != checked.end ()) {
+            descriptor->Check ();
+        }
+        commandTable.Add (command, descriptor);
         menu.AddMenuItem (DG::MenuSimpleItem (command));
     }
 
@@ -1918,6 +1921,7 @@ ScriptManager::ScriptManager ()
     , railLogo (GetReference (), DG::Rect (0, 0, 40, 40))
     , plusButton (GetReference (), DG::Rect (0, 0, 28, 24))
     , reportLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
+    , sponsorLink (GetReference (), DG::Rect (0, 0, 180, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , shortcutInfoText (GetReference (), DG::Rect (0, 0, 200, 32), DG::StaticText::NoFrame, DG::StaticText::VTop)
     , recapText (GetReference (), DG::Rect (0, 0, 200, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , filtersToggle (GetReference (), DG::Rect (0, 0, 110, 24))
@@ -2118,6 +2122,10 @@ ScriptManager::ScriptManager ()
     reportLink.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REPORT_LINK));
     SetLinkStyle (reportLink, true);
     reportLink.Hide ();
+    sponsorLink.Attach (*this);
+    sponsorLink.SetText (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_SPONSOR_LINK));
+    SetLinkStyle (sponsorLink, true);
+    sponsorLink.Hide ();
     shortcutInfoText.SetTextColor (Gfx::Color (0x80, 0x80, 0x80));
     shortcutInfoText.Hide ();
     recapText.SetFontSize (DG::Font::Small);
@@ -2252,6 +2260,7 @@ ScriptManager::~ScriptManager ()
     addScriptButton.Detach (*this);
     plusButton.Detach (*this);
     reportLink.Detach (*this);
+    sponsorLink.Detach (*this);
     filtersToggle.Detach (*this);
     clearFiltersLink.Detach (*this);
     activeFiltersText.Detach (*this);
@@ -3990,7 +3999,7 @@ void ScriptManager::ApplyNarrowVisibility ()
         clearFiltersLink.Hide ();
     } else {
         DG::Item* const detailItems[] = {
-            &nameText, &bylineText, &followCheckBox, &summaryText, &versionLabel, &versionPopUp, &versionStateText, &keepCheckBox,
+            &nameText, &bylineText, &followCheckBox, &sponsorLink, &summaryText, &versionLabel, &versionPopUp, &versionStateText, &keepCheckBox,
             &changesLabel, &changesValue, &categoryLabel, &categoryValue, &archicadLabel, &archicadValue, &tapirLabel, &tapirValue,
             &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &readmeBrowser, &reportLink, &reportButton, &folderButton,
             &paletteNameLabel, &paletteNameEdit, &shortcutLabel, &shortcutPopUp, &shortcutInfoText, &menuNameLabel, &menuNameEdit,
@@ -4244,6 +4253,8 @@ void ScriptManager::ClearLinks ()
     linkedCreator = GS::EmptyUniString;
     linkedCategory = -1;
     linkedLicenceUrl = GS::EmptyUniString;
+    linkedSponsorUrl = GS::EmptyUniString;
+    sponsorLink.Hide ();
     SetLinkStyle (bylineText, false);
     SetLinkStyle (categoryValue, false);
     SetLinkStyle (licenceValue, false);
@@ -4266,7 +4277,8 @@ bool ScriptManager::CountsInAvailability (const Script& script) const
 }
 
 // "by Parikshit Wadhwa (3 scripts)": the scripts of the catalogue shown that have the same creator; a click shows only
-// them on Marketplace.
+// them on Marketplace. Under it the link to their GitHub Sponsors page, when the catalogue says they have one
+// (tools/generate_sponsors.py).
 void ScriptManager::ShowAuthorLink (const Script& script)
 {
     const GS::UniString key = AuthorKey (script);
@@ -4281,6 +4293,11 @@ void ScriptManager::ShowAuthorLink (const Script& script)
         GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BY_AUTHOR), author.ToPrintf (), count));
     linkedCreator = script.inCatalogue && count > 0 ? key : GS::EmptyUniString;
     SetLinkStyle (bylineText, !linkedCreator.IsEmpty ());
+    linkedSponsorUrl = GS::EmptyUniString;
+    if (script.authorSponsors && !script.authorGithub.IsEmpty ()) {
+        linkedSponsorUrl = "https://github.com/sponsors/" + EncodeUrlComponent (script.authorGithub);
+    }
+    sponsorLink.SetVisibility (!linkedSponsorUrl.IsEmpty ());
 }
 
 // "1.2.0 available", "1.0.0 installed - 1.2.0 available" or "1.2.0 installed (latest)"
@@ -6372,7 +6389,7 @@ void ScriptManager::LayoutItems ()
         &newScriptButton, &plusButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
         &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &categoryLabel,
         &categoryValue, &versionStateText, &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit, &paletteNameLabel, &paletteNameEdit,
-        &detailsSplitter, &filtersSplitter, &recapText, &paletteHintText, &reportLink, &shortcutInfoText, &railLineBottom,
+        &detailsSplitter, &filtersSplitter, &recapText, &paletteHintText, &reportLink, &sponsorLink, &shortcutInfoText, &railLineBottom,
         &filtersToggle, &filtersTitle, &clearFiltersLink, &activeFiltersText, &clearFiltersCross
     };
     for (DG::Item* item : allItems) {
@@ -6783,7 +6800,7 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
     // DG does not repaint what a moved item leaves behind (the details drew over themselves until the window
     // was resized): the old places are invalidated before the moves and the new ones after
     DG::Item* const detailItems[] = {
-        &nameText, &bylineText, &followCheckBox, &summaryText, &versionLabel, &versionPopUp, &versionStateText, &keepCheckBox,
+        &nameText, &bylineText, &followCheckBox, &sponsorLink, &summaryText, &versionLabel, &versionPopUp, &versionStateText, &keepCheckBox,
         &changesLabel, &changesValue, &categoryLabel, &categoryValue, &archicadLabel, &archicadValue, &tapirLabel, &tapirValue,
         &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText, &readmeBrowser
     };
@@ -6828,6 +6845,10 @@ void ScriptManager::PlaceDetails (short firstTop, short& topEnd, short& bottomSt
         y = static_cast<short> (y + RowGap);
     } else {
         PlaceItem (followCheckBox, static_cast<short> (x + w - 76), y, 76, 18);
+    }
+    if (sponsorLink.IsVisible ()) {
+        PlaceItem (sponsorLink, x, y, w, 18);
+        y = static_cast<short> (y + 18 + RowGap);
     }
     if (summaryText.IsVisible ()) {
         // The description under the title, as many lines as it needs (a long one is the page's)
@@ -8537,6 +8558,12 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
     } else if (ev.GetSource () == &licenceValue && !linkedLicenceUrl.IsEmpty ()) {
         *toolTipText = GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_LICENCE), licenceValue.GetText ().ToPrintf (),
             linkedLicenceUrl.ToPrintf ());
+    } else if (ev.GetSource () == &sponsorLink && !linkedSponsorUrl.IsEmpty ()) {
+        const Script* script = GetDetailsScript ();
+        if (script != nullptr) {
+            const GS::UniString author = script->authorName.IsEmpty () ? script->authorGithub : script->authorName;
+            *toolTipText = GS::UniString::Printf (LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_TIP_SPONSOR), author.ToPrintf ());
+        }
     }
 }
 
@@ -8558,6 +8585,8 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
         ShowScriptsOfCategory (linkedCategory);
     } else if (ev.GetSource () == &licenceValue && !linkedLicenceUrl.IsEmpty ()) {
         OpenUrl (linkedLicenceUrl);
+    } else if (ev.GetSource () == &sponsorLink && !linkedSponsorUrl.IsEmpty ()) {
+        OpenUrl (linkedSponsorUrl);
     } else if (ev.GetSource () == &reportLink) {
         if (GetCurrentTab () == Tab::Mine) {
             const LocalScript* local = GetSelectedLocalScript ();

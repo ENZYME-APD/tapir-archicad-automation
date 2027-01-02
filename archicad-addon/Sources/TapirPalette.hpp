@@ -112,6 +112,16 @@ public:
     // The timer's: turns the ring between commands, and ends the spinner a moment after the last.
     static void TickProgress ();
 
+    // What Tapir did in the model (ModelActivity.hpp). ShowsModelActivity: the palette is open and its setting lets
+    // changes light up in the model. ModelActivityChanged: the count in the text is another.
+    // StartModelActivityTimer: lights are on, the timer puts them out.
+    static bool ShowsModelActivity ();
+    static void ModelActivityChanged ();
+    static void StartModelActivityTimer ();
+
+    // Archicad gave the palette another frame (docked elsewhere, floating): makes it fit what is in it again.
+    static bool FitToFrame ();   // whether nothing of it is cut off then
+
     static constexpr short ScriptShortcutSlotCount = 6;
     // The folder that takes every script placed in no folder, made when one needs it
     static constexpr const char* DefaultScriptFolderName = "Scripts";
@@ -238,6 +248,7 @@ private:
     DG::IconButton runScriptButton;
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
+    DG::IconButton moreButton;            // the three dots: what Tapir did, and the setting of its lights
     DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
     // The spinner (#2193): hidden unless Archicad works through Tapir. The text item covers the script pop-up and
     // draws the ring at its right end; the Stop item covers the Run button.
@@ -260,6 +271,7 @@ private:
         GS::UniString commandName;               // and its own name, in the text's tooltip
         bool          commandStoppable = false;  // a CommandProgress shows
         bool          commandStopped = false;
+        std::chrono::milliseconds busyFor { 0 };  // the running command paints nothing for about this long (CommandTextPacer::BusyFor)
         bool          scriptShown = false;       // between ShowScriptProgress and EndScriptProgress
         GS::UniString scriptText;
         bool          scriptStopped = false;     // set by a click on the Stop button
@@ -271,6 +283,10 @@ private:
         std::chrono::steady_clock::time_point spinStart;     // the ring's angle comes from the time since then
         std::chrono::steady_clock::time_point lastPaint;
         std::chrono::steady_clock::time_point commandProgressEnded;
+        bool          summaryShown = false;      // the work is done: the text says what it did, with no ring
+        bool          summaryCanShow = false;    // a click on it brings the elements into view
+        GS::UniString summaryText;
+        std::chrono::steady_clock::time_point summaryUntil;
     };
     ProgressState progress;
     const GS::UniString& ProgressText () const;
@@ -281,6 +297,8 @@ private:
     void UpdateProgressDisplay (bool paintNow);
     void EndSpinnerWait ();      // no next command is expected: the spinner ends now, unless something runs
     void TakeCommandText ();     // commandText and commandName from the pacer
+    void EndSummary ();          // the script list comes back
+    void ShowMoreMenu ();        // the three dots': what Tapir did
     void RequestScriptStop ();   // Stop or Esc for a script: asks it, and ends it a second later (ForceScriptStop)
     void ForceScriptStop ();
     void StartProgressTimer ();
@@ -457,6 +475,7 @@ private:
 
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
+    virtual void PanelMoved (const DG::PanelMoveEvent& ev) override;       // in TapirPaletteResize.cpp
     virtual void PanelResized (const DG::PanelResizeEvent& ev) override;   // in TapirPaletteResize.cpp
     virtual void PanelIdle (const DG::PanelIdleEvent& ev) override;        // in TapirPaletteResize.cpp
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;

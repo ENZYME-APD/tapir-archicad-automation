@@ -42,6 +42,7 @@
     "$ref": "#/FavoritesOrError"
    },
    "grasshopperComponents": [
+    "ArchicadOptionsValueList",
     "GetFavoritesByTypeComponent"
    ],
    "example": {
@@ -856,7 +857,7 @@
    "name": "GetFavoriteSettings",
    "group": "Favorites Commands",
    "version": "1.7.3",
-   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, and the sub-elements. A favorite without a marker has no marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) are not returned.",
+   "description": "Reads the stored settings of the given favorites without applying them or placing an element: the element type, the folder, the library part and GDL parameters, the marker (library part and parameters) of Window and Door favorites, the sub-elements, the text settings of Label and Text favorites, and the line pen, marker and text placement of Dimension favorites (labelSettings, textSettings, dimensionSettings, with the keys GetDetailsOfElements uses; the text height, pen and font of a Dimension favorite cannot be read through the Archicad API). A favorite without a marker has no marker field, which is not an error. The other settings of the element (pens, layer, structure, etc.) are not returned.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -970,338 +971,6 @@
     "code": "\"\"\"Creates a copy of the first Favorite of the project with CreateFavorite, then deletes it.\n\nNeeds a Favorite. RenameNew picks a free name when the name is taken. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nfavorites = aclib.RunTapirCommand ('GetAllFavorites')['favorites']\nif not favorites:\n    raise SystemExit ('The project has no Favorite.')\n\ncreated = aclib.RunTapirCommand ('CreateFavorite', {\n    'name': 'Tapir Example Favorite',\n    'folder': [],\n    'source': {'favoriteName': favorites[0]['name']},\n    'conflictPolicy': 'RenameNew'\n})\naclib.PrintJson (created)\n\naclib.RunTapirCommand ('DeleteFavorites', {'favorites': [created['name']]})\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#CreateFavorite"
-  },
-  {
-   "name": "ChangeFavorite",
-   "group": "Favorites Commands",
-   "version": "1.8.0",
-   "description": "Gives an existing Favorite the settings of another Favorite or of the current Opening tool default. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "favoriteName": {
-      "type": "string",
-      "description": "The name of the Favorite to change."
-     },
-     "source": {
-      "$ref": "#/FavoriteSettingsSource",
-      "description": "Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favoriteName",
-     "source"
-    ]
-   },
-   "outputSchema": {
-    "$ref": "#/ExecutionResult"
-   },
-   "grasshopperComponents": [
-    "ChangeFavoriteComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/ChangeFavorite.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ChangeFavorite.py",
-    "description": "Gives a Favorite the settings of another Favorite with ChangeFavorite. Needs a Wall Favorite. The changed Favorite is a copy of the first Wall Favorite, created by the script and deleted at the end; it gets the settings of the last Wall Favorite. Requires Archicad 29 or later.",
-    "code": "\"\"\"Gives a Favorite the settings of another Favorite with ChangeFavorite.\n\nNeeds a Wall Favorite. The changed Favorite is a copy of the first Wall Favorite, created by the script and deleted at\nthe end; it gets the settings of the last Wall Favorite. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nwallFavorites = aclib.RunTapirCommand ('GetAllFavorites', {'elementType': 'Wall'})['favorites']\nif not wallFavorites:\n    raise SystemExit ('The project has no Wall Favorite.')\n\ncreated = aclib.RunTapirCommand ('CreateFavorite', {\n    'name': 'Tapir Example Favorite',\n    'source': {'favoriteName': wallFavorites[0]['name']},\n    'conflictPolicy': 'RenameNew'\n})\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeFavorite', {\n    'favoriteName': created['name'],\n    'source': {'favoriteName': wallFavorites[-1]['name']}\n}))\n\naclib.RunTapirCommand ('DeleteFavorites', {'favorites': [created['name']]})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeFavorite"
-  },
-  {
-   "name": "ApplyFavoriteToToolDefault",
-   "group": "Favorites Commands",
-   "version": "1.8.0",
-   "description": "Makes the settings of the given Favorite the settings of its tool, and returns the element type of that tool. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "favoriteName": {
-      "type": "string",
-      "description": "The name of the Favorite whose settings become the settings of its tool."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favoriteName"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "elementType": {
-      "$ref": "#/ElementType",
-      "description": "The element type of the tool whose settings changed."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "elementType"
-    ]
-   },
-   "grasshopperComponents": [
-    "ApplyFavoriteToToolDefaultComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/ApplyFavoriteToToolDefault.py",
-    "description": "Makes the settings of the first Favorite of the project the settings of its tool with ApplyFavoriteToToolDefault. Needs a Favorite. Changes the default settings of that tool. Requires Archicad 29 or later.",
-    "code": "\"\"\"Makes the settings of the first Favorite of the project the settings of its tool with ApplyFavoriteToToolDefault.\n\nNeeds a Favorite. Changes the default settings of that tool. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nfavorites = aclib.RunTapirCommand ('GetAllFavorites')['favorites']\nif not favorites:\n    raise SystemExit ('The project has no Favorite.')\n\naclib.PrintJson (aclib.RunTapirCommand ('ApplyFavoriteToToolDefault', {'favoriteName': favorites[0]['name']}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#ApplyFavoriteToToolDefault"
-  },
-  {
-   "name": "MoveFavoriteFolder",
-   "group": "Favorites Commands",
-   "version": "1.8.0",
-   "description": "Moves a folder of the Favorites palette, with its Favorites and subfolders, into another folder. Folders are given as their path of folder names from the root. Returns the new path of the folder. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "folder": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "The folder of the Favorites palette to move, as the folder names from the root down. The root folder cannot be moved."
-     },
-     "targetFolder": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "The folder to move it into, as the folder names from the root down. Empty = root. It cannot be the moved folder or one of its subfolders."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "folder",
-     "targetFolder"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "folder": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "The new path of the moved folder, as the folder names from the root down."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "folder"
-    ]
-   },
-   "grasshopperComponents": [
-    "MoveFavoriteFolderComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/MoveFavoriteFolder.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavoriteFolder.py",
-    "description": "Moves a folder of the Favorites palette into another folder with MoveFavoriteFolder. Both folders are created by the script and deleted at the end. Requires Archicad 29 or later.",
-    "code": "\"\"\"Moves a folder of the Favorites palette into another folder with MoveFavoriteFolder.\n\nBoth folders are created by the script and deleted at the end. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.RunTapirCommand ('CreateFavoriteFolder', {'parentPath': [], 'name': 'Tapir Example Target'})\naclib.RunTapirCommand ('CreateFavoriteFolder', {'parentPath': [], 'name': 'Tapir Example Moved'})\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveFavoriteFolder', {\n    'folder': ['Tapir Example Moved'],\n    'targetFolder': ['Tapir Example Target']\n}))\n\naclib.RunTapirCommand ('DeleteFavoriteFolder', {'path': ['Tapir Example Target'], 'recursive': True})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveFavoriteFolder"
-  },
-  {
-   "name": "GetFavoriteContents",
-   "group": "Favorites Commands",
-   "version": "2.0.0",
-   "description": "Returns the Favorites of a folder of the Favorites palette and of its subfolders (every Favorite when no folder is given), each with its folder path, classifications, element category values and property values, read through the Favorite manager. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "folderPath": {
-      "type": "array",
-      "description": "The folder to read, the folder names from the root of the Favorites palette down. The Favorites of its subfolders are returned too. Omit it or leave it empty for every Favorite.",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "additionalProperties": false
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "favorites": {
-      "type": "array",
-      "description": "The Favorites of the folder and of its subfolders, or an error for a Favorite that could not be read.",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/FavoriteContents"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favorites"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetFavoriteContentsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/GetFavoriteContents.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteContents.py",
-    "description": "Lists every Favorite with its folder path, classifications, element category and property values with GetFavoriteContents. Give 'folderPath', the folder names from the root down, to read only one folder and its subfolders. Requires Archicad 29 or later.",
-    "code": "\"\"\"Lists every Favorite with its folder path, classifications, element category and property values with GetFavoriteContents.\n\nGive 'folderPath', the folder names from the root down, to read only one folder and its subfolders.\nRequires Archicad 29 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetFavoriteContents', {}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteContents"
-  },
-  {
-   "name": "DeleteFavoritesWithManager",
-   "group": "Favorites Commands",
-   "version": "2.0.0",
-   "description": "Deletes the given Favorites through the Favorite manager, each found by name, optionally only in the given folder. One execution result for each. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "favorites": {
-      "type": "array",
-      "description": "The Favorites to delete.",
-      "items": {
-       "$ref": "#/FavoriteNameAndFolder"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favorites"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "DeleteFavoritesWithManagerComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/DeleteFavoritesWithManager.py",
-    "description": "Deletes a Favorite through the Favorite manager with DeleteFavoritesWithManager. Needs at least one Wall. The deleted Favorite is created from the first wall by the script first; the second, missing Favorite shows the error item. Requires Archicad 29 or later.",
-    "code": "\"\"\"Deletes a Favorite through the Favorite manager with DeleteFavoritesWithManager.\n\nNeeds at least one Wall. The deleted Favorite is created from the first wall by the script first;\nthe second, missing Favorite shows the error item. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nwalls = aclib.RunTapirCommand ('GetElementsByType', {'elementType': 'Wall'})['elements'][:1]\nif not walls:\n    raise SystemExit ('No wall in the project.')\n\naclib.RunTapirCommand ('CreateFavoritesFromElements', {\n    'favoritesFromElements': [{'elementId': walls[0]['elementId'], 'favorite': 'Tapir Example Wall'}]\n})\n\n# 'folderPath' is optional: without it the Favorite is found by name anywhere,\n# with it only directly in that folder (here the root folder).\naclib.PrintJson (aclib.RunTapirCommand ('DeleteFavoritesWithManager', {\n    'favorites': [\n        {'name': 'Tapir Example Wall', 'folderPath': []},\n        {'name': 'No Such Favorite'}\n    ]\n}))\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#DeleteFavoritesWithManager"
-  },
-  {
-   "name": "MoveFavorites",
-   "group": "Favorites Commands",
-   "version": "1.8.0",
-   "description": "Moves Favorites given by their names into a folder of the Favorites palette given by its path. Returns an execution result for each Favorite. Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "favorites": {
-      "$ref": "#/Favorites"
-     },
-     "targetPath": {
-      "type": "array",
-      "description": "The path of the folder to move the Favorites into, in the format GetFavoriteFolders returns: the folder names from the root down. Empty for the root folder.",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favorites",
-     "targetPath"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "executionResults": {
-      "$ref": "#/ExecutionResults"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "executionResults"
-    ]
-   },
-   "grasshopperComponents": [
-    "MoveFavoritesComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/MoveFavorites.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/MoveFavorites.py",
-    "description": "Moves a Favorite into a folder of the Favorites palette with MoveFavorites. Needs a Favorite. The moved Favorite is a copy of the first Favorite and the folder is new; both are created by the script and deleted at the end. Requires Archicad 29 or later.",
-    "code": "\"\"\"Moves a Favorite into a folder of the Favorites palette with MoveFavorites.\n\nNeeds a Favorite. The moved Favorite is a copy of the first Favorite and the folder is new; both are created by the\nscript and deleted at the end. Requires Archicad 29 or later.\n\"\"\"\nimport aclib\n\nfavorites = aclib.RunTapirCommand ('GetAllFavorites')['favorites']\nif not favorites:\n    raise SystemExit ('The project has no Favorite.')\n\ncreated = aclib.RunTapirCommand ('CreateFavorite', {\n    'name': 'Tapir Example Favorite',\n    'source': {'favoriteName': favorites[0]['name']},\n    'conflictPolicy': 'RenameNew'\n})\naclib.RunTapirCommand ('CreateFavoriteFolder', {'parentPath': [], 'name': 'Tapir Example Folder'})\n\naclib.PrintJson (aclib.RunTapirCommand ('MoveFavorites', {\n    'favorites': [created['name']],\n    'targetPath': ['Tapir Example Folder']\n}))\n\n# Deleting the folder deletes the moved Favorite with it.\naclib.RunTapirCommand ('DeleteFavoriteFolder', {'path': ['Tapir Example Folder'], 'recursive': True})\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#MoveFavorites"
-  },
-  {
-   "name": "GetFavoriteDefaults",
-   "group": "Favorites Commands",
-   "version": "2.0.0",
-   "description": "Reads the element default stored in each given Favorite through the Favorite manager, without applying it or placing an element: the element type, the layer, the element ID, the folder, the library part and GDL parameters, the marker of every element type that has one, and the sub-elements with each of their kinds (Curtain Wall frames and panels, Stair treads and risers, Railing posts and rails, markers ...). Available from Archicad 29.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "favorites": {
-      "$ref": "#/Favorites"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favorites"
-    ]
-   },
-   "outputSchema": {
-    "type": "object",
-    "properties": {
-     "favoriteDefaults": {
-      "type": "array",
-      "description": "The element default of each given Favorite, in the order of the input, or an error for a Favorite that could not be read.",
-      "items": {
-       "type": "object",
-       "oneOf": [
-        {
-         "$ref": "#/FavoriteDefaults"
-        },
-        {
-         "$ref": "#/ErrorItem"
-        }
-       ]
-      }
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "favoriteDefaults"
-    ]
-   },
-   "grasshopperComponents": [
-    "GetFavoriteDefaultsComponent"
-   ],
-   "example": {
-    "path": "archicad-addon/Examples/Favorites/GetFavoriteDefaults.py",
-    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Favorites/GetFavoriteDefaults.py",
-    "description": "Reads the element default stored in Favorites through the Favorite manager (Archicad 29 or newer), without applying it or placing an element: element type, layer, element ID, folder, library part and GDL parameters, the marker of every element type that has one and the sub-elements with their kinds (subTypes). A Favorite without a marker has no 'marker' field, and a Favorite that cannot be read gets an error item.",
-    "code": "\"\"\"Reads the element default stored in Favorites through the Favorite manager (Archicad 29 or newer), without\napplying it or placing an element: element type, layer, element ID, folder, library part and GDL parameters,\nthe marker of every element type that has one and the sub-elements with their kinds (subTypes). A Favorite\nwithout a marker has no 'marker' field, and a Favorite that cannot be read gets an error item.\n\"\"\"\nimport aclib\n\nfavoriteNames = []\nfor elementType in ['Window', 'CurtainWall', 'Stair']:\n    favoriteNames += aclib.RunTapirCommand ('GetFavoritesByType', {\n        'elementType': elementType\n    }).get ('favorites', [])[:1]\n\nresponse = aclib.RunTapirCommand ('GetFavoriteDefaults', {\n    'favorites': favoriteNames\n})\n\nfor favoriteDefault in response['favoriteDefaults']:\n    if 'error' in favoriteDefault:\n        continue\n    print (favoriteDefault['favorite'], favoriteDefault['elementType'], 'on layer', favoriteDefault['layerIndex'],\n           'with', len (favoriteDefault['subElements']), 'sub-elements')\n    for subElement in favoriteDefault['subElements']:\n        print ('    ', subElement['elementType'], subElement['subTypes'])\n"
-   },
-   "docsUrl": "https://archicad-api.com/archicad-addon/#GetFavoriteDefaults"
   }
  ],
  "schemaDefinitions": {
@@ -1401,29 +1070,24 @@
     "categoryValueName"
    ]
   },
-  "FavoritePropertyValue": {
-   "type": "object",
-   "properties": {
-    "propertyId": {
-     "$ref": "#/PropertyId"
-    },
-    "propertyValue": {
-     "$ref": "#/PropertyValue"
-    },
-    "error": {
-     "$ref": "#/Error"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "propertyId"
-   ]
-  },
   "FavoriteSettingGroup": {
    "type": "string",
    "enum": [
     "FloorPlanAndSection",
     "ClassificationAndProperties"
+   ]
+  },
+  "AttributeId": {
+   "type": "object",
+   "description": "The identifier of an attribute.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
    ]
   },
   "GuidId": {
@@ -1476,11 +1140,55 @@
     "subFolders"
    ]
   },
+  "TextFrameShape": {
+   "type": "string",
+   "enum": [
+    "Rectangle",
+    "Circle",
+    "RoundedRectangle",
+    "Pill"
+   ],
+   "description": "Text frame shape. Standalone Text elements only support Rectangle. Available from Archicad 28; earlier versions ignore it and read it back as Rectangle."
+  },
   "Guid": {
    "type": "string",
    "description": "A Globally Unique Identifier (or Universally Unique Identifier) in its string representation as defined in RFC 4122.",
    "format": "uuid",
    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  },
+  "LinkToSettings": {
+   "type": "object",
+   "description": "Mode of linking an element to its home story.",
+   "properties": {
+    "homeStoryDifference": {
+     "type": "integer",
+     "description": "Difference of the home story from the current story."
+    },
+    "newCreationMode": {
+     "type": "boolean",
+     "description": "Controls home-story selection during element creation. If true, homeStoryDifference selects the home story relative to the current story and the element's absolute floor index is ignored. If false, the absolute floor index is used and Archicad fills homeStoryDifference. This is a creation instruction, not a persistent linking mode."
+    }
+   },
+   "additionalProperties": false
+  },
+  "Coordinate2D": {
+   "type": "object",
+   "description": "2D coordinate.",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "X value of the coordinate."
+    },
+    "y": {
+     "type": "number",
+     "description": "Y value of the coordinate."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
   },
   "Error": {
    "type": "object",
@@ -1567,43 +1275,6 @@
    "items": {
     "$ref": "#/ExecutionResult"
    }
-  },
-  "ElementCategoryType": {
-   "type": "string",
-   "description": "The type of an element category. The names of the categories and of their values are localized, so scripts should select a category by this type and a value by its categoryValueId, never by name. BRI is available only in the German localized version of Archicad.",
-   "enum": [
-    "StructuralFunction",
-    "Position",
-    "RenovationStatus",
-    "RenovationFilter",
-    "BRI"
-   ]
-  },
-  "ElementCategoryValueId": {
-   "type": "object",
-   "description": "The identifier of a value of an element category.",
-   "properties": {
-    "guid": {
-     "$ref": "#/Guid"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "guid"
-   ]
-  },
-  "ElementCategoryId": {
-   "type": "object",
-   "description": "The identifier of an element category.",
-   "properties": {
-    "guid": {
-     "$ref": "#/Guid"
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "guid"
-   ]
   },
   "ElementType": {
    "type": "string",
@@ -1711,6 +1382,59 @@
     }
    },
    "additionalProperties": false
+  },
+  "Justification": {
+   "type": "string",
+   "description": "Text justification.",
+   "enum": [
+    "Left",
+    "Center",
+    "Right",
+    "Full"
+   ]
+  },
+  "LabelClass": {
+   "type": "string",
+   "enum": [
+    "Text",
+    "Symbol"
+   ],
+   "description": "Whether this is a textual or a symbol label."
+  },
+  "TextBoxAnchor": {
+   "type": "string",
+   "enum": [
+    "LeftTop",
+    "MiddleTop",
+    "RightTop",
+    "LeftMiddle",
+    "MiddleMiddle",
+    "RightMiddle",
+    "LeftBottom",
+    "MiddleBottom",
+    "RightBottom"
+   ],
+   "description": "Anchor point of the text box."
+  },
+  "LabelLeaderLineAnchorPoint": {
+   "type": "string",
+   "enum": [
+    "Middle",
+    "Top",
+    "Bottom",
+    "Underlined"
+   ],
+   "description": "How the leader line connects to the label text."
+  },
+  "LabelTextDirection": {
+   "type": "string",
+   "enum": [
+    "Parallel",
+    "Horizontal",
+    "Vertical",
+    "General"
+   ],
+   "description": "Direction of a label's text (API_LabelType textWay), the same for Text and Symbol labels: 'Parallel' follows the labelled element, 'Horizontal' and 'Vertical' are fixed, 'General' is a custom angle (for a Text label style.angle, with style.fixedAngle keeping it when the element is rotated). The Archicad API offers no other direction for labels (it documents only these four), so there is no 'Perpendicular'."
   },
   "FavoriteRename": {
    "type": "object",
@@ -1827,25 +1551,6 @@
     "classificationId"
    ]
   },
-  "ClassificationIdOrError": {
-   "type": "object",
-   "description": "A classification identifier or an error.",
-   "oneOf": [
-    {
-     "$ref": "#/ClassificationIdArrayItem"
-    },
-    {
-     "$ref": "#/ErrorItem"
-    }
-   ]
-  },
-  "ClassificationIdsOrErrors": {
-   "type": "array",
-   "description": "A list of element classification identifiers or errors.",
-   "items": {
-    "$ref": "#/ClassificationIdOrError"
-   }
-  },
   "LibPartUnId": {
    "type": "object",
    "properties": {
@@ -1859,6 +1564,7 @@
    ]
   },
   "LibPartDetails": {
+   "type": "object",
    "properties": {
     "name": {
      "type": "string"
@@ -1967,30 +1673,115 @@
    ],
    "description": "The marker parameters returned for one element."
   },
-  "FavoriteDefaultMarker": {
+  "StoryVisibility": {
    "type": "object",
-   "description": "The marker stored with a Favorite for element types that have one.",
+   "description": "Per-story visibility settings (API_StoryVisibility): the home story, plus how many stories above/below also show this element.",
    "properties": {
-    "elementType": {
-     "$ref": "#/ElementType"
+    "showOnHome": {
+     "type": "boolean",
+     "description": "Show on the home story."
     },
-    "libPart": {
-     "$ref": "#/LibPartDetails",
-     "description": "The library part of the marker. Absent when it could not be read."
+    "showAllAbove": {
+     "type": "boolean",
+     "description": "Show on all stories above the home story."
     },
-    "parameters": {
-     "type": "array",
-     "description": "The GDL parameters of the marker.",
-     "items": {
-      "$ref": "#/StoredGDLParameter"
-     }
+    "showAllBelow": {
+     "type": "boolean",
+     "description": "Show on all stories below the home story."
+    },
+    "showRelAbove": {
+     "type": "integer",
+     "description": "Show this many stories above the home story (ignored when showAllAbove is true)."
+    },
+    "showRelBelow": {
+     "type": "integer",
+     "description": "Show this many stories below the home story (ignored when showAllBelow is true)."
     }
    },
-   "additionalProperties": false,
-   "required": [
-    "elementType",
-    "parameters"
+   "additionalProperties": false
+  },
+  "DimensionMarkerType": {
+   "type": "string",
+   "description": "The marker type, named after API_MarkerID.",
+   "enum": [
+    "CrossLine",
+    "EmptyCircle",
+    "SlashLine60",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "CrossCircle",
+    "OpenArrow90",
+    "ClosedArrow90",
+    "FullArrow90",
+    "FullCircle",
+    "PepitaCircle",
+    "BandArrow",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine75"
    ]
+  },
+  "DimensionTextPlacementMethod": {
+   "type": "string",
+   "enum": [
+    "Classic",
+    "Flexible",
+    "Centered",
+    "Off",
+    "Unknown"
+   ],
+   "description": "Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know."
+  },
+  "DimensionMarker": {
+   "type": "object",
+   "description": "The marker at the witness points of a linear dimension, or at the ends of the arc of an angle dimension, or at the end of the line of a radial dimension (API_MarkerData). CreateAssociativeDimensions, CreateAngleDimensions, ModifyAngleDimensions, CreateRadialDimensions, ModifyRadialDimensions and the other dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all three.",
+   "properties": {
+    "type": {
+     "$ref": "#/DimensionMarkerType"
+    },
+    "pen": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255,
+     "description": "The pen of the marker."
+    },
+    "size": {
+     "type": "number",
+     "minimum": 0,
+     "not": {
+      "enum": [
+       0
+      ]
+     },
+     "description": "The marker size, the API's markerData.markerSize, which the DevKit calls the size in millimeters at the drawing scale. Compare it with the marker size of the Dimension Settings before relying on it: on Archicad 29 a linear dimension whose dialog showed 1.0 read 2.5 here."
+    }
+   },
+   "additionalProperties": false
+  },
+  "DimensionTextPlacement": {
+   "type": "object",
+   "description": "The text placement method of a linear dimension's texts, as in the Dimension Settings (API dimLayout, placeUnderEnabled, pushNeighborEnabled, advanced). The dimension commands take any of its fields; GetDetailsOfElements and GetDimensionData always return all four.",
+   "properties": {
+    "method": {
+     "$ref": "#/DimensionTextPlacementMethod"
+    },
+    "placeBelowLine": {
+     "type": "boolean",
+     "description": "Flexible method: a text that does not fit may be placed below the dimension line (API placeUnderEnabled)."
+    },
+    "pushNeighbors": {
+     "type": "boolean",
+     "description": "Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled)."
+    },
+    "advanced": {
+     "type": "boolean",
+     "description": "Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422)."
+    }
+   },
+   "additionalProperties": false
   },
   "Favorites": {
    "type": "array",
@@ -2024,6 +1815,398 @@
      "$ref": "#/ErrorItem"
     }
    ]
+  },
+  "TextStyleDetails": {
+   "type": "object",
+   "description": "Full readable style state of a Text or text-class Label: every field of TextStyleSettableDetails plus the read-only ones (lineCount, boxWidth, boxHeight, and nonBreaking for a standalone Text).",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "The name of the font fontIndex refers to, as the Font attributes carry it. Absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "justification": {
+     "$ref": "#/Justification"
+    },
+    "height": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "spacing": {
+     "type": "number",
+     "description": "Line spacing factor, between -10.0 and -1.0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation angle in radians."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean",
+     "description": "Protected text (autotext reference)."
+    },
+    "widthFactor": {
+     "type": "number",
+     "description": "Width scale of the text, between 0.75 and 10.0."
+    },
+    "charSpaceFactor": {
+     "type": "number",
+     "description": "Character spacing scale, between 0.75 and 10.0."
+    },
+    "fixedSize": {
+     "type": "boolean",
+     "description": "Size does not depend on output scale."
+    },
+    "usedContour": {
+     "type": "boolean",
+     "description": "Draw the frame of the text block."
+    },
+    "usedFill": {
+     "type": "boolean",
+     "description": "Draw a solid fill behind the text block."
+    },
+    "contourPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's frame."
+    },
+    "fillPenIndex": {
+     "type": "integer",
+     "description": "Pen index of the text block's background fill."
+    },
+    "anchor": {
+     "$ref": "#/TextBoxAnchor"
+    },
+    "fixedAngle": {
+     "type": "boolean",
+     "description": "The rotation angle does not change when the element is rotated."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Offset of the frame/background fill from the text bounding box, in mm."
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "The text should always be readable (flips when viewed upside down)."
+    },
+    "textFrameShape": {
+     "$ref": "#/TextFrameShape"
+    },
+    "textFrameSizeFixed": {
+     "type": "boolean",
+     "description": "Use fixedWidth/fixedHeight instead of fitting the frame to the text box. Available from Archicad 28; earlier versions ignore it and read it back as false."
+    },
+    "textFrameFixedWidth": {
+     "type": "number",
+     "description": "Frame width in mm, when textFrameSizeFixed is true. Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    },
+    "textFrameFixedHeight": {
+     "type": "number",
+     "description": "Frame height in mm, when textFrameSizeFixed is true (ignored for Circle, which uses fixedWidth as diameter). Between 1 and 1000. Available from Archicad 28; earlier versions ignore it and read it back as 0."
+    },
+    "lineCount": {
+     "type": "integer",
+     "description": "Read-only: number of text lines (API_TextType::nLine)."
+    },
+    "boxWidth": {
+     "type": "number",
+     "description": "Read-only here: horizontal size of the text box in mm. For a Text with word wrap on (nonBreaking false) the wrap width, as CreateTexts and ModifyTexts set it with width; otherwise auto-computed by Archicad from the content."
+    },
+    "boxHeight": {
+     "type": "number",
+     "description": "Read-only: vertical size of the text box in mm, auto-computed by Archicad."
+    },
+    "nonBreaking": {
+     "type": "boolean",
+     "description": "Read-only here, standalone Texts only: true when word wrap is off ('Wrap Text' turned off), so the text box grows with the content; false when the text wraps within boxWidth. CreateTexts and ModifyTexts set it to false with their width."
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelLeaderLineDetails": {
+   "type": "object",
+   "description": "Full readable leader-line/frame state of a Label: every field of LabelLeaderLineSettableDetails plus the leader line's coordinates.",
+   "properties": {
+    "penIndex": {
+     "type": "integer",
+     "description": "Pen attribute index of the leader line."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type attribute of the leader line."
+    },
+    "contourOffset": {
+     "type": "number",
+     "description": "Padding between the Label's frame and its content, in mm."
+    },
+    "framed": {
+     "type": "boolean",
+     "description": "Put a frame around the content."
+    },
+    "hasLeaderLine": {
+     "type": "boolean",
+     "description": "Whether the Label has a leader line (pointer line)."
+    },
+    "anchorPoint": {
+     "$ref": "#/LabelLeaderLineAnchorPoint",
+     "description": "Only applies to text-class labels."
+    },
+    "leaderShape": {
+     "type": "string",
+     "enum": [
+      "Segmented",
+      "Splinear",
+      "SquareRoot"
+     ],
+     "description": "Shape of the leader line."
+    },
+    "squareRootAngle": {
+     "type": "number",
+     "description": "Angle in radians, used only when leaderShape is 'SquareRoot'. Valid range 1-179 degrees."
+    },
+    "arrowType": {
+     "$ref": "#/LabelArrowType"
+    },
+    "arrowVisible": {
+     "type": "boolean"
+    },
+    "arrowPenIndex": {
+     "type": "integer"
+    },
+    "arrowSize": {
+     "type": "number",
+     "description": "Arrow size in mm."
+    },
+    "hideWithBaseElem": {
+     "type": "boolean",
+     "description": "Hide the label together with its parent element."
+    },
+    "begCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "midCoordinate": {
+     "$ref": "#/Coordinate2D"
+    },
+    "endCoordinate": {
+     "$ref": "#/Coordinate2D"
+    }
+   },
+   "additionalProperties": false
+  },
+  "LabelArrowType": {
+   "type": "string",
+   "description": "Arrow head shape for a Label's leader line.",
+   "enum": [
+    "EmptyCircle",
+    "CrossCircle",
+    "FullCircle",
+    "SlashLine15",
+    "OpenArrow15",
+    "ClosedArrow15",
+    "FullArrow15",
+    "SlashLine30",
+    "OpenArrow30",
+    "ClosedArrow30",
+    "FullArrow30",
+    "SlashLine45",
+    "OpenArrow45",
+    "ClosedArrow45",
+    "FullArrow45",
+    "SlashLine60",
+    "OpenArrow60",
+    "ClosedArrow60",
+    "FullArrow60",
+    "SlashLine90",
+    "PepitaCircle",
+    "BandArrow",
+    "HalfArrowCcw15",
+    "HalfArrowCw15",
+    "HalfArrowCcw30",
+    "HalfArrowCw30",
+    "HalfArrowCcw45",
+    "HalfArrowCw45",
+    "HalfArrowCcw60",
+    "HalfArrowCw60",
+    "SlashLine75"
+   ]
+  },
+  "LabelSymbolStyleSettableDetails": {
+   "type": "object",
+   "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens, attributes, placement and size of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; CreateLabels and ModifyLabels read the label back and fail the item, naming the keys, when one of these reads back other than written, and ModifyLabels then puts the label back as it was). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
+   "properties": {
+    "textWay": {
+     "$ref": "#/LabelTextDirection",
+     "description": "The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only."
+    },
+    "fontIndex": {
+     "type": "integer",
+     "description": "Font attribute index."
+    },
+    "fontName": {
+     "type": "string",
+     "description": "Name of the font, as the Font attributes carry it. On input resolved to the font's index like a Text style's fontName, taking precedence over fontIndex, and failing when no loaded font has the name; on read-back the name of the font fontIndex refers to, absent when no loaded font has that index."
+    },
+    "bold": {
+     "type": "boolean"
+    },
+    "italic": {
+     "type": "boolean"
+    },
+    "underline": {
+     "type": "boolean"
+    },
+    "flipEnabled": {
+     "type": "boolean",
+     "description": "'Always Readable' toggle."
+    },
+    "nonBreaking": {
+     "type": "boolean",
+     "description": "'Wrap Text' turned off when true."
+    },
+    "textSize": {
+     "type": "number",
+     "description": "Character height in mm."
+    },
+    "useBackgroundFill": {
+     "type": "boolean"
+    },
+    "backgroundFillPenIndex": {
+     "type": "integer",
+     "description": "Effective only if useBackgroundFill is true."
+    },
+    "effectStrikeout": {
+     "type": "boolean"
+    },
+    "effectSuperscript": {
+     "type": "boolean"
+    },
+    "effectSubscript": {
+     "type": "boolean"
+    },
+    "effectProtected": {
+     "type": "boolean"
+    },
+    "pen": {
+     "type": "integer",
+     "description": "Pen of the label symbol's drawing (API_LabelType::u.symbol.pen); used unless useObjectPens is true."
+    },
+    "lineTypeId": {
+     "$ref": "#/AttributeId",
+     "description": "Line type of the label symbol's lines (API_LabelType::u.symbol.ltypeInd); used unless useObjectLineTypes is true. Absent when the label has none."
+    },
+    "surfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "Surface of the label symbol (API_LabelType::u.symbol.mat); used unless useObjectMaterials is true. Absent when the label has none."
+    },
+    "sectionFillId": {
+     "$ref": "#/AttributeId",
+     "description": "Fill of the label symbol's cut parts (API_LabelType::u.symbol.sectFill); used unless useObjectSectionAttributes is true. Absent when the label has none."
+    },
+    "sectionFillPen": {
+     "type": "integer",
+     "description": "Pen of that fill (API_LabelType::u.symbol.sectFillPen)."
+    },
+    "sectionFillBackgroundPen": {
+     "type": "integer",
+     "description": "Background pen of that fill (API_LabelType::u.symbol.sectBGPen)."
+    },
+    "sectionContourPen": {
+     "type": "integer",
+     "description": "Contour pen of that fill (API_LabelType::u.symbol.sectContPen)."
+    },
+    "useObjectPens": {
+     "type": "boolean",
+     "description": "Use the pens defined in the label's library part instead of 'pen'."
+    },
+    "useObjectLineTypes": {
+     "type": "boolean",
+     "description": "Use the line types defined in the label's library part instead of 'lineTypeId'."
+    },
+    "useObjectMaterials": {
+     "type": "boolean",
+     "description": "Use the surfaces defined in the label's library part instead of 'surfaceId'."
+    },
+    "useObjectSectionAttributes": {
+     "type": "boolean",
+     "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'."
+    },
+    "reflected": {
+     "type": "boolean",
+     "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected)."
+    },
+    "useFixSize": {
+     "type": "boolean",
+     "description": "xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize)."
+    },
+    "fixPoint": {
+     "type": "integer",
+     "description": "0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based). Archicad keeps it as given, and a later change of the label's symbol (its level, for one) may set it back to 0."
+    },
+    "angle": {
+     "type": "number",
+     "description": "Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle)."
+    },
+    "level": {
+     "type": "number",
+     "description": "Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level)."
+    },
+    "xRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres."
+    },
+    "yRatio": {
+     "type": "number",
+     "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres."
+    },
+    "offset": {
+     "$ref": "#/Coordinate2D",
+     "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has."
+    },
+    "useFixedAngle": {
+     "type": "boolean",
+     "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)."
+    },
+    "visibility": {
+     "$ref": "#/StoryVisibility",
+     "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values."
+    },
+    "isAutoOnStoryVisibility": {
+     "type": "boolean",
+     "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on; Archicad 26 and 28 also keep it turned off again, but Archicad 30 does not (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so there false on a label that has it fails the item, and ModifyLabels puts the label back as it was."
+    },
+    "linkToSettings": {
+     "$ref": "#/LinkToSettings",
+     "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was."
+    },
+    "lightIsOn": {
+     "type": "boolean",
+     "description": "The light of the label symbol is on (API_LabelType::u.symbol.lightIsOn). Archicad does not keep it turned on for a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it off), so CreateLabels and ModifyLabels fail an item that changes it, naming it, and ModifyLabels puts the label back as it was."
+    }
+   },
+   "additionalProperties": false
   },
   "FavoriteDetails": {
    "type": "object",
@@ -2129,90 +2312,6 @@
     "favorite"
    ]
   },
-  "FavoriteContents": {
-   "type": "object",
-   "properties": {
-    "name": {
-     "type": "string",
-     "description": "The name of the Favorite."
-    },
-    "folderPath": {
-     "type": "array",
-     "description": "The folder the Favorite is in, the folder names from the root of the Favorites palette down, without the root itself, in the form the folder commands take (e.g. the folderPath of GetFavoriteContents). Empty for the root folder.",
-     "items": {
-      "type": "string"
-     }
-    },
-    "classifications": {
-     "$ref": "#/ClassificationIdsOrErrors",
-     "description": "The classifications stored with the Favorite, in the format of GetClassificationsOfElements."
-    },
-    "categoryValues": {
-     "type": "array",
-     "description": "The element category values stored with the Favorite, in the format of GetCategoryValuesOfElements.",
-     "items": {
-      "type": "object",
-      "properties": {
-       "type": {
-        "$ref": "#/ElementCategoryType"
-       },
-       "categoryId": {
-        "$ref": "#/ElementCategoryId"
-       },
-       "categoryValueId": {
-        "$ref": "#/ElementCategoryValueId"
-       },
-       "name": {
-        "type": "string",
-        "description": "The localized name of the value, for display only."
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "type",
-       "categoryId",
-       "categoryValueId",
-       "name"
-      ]
-     }
-    },
-    "properties": {
-     "type": "array",
-     "description": "The property values stored with the Favorite. Each has propertyValue, in the format of GetPropertyValuesOfElements, or an error when its value cannot be read.",
-     "items": {
-      "$ref": "#/FavoritePropertyValue"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name",
-    "folderPath",
-    "classifications",
-    "categoryValues",
-    "properties"
-   ]
-  },
-  "FavoriteNameAndFolder": {
-   "type": "object",
-   "properties": {
-    "name": {
-     "type": "string",
-     "description": "The name of the Favorite."
-    },
-    "folderPath": {
-     "type": "array",
-     "description": "The folder the Favorite is in, the folder names from the root of the Favorites palette down, in the format GetFavoriteContents returns. When given, the Favorite is only looked for directly in that folder. Omit it to find the Favorite by name anywhere.",
-     "items": {
-      "type": "string"
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "name"
-   ]
-  },
   "FavoriteFileEntry": {
    "type": "object",
    "properties": {
@@ -2274,127 +2373,6 @@
     "Overwritten"
    ],
    "description": "Created for a new Favorite (also with RenameNew), Skipped or Overwritten when a Favorite with the name already existed."
-  },
-  "FavoriteDefaults": {
-   "type": "object",
-   "properties": {
-    "favorite": {
-     "type": "string",
-     "description": "The name of the Favorite."
-    },
-    "elementType": {
-     "$ref": "#/ElementType"
-    },
-    "layerIndex": {
-     "type": "integer",
-     "description": "The index of the layer the Favorite places its elements on."
-    },
-    "elementId": {
-     "type": "string",
-     "description": "The element ID stored with the Favorite. Absent when it is empty."
-    },
-    "folder": {
-     "type": "array",
-     "description": "The folder hierarchy of the Favorite in the Favorites palette, outermost folder first. Empty for the root.",
-     "items": {
-      "type": "string"
-     }
-    },
-    "libPart": {
-     "$ref": "#/LibPartDetails",
-     "description": "The library part of the Favorite, for the library part based types (Object, Lamp, Window, Door, Skylight, Zone). Absent otherwise or when it could not be read."
-    },
-    "parameters": {
-     "type": "array",
-     "description": "The GDL parameters stored with the Favorite. Empty for the types without GDL parameters.",
-     "items": {
-      "$ref": "#/StoredGDLParameter"
-     }
-    },
-    "marker": {
-     "$ref": "#/FavoriteDefaultMarker",
-     "description": "Absent when the Favorite has no marker; that is not an error."
-    },
-    "subElements": {
-     "type": "array",
-     "description": "The sub-elements stored with the Favorite, for example the frames and panels of a Curtain Wall.",
-     "items": {
-      "type": "object",
-      "properties": {
-       "elementType": {
-        "$ref": "#/ElementType"
-       },
-       "libPart": {
-        "$ref": "#/LibPartDetails",
-        "description": "The library part of the sub-element. Absent when it has none or it could not be read."
-       },
-       "parameters": {
-        "type": "array",
-        "description": "The GDL parameters of the sub-element.",
-        "items": {
-         "$ref": "#/StoredGDLParameter"
-        }
-       },
-       "subTypes": {
-        "type": "array",
-        "description": "The kinds of the sub-element: the API_SubElementType flags set on it, without their APISubElement_ prefix.",
-        "items": {
-         "type": "string",
-         "enum": [
-          "MainMarker",
-          "SHMarker",
-          "CommonMarker",
-          "CWFrameClass",
-          "CWPanelClass",
-          "CWJunction",
-          "CWAccessory",
-          "StairRiser",
-          "StairTread",
-          "StairStructure",
-          "StairFPDMarker",
-          "StairRCPDMarker",
-          "RailingNode",
-          "RailingSegment",
-          "RailingPost",
-          "RailingInnerPost",
-          "RailingRail",
-          "RailingHandrail",
-          "RailingToprail",
-          "RailingPanel",
-          "RailingBaluster",
-          "RailingPattern",
-          "RailingBalusterSet",
-          "RailingRailEnd",
-          "RailingHandrailEnd",
-          "RailingToprailEnd",
-          "RailingRailConnection",
-          "RailingHandrailConnection",
-          "RailingToprailConnection",
-          "RailingFinish",
-          "CWTag",
-          "NoElem",
-          "NoParams"
-         ]
-        }
-       }
-      },
-      "additionalProperties": false,
-      "required": [
-       "elementType",
-       "parameters",
-       "subTypes"
-      ]
-     }
-    }
-   },
-   "additionalProperties": false,
-   "required": [
-    "favorite",
-    "elementType",
-    "layerIndex",
-    "parameters",
-    "subElements"
-   ]
   },
   "FavoriteKeepField": {
    "type": "string",
@@ -2481,6 +2459,18 @@
      "items": {
       "$ref": "#/FavoriteSubelement"
      }
+    },
+    "dimensionSettings": {
+     "$ref": "#/DimensionFavoriteSettings",
+     "description": "The line pen, marker and text placement of a Dimension Favorite (the linear Dimension tool); its text height, pen and font cannot be read. Absent for the other types."
+    },
+    "labelSettings": {
+     "$ref": "#/LabelFavoriteSettings",
+     "description": "The text, symbol and leader line settings of a Label Favorite. Absent for the other types."
+    },
+    "textSettings": {
+     "$ref": "#/TextFavoriteSettings",
+     "description": "The text style of a Text Favorite. Absent for the other types."
     }
    },
    "additionalProperties": false,
@@ -2489,6 +2479,79 @@
     "elementType",
     "parameters",
     "subElements"
+   ]
+  },
+  "DimensionFavoriteSettings": {
+   "type": "object",
+   "description": "The line pen, marker and text placement stored with a Dimension Favorite, with the keys GetDetailsOfElements returns for a placed linear dimension and CreateAssociativeDimensions and ModifyAssociativeDimensions take, so a script can pass them on. The text height, pen, frame and font are not returned: the Archicad API gives a Dimension Favorite's text settings with default values, not the Favorite's (tested in Archicad 28).",
+   "properties": {
+    "linePen": {
+     "type": "integer",
+     "description": "The pen of the dimension and witness lines."
+    },
+    "marker": {
+     "$ref": "#/DimensionMarker",
+     "description": "The marker at the witness points, always with its type, pen and size."
+    },
+    "textPlacement": {
+     "$ref": "#/DimensionTextPlacement",
+     "description": "The text placement method of the dimension texts, always with all of its fields."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "linePen",
+    "marker",
+    "textPlacement"
+   ]
+  },
+  "LabelFavoriteSettings": {
+   "type": "object",
+   "description": "The settings stored with a Label Favorite, with the keys GetDetailsOfElements returns for a placed label and CreateLabels and ModifyLabels take.",
+   "properties": {
+    "labelClass": {
+     "$ref": "#/LabelClass"
+    },
+    "hasLeaderLine": {
+     "type": "boolean"
+    },
+    "leaderLine": {
+     "$ref": "#/LabelLeaderLineDetails",
+     "description": "The leader line, frame and arrow settings. Its coordinates are the ones stored with the Favorite, not of a placed label."
+    },
+    "textWay": {
+     "$ref": "#/LabelTextDirection",
+     "description": "The label's text direction, for a Text or a Symbol label (a Symbol label also reports it in symbolStyle.textWay)."
+    },
+    "style": {
+     "$ref": "#/TextStyleDetails",
+     "description": "The text style: font, size, pen, justification, frame and effects. Present only when labelClass is 'Text'."
+    },
+    "symbolStyle": {
+     "$ref": "#/LabelSymbolStyleSettableDetails",
+     "description": "The settings of a Symbol label. Present only when labelClass is 'Symbol'."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "labelClass",
+    "hasLeaderLine",
+    "leaderLine",
+    "textWay"
+   ]
+  },
+  "TextFavoriteSettings": {
+   "type": "object",
+   "description": "The settings stored with a Text Favorite, with the keys GetDetailsOfElements returns for a placed text and CreateTexts and ModifyTexts take.",
+   "properties": {
+    "style": {
+     "$ref": "#/TextStyleDetails",
+     "description": "The text style: font, size, pen, justification, frame and effects, and nonBreaking. The read-only sizes of a placed text's box (lineCount, boxWidth, boxHeight) are left out."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "style"
    ]
   },
   "FavoriteSubelement": {

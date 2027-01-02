@@ -49,6 +49,27 @@ FROM_PROPERTY = "Property"
 NONE_CHOICE = "(none)"
 ARC_STEPS = 16
 EPSILON = 1e-9
+EDGE_TOLERANCE = 0.001  # a symbol this close to a zone's edge stands in it, as a socket on the wall does
+
+
+def require_floor_plan() -> None:
+    """ Archicad lists only the elements of the window in front: on a worksheet, a section or a layout
+    the project's elements would be missing from the answer without any error. """
+    window = run_tapir("GetCurrentWindowType").get("currentWindowType", "")
+    if window not in ("FloorPlan", "3DModel"):
+        raise ArchicadError(f"Bring the floor plan to the front and try again: with another window in front ({window}) "
+                            "Archicad does not list the elements of the project.")
+
+
+def elements_in(scope: str, element_types: list[str]) -> list[dict]:
+    """ The elements in the scope; for the current story those that stand on it. Archicad's own filter gives
+    what the story's floor plan shows, which can leave some of them out and add elements of other stories. """
+    if scope != "story":
+        return get_elements(scope, element_types)
+    current = run_tapir("GetStories").get("actStory")
+    elements = get_elements("project", element_types)
+    details = get_details_of_elements(elements, ["floorIndex"])
+    return [e for e, d in zip(elements, details) if d.get("floorIndex") == current]
 
 
 ################################
@@ -68,7 +89,7 @@ def text_of(value) -> str:
 
 def natural_key(text: str) -> list:
     """ Sorts "C2" before "C10". """
-    return [(0, int(part), "") if part.isdigit() else (1, 0, part.lower()) for part in re.split(r"(\d+)", text) if part]
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part.lower()) for part in re.split(r"(\d+)", text) if part]
 
 
 def parameter_name(choice: str) -> str:
@@ -144,12 +165,24 @@ def in_zone(p: tuple, zone: dict) -> bool:
             and not any(len(hole) > 2 and inside(p, hole) for hole in zone["holes"]))
 
 
+def on_edge(p: tuple, zone: dict) -> bool:
+    for points in [zone["outline"]] + zone["holes"]:
+        for a, b in zip(points, points[1:] + points[:1]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length2 = dx * dx + dy * dy
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2)) if length2 else 0.0
+            if math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) <= EDGE_TOLERANCE:
+                return True
+    return False
+
+
 def position_order(items: list[dict], row_tolerance: float) -> list[dict]:
-    """ Rows from top to bottom, each from left to right. A symbol joins a row when it is at most
-    row_tolerance below the row's topmost symbol. """
+    """ Story by story from the lowest, rows from top to bottom, each from left to right. A symbol
+    joins a row when it is at most row_tolerance below the row's topmost symbol. """
     rows: list[list[dict]] = []
-    for item in sorted(items, key=lambda i: (-i["point"][1], i["point"][0])):
-        if rows and rows[-1][0]["point"][1] - item["point"][1] <= row_tolerance:
+    for item in sorted(items, key=lambda i: (i["floorIndex"] or 0, -i["point"][1], i["point"][0])):
+        if (rows and rows[-1][0]["floorIndex"] == item["floorIndex"]
+                and rows[-1][0]["point"][1] - item["point"][1] <= row_tolerance + 1e-6):
             rows[-1].append(item)
         else:
             rows.append([item])
@@ -311,8 +344,10 @@ class SymbolNumbering:
     def _symbols(self) -> list[dict]:
         """ The symbols of the chosen source in the chosen scope, as {"elementId": ...}. """
         scope = SCOPES[self.scope.get()]
+        if scope != "selection":
+            require_floor_plan()
         if self.source.get() == "gdl":
-            return get_elements(scope, GDL_ELEMENT_TYPES)
+            return elements_in(scope, GDL_ELEMENT_TYPES)
         return self.devices(scope)[0]
 
     def devices(self, scope: str) -> tuple[list[dict], list[dict]]:
@@ -342,6 +377,12 @@ class SymbolNumbering:
             answer += [{}] * (len(chunk) - len(answer))
             result += [{p["name"]: p.get("value") for p in a.get("parameters", [])} if "error" not in a else {} for a in answer]
         return result
+
+    def _read_target(self, elements: list[dict]) -> list[str]:
+        """ The current text of the Element ID or the GDL parameter the numbers go to. """
+        if self.read_target:
+            return [text_of(p.get(self.read_target)) for p in self._read_parameters(elements)]
+        return [d.get("id", "") for d in get_details_of_elements(elements, ["id"])]
 
     def _read_property(self, elements: list[dict], property_id: dict) -> list[str]:
         values = []
@@ -424,11 +465,13 @@ class SymbolNumbering:
                 self.window.set_status(f"Pick where the {token[1:-1]} comes from, or take {token} out of the pattern.",
                                        "warning")
                 return
+        if SCOPES[self.scope.get()] != "selection":
+            require_floor_plan()
 
         with self.window.busy("Reading the symbols..."):
             scope = SCOPES[self.scope.get()]
             if gdl:
-                elements = get_elements(scope, GDL_ELEMENT_TYPES)
+                elements = elements_in(scope, GDL_ELEMENT_TYPES)
                 devices = []
             else:
                 elements, devices = self.devices(scope)
@@ -490,6 +533,8 @@ class SymbolNumbering:
                     self.skipped.append(item)
                     continue
                 found = [z for z in zones if z["floorIndex"] == item["floorIndex"] and in_zone(item["point"], z)]
+                if not found:
+                    found = [z for z in zones if z["floorIndex"] == item["floorIndex"] and on_edge(item["point"], z)]
                 if not found:
                     item["reason"] = "outside every zone"
                 elif len(found) > 1:
@@ -683,7 +728,12 @@ class SymbolNumbering:
                     results = run_tapir("SetElementInfoStrings", {"elements": [
                         {"elementId": item["elementId"], "infoString": item["new"]} for item in changes
                     ]}).get("executionResults", [])
-            results += [{"error": {"message": "no result"}}] * (len(changes) - len(results))
+                results += [{"error": {"message": "no result"}}] * (len(changes) - len(results))
+                kept = self._read_target([{"elementId": item["elementId"]} for item in changes])
+                # Archicad 30 answers with success for the Element ID of an electrical device, but keeps the old one
+                results = [r if "error" in r or r.get("success") is False or value == item["new"]
+                           else {"error": {"message": f"Archicad kept {value or 'an empty value'}"}}
+                           for item, r, value in zip(changes, results, kept)]
             for item, result in zip(changes, results):
                 if "error" in result or result.get("success") is False:
                     failed += 1

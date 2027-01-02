@@ -2,11 +2,23 @@
 
 #include "CommandBase.hpp"
 
+// The unique ID of the built-in Wall End subtype, the ancestor of every wall end library part.
+GS::UniString GetWallEndSubtypeUnID ();
+
 #ifdef ServerMainVers_2800
 // Declared in GDLParamInterface.hpp, included only where the parameters are used, as the
 // order of the GDL headers and ACAPinc.h matters (see ExtendedElementCommands.cpp).
 namespace GDL { class Parameters; }
 #endif
+
+// The marker a new window, door or skylight (only the type of `opening` counts) is created with to get
+// the marker library part with this name: the tool's marker settings with the library part's own default
+// parameters. On an error `errMessage` says why. `marker.memo` is the caller's to dispose.
+GSErrCode PrepareNewMarkerWithLibraryPart (const API_Element& opening, const GS::UniString& libName, API_SubElement& marker, GS::UniString& errMessage);
+
+// Changes the marker of an opening (or a Change Marker) to `marker` and nothing else of the element;
+// the marker of a skylight is changed itself, as ACAPI_Element_ChangeExt refuses a skylight.
+GSErrCode ChangeMarkerOfElement (API_Element& element, API_ElementMemo& memo, API_SubElement& marker);
 
 class GetGDLParametersOfElementsCommand : public CommandBase
 {
@@ -102,6 +114,26 @@ class SetMarkerParametersOfElementsCommand : public CommandBase
 {
 public:
     SetMarkerParametersOfElementsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class GetStairSymbolParametersOfDefaultsCommand : public CommandBase
+{
+public:
+    GetStairSymbolParametersOfDefaultsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class SetStairSymbolParametersOfDefaultsCommand : public CommandBase
+{
+public:
+    SetStairSymbolParametersOfDefaultsCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

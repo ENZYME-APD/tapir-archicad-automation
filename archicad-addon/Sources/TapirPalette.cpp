@@ -1,5 +1,6 @@
 #include "TapirPalette.hpp"
 #include "AddOnLanguage.hpp"
+#include "ToolbarReflow.hpp"
 #include <set>
 #include "UvManager.hpp" 
 #include "ResourceIds.hpp"
@@ -21,6 +22,7 @@
 #include "ProjectCommands.hpp"
 #include "ScriptRequirements.hpp"
 #include "ScriptUIPalette.hpp"
+#include "ModelActivity.hpp"
 #include "ScriptManager.hpp"
 #include "ScriptRunResults.hpp"
 #include "MarketplaceInstalls.hpp"
@@ -659,6 +661,7 @@ TapirPalette::TapirPalette ()
     , runScriptButton (GetReference (), 3)
     , favouriteButton (GetReference (), ID_PALETTE_FAVOURITE_BUTTON)
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
+    , moreButton (GetReference (), ID_PALETTE_MORE_BUTTON)
     , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
     , progressTextItem (GetReference (), ID_PALETTE_PROGRESS_TEXT)
     , progressStopItem (GetReference (), ID_PALETTE_PROGRESS_RING)
@@ -784,6 +787,7 @@ void TapirPalette::Show ()
 void TapirPalette::Hide ()
 {
     isHiddenByArchicad = false;
+    ModelActivity::PutOut ();   // no timer would
     DG::Palette::Hide ();
     SetMenuItemCheckedState (false);
 }
@@ -983,6 +987,8 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
         }
     } else if (ev.GetSource () == &tapirButton) {
         OpenWebpage ("https://tapir-api.com");   // redirects to the Tapir website
+    } else if (ev.GetSource () == &moreButton) {
+        ShowMoreMenu ();
     } else if (ev.GetSource () == &scriptManagerButton) {
         ScriptManager::Instance ().Show ();
     } else if (ev.GetSource () == &favouriteButton) {
@@ -992,6 +998,71 @@ void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
         if (selectedScript != nullptr && selectedScript->repo == nullptr) {
             OpenFileInEditor (selectedScript->fileLocation);
         }
+    }
+}
+
+// What Tapir did in this project, the newest first; a line with elements shows them in the model.
+void TapirPalette::ShowMoreMenu ()
+{
+    enum : ULong { NothingYet = 1, LightUp = 2, FitToolbars = 3, FirstLine = 100 };
+    const auto text = [] (Int32 index) { return RSGetIndString (ID_ACTIVITY_STRINGS, index, ACAPI_GetOwnResModule ()); };
+
+    std::vector<std::pair<ULong, GS::UniString>> items;
+    const std::vector<ModelActivity::ListLine> list = ModelActivity::List ();
+    for (size_t i = 0; i < list.size (); ++i) {
+        const ULong command = FirstLine + static_cast<ULong> (i);
+        // Archicad's context menu leaves a disabled item out, so every line can be chosen; an arrow tells which
+        // ones show something.
+        GS::UniString lineText = list[i].text;
+        if (list[i].canShow) {
+            lineText += "  ";
+            lineText.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x2192)));
+        }
+        items.emplace_back (command, lineText);
+    }
+    if (list.empty ()) {
+        items.emplace_back (NothingYet, text (ID_ACTIVITY_STRINGS_NOTHING_YET));
+    }
+    items.emplace_back (0, GS::EmptyUniString);
+    items.emplace_back (LightUp, text (ID_ACTIVITY_STRINGS_LIGHT_UP));
+    if (ToolbarReflow::IsAvailable ()) {
+        items.emplace_back (FitToolbars, text (ID_ACTIVITY_STRINGS_FIT_TOOLBARS));
+    }
+    std::vector<ULong> checked;
+    if (paletteState.ShowsChanges ()) {
+        checked.push_back (LightUp);
+    }
+    if (Config::Instance ().ToolbarsFitWindow ()) {
+        checked.push_back (FitToolbars);
+    }
+
+    const ULong chosen = ShowMenuAtMouse (items, checked);
+    if (chosen == LightUp) {
+        paletteState.SetShowsChanges (!paletteState.ShowsChanges ());
+        paletteState.Save ();
+        if (!paletteState.ShowsChanges ()) {
+            ModelActivity::PutOut ();
+        }
+    } else if (chosen == FitToolbars) {
+        const bool turnOn = !Config::Instance ().ToolbarsFitWindow ();
+        const bool saved = Config::Instance ().EditFile ([&] (std::string& configText) {
+            std::string result;
+            if (!SetTopLevelJsonBool (configText, "toolbarsFitWindow", turnOn, result)) {
+                return false;
+            }
+            configText = result;
+            return true;
+        });
+        if (!saved) {
+            DGAlert (DG_ERROR, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TITLE, ACAPI_GetOwnResModule ()),
+                GS::UniString::Printf (RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_SAVE_FAILED_TEXT, ACAPI_GetOwnResModule ()),
+                    Config::GetConfigFileLocation ().ToDisplayText ().ToPrintf ()),
+                GS::EmptyUniString, RSGetIndString (ID_SETTINGS_STRINGS, ID_SETTINGS_STRINGS_OK, ACAPI_GetOwnResModule ()));
+        } else if (turnOn) {
+            ToolbarReflow::ArrangeNow ();
+        }
+    } else if (chosen >= FirstLine && chosen < FirstLine + list.size ()) {
+        ModelActivity::ShowLine (chosen - FirstLine);
     }
 }
 

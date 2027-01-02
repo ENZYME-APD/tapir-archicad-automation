@@ -2,7 +2,6 @@
 # requires-python = ">=3.11,<3.14"
 # dependencies = [
 #     "numpy==2.2.6",
-#     "scipy==1.15.3",
 #     "shapely==2.1.1",
 # ]
 # ///
@@ -26,8 +25,8 @@ How it works:
   the doors in their walls (unless doors are closed), minus what blocks the view at eye height: walls, columns
   and curtain walls whose height spans the eye height, and, when ticked, objects that reach above it;
 - a grid of points is laid over the open space (the centre of each grid cell that lies in it);
-- two points are joined when the straight line between them crosses no obstacle (shapely, an STRtree of the
-  edges of the open space), which makes the visibility graph;
+- two points are joined when the straight line between them crosses no obstacle (shapely), which makes the
+  visibility graph;
 - per point: connectivity (how many points it sees), visual mean depth (the mean number of visual steps to every
   point it can reach), visual integration [HH] (Hillier and Hanson's normalisation, as depthmapX), the visual
   clustering coefficient and, when ticked, the isovist area, perimeter and the farthest it sees.
@@ -50,8 +49,6 @@ from tkinter import filedialog, ttk
 
 import numpy as np
 import shapely
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 from shapely.geometry import GeometryCollection, MultiPolygon, Polygon, box
 from shapely.ops import unary_union
 
@@ -83,9 +80,13 @@ EPSILON = 1e-6
 VISIBILITY_TOLERANCE = 1e-4
 # how far a door's opening reaches past the faces of its wall, so it joins the zones on both sides
 OPENING_OVERLAP = 0.03
+# a way narrower than this (m), between two walls or columns, is closed
+CLOSED_GAP = 0.01
+# how far (m) the straight pieces that follow a curved edge may lie from it
+CURVE_ERROR = 0.005
 # parts of the open space smaller than this (m2) are left out
 MIN_AREA = 0.05
-# the sight lines tested in one call of the STRtree
+# the sight lines tested in one call
 SIGHT_BATCH = 200_000
 # the points whose depths are found in one matrix product
 DEPTH_BATCH = 256
@@ -97,6 +98,8 @@ ISOVIST_CHUNK = 2_000_000
 # the most points the script computes at all (the graph needs about 4 bytes per pair of points)
 HARD_POINT_LIMIT = 12000
 ARC_SEGMENTS = 32
+# corners closer than this (m) are drawn as one
+DRAWN_GAP = 0.002
 FEET = 0.3048
 
 UNITS = {"m": "Metres (m)", "ft": "Feet"}
@@ -180,8 +183,32 @@ def _xy(point: dict) -> tuple[float, float]:
     return float(point["x"]), float(point["y"])
 
 
-def read_ring(coordinates) -> list[tuple[float, float]]:
-    points = [_xy(p) for p in coordinates or []]
+def arc_step(radius: float) -> float:
+    """ The angle between the points along an arc, for straight pieces at most CURVE_ERROR away from it. """
+    return min(math.pi / 6.0, 2.0 * math.acos(1.0 - min(CURVE_ERROR / max(radius, EPSILON), 1.0)))
+
+
+def arc_between(a, b, angle: float) -> list[tuple[float, float]]:
+    """ Points along the arc from a to b (angle in radians, counterclockwise when positive), without a and b. """
+    if abs(angle) < EPSILON or math.dist(a, b) < EPSILON:
+        return []
+    h = 0.5 / math.tan(angle / 2.0)
+    cx, cy = (a[0] + b[0]) / 2.0 - (b[1] - a[1]) * h, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) * h
+    dx, dy = a[0] - cx, a[1] - cy
+    steps = math.ceil(abs(angle) / arc_step(math.hypot(dx, dy)))
+    turns = [angle * i / steps for i in range(1, steps)]
+    return [(cx + dx * math.cos(t) - dy * math.sin(t), cy + dx * math.sin(t) + dy * math.cos(t)) for t in turns]
+
+
+def read_ring(coordinates, arcs=()) -> list[tuple[float, float]]:
+    """ The corners of an outline, with points along its curved edges. """
+    corners = [_xy(p) for p in coordinates or []]
+    angles = {int(arc["begIndex"]): float(arc["arcAngle"]) for arc in arcs or []}
+    points = []
+    for i, p in enumerate(corners):
+        points.append(p)
+        if i in angles:
+            points += arc_between(p, corners[(i + 1) % len(corners)], angles[i])
     if len(points) > 1 and math.dist(points[0], points[-1]) < EPSILON:
         points.pop()
     return points
@@ -219,6 +246,29 @@ def element_polygons(detail: dict):
     parts = [make_polygon(read_ring(item.get("coordinates"))) for item in detail.get("floorPlanPolygons") or []]
     parts = [p for p in parts if p is not None]
     return unary_union(parts) if parts else None
+
+
+def column_body(detail: dict):
+    """ The floor plan cut fill of a column, or None. Archicad gives a round one by its four outermost points only. """
+    body = element_polygons(detail)
+    d = detail.get("details") or {}
+    if body is None or not d.get("circleBased") or d.get("isSlanted"):
+        return body
+    x0, y0, x1, y1 = body.bounds
+    if abs((x1 - x0) - (y1 - y0)) > 1e-3:
+        return body
+    radius = (x1 - x0) / 2.0
+    return shapely.Point((x0 + x1) / 2.0, (y0 + y1) / 2.0).buffer(
+        radius, quad_segs=math.ceil(math.pi / 2.0 / arc_step(radius)))
+
+
+def without_slits(free):
+    """ The open floor without the ways through it that are narrower than CLOSED_GAP: walls that meet end to end or
+    at a corner leave gaps of a rounding error, through which a line would pass. Zones that meet stay joined. The
+    corners of rooms are cut by a few millimetres, so that parts meeting in one point are apart. """
+    half = CLOSED_GAP / 2.0
+    grown = free.buffer(VISIBILITY_TOLERANCE, join_style="mitre")
+    return grown.buffer(-VISIBILITY_TOLERANCE - half, join_style="mitre").buffer(half, join_style="bevel")
 
 
 def arc_points(primitive: dict) -> list[tuple[float, float]]:
@@ -265,7 +315,7 @@ def outline_from_primitives(primitives: list[dict]):
         elif kind == "Poly":
             polygons = primitive.get("polygons") or []
             if polygons:
-                points += [_xy(p) for p in polygons[0].get("coordinates") or []]
+                points += read_ring(polygons[0].get("coordinates"), primitive.get("arcs"))
         elif kind == "Pict" and primitive.get("destBox"):
             b = primitive["destBox"]
             points += [(b["xMin"], b["yMin"]), (b["xMax"], b["yMax"]), (b["xMin"], b["yMax"]), (b["xMax"], b["yMin"])]
@@ -296,15 +346,67 @@ class Wall:
         self.curved = abs(float(d.get("arcAngle") or 0.0)) > EPSILON
         self.bottom = float(d.get("bottomOffset") or 0.0)
         self.height = float(d.get("height") or 0.0)
-        self.body = element_polygons(detail)
+        begin, finish = float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)
+        begin, finish = begin or finish or 0.3, finish or begin or 0.3
+        if self.curved and self.length > EPSILON:
+            self.body = self._arc_body(end, float(d["arcAngle"]), self._sides(d, max(begin, finish)), detail)
+        else:
+            self.body = element_polygons(detail)
         if self.body is None and self.length > EPSILON:
-            thickness = max(float(d.get("begThickness") or 0.0), float(d.get("endThickness") or 0.0)) or 0.3
-            centered = d.get("referenceLineLocation") in ("Center", "CoreCenter")
-            low, high = (-thickness / 2, thickness / 2) if centered else (-thickness, thickness)
-            self.body = Polygon([self.world(0.0, low), self.world(self.length, low),
-                                 self.world(self.length, high), self.world(0.0, high)])
+            (low, high), (end_low, end_high) = self._sides(d, begin), self._sides(d, finish)
+            self.body = Polygon([self.world(0.0, low), self.world(self.length, end_low),
+                                 self.world(self.length, end_high), self.world(0.0, high)])
         local = [self.local(p) for poly in polygons_of(self.body) for p in poly.exterior.coords]
         self.s_range = (min(p[1] for p in local), max(p[1] for p in local)) if local else (-0.15, 0.15)
+
+    @staticmethod
+    def _sides(d: dict, thickness: float) -> tuple[float, float]:
+        """ Where the two faces of the wall lie on the s axis. """
+        location = d.get("referenceLineLocation")
+        if location in ("Center", "CoreCenter"):
+            return -thickness / 2.0, thickness / 2.0
+        if "flipped" not in d:
+            return -thickness, thickness
+        offset = float(d.get("offset") or 0.0)
+        low, high = (-offset, thickness - offset) if location in ("Outside", "CoreOutside") \
+            else (offset - thickness, offset)
+        return (low, high) if d["flipped"] else (-high, -low)
+
+    def _arc_body(self, end, angle: float, sides: tuple[float, float], detail: dict) -> Polygon:
+        """ The body of a curved wall, a sector of a ring. Of the cut fill Archicad gives only the corners of the
+        pieces between its doors and windows, not the curves: the corners give the radii and the ends. """
+        h = 0.5 / math.tan(angle / 2.0)
+        cx, cy = (self.beg[0] + end[0]) / 2.0 - (end[1] - self.beg[1]) * h, \
+            (self.beg[1] + end[1]) / 2.0 + (end[0] - self.beg[0]) * h
+        radius = math.dist((cx, cy), self.beg)
+        middle = math.atan2(self.beg[1] - cy, self.beg[0] - cx) + angle / 2.0
+        corners = [_xy(p) for item in detail.get("floorPlanPolygons") or [] for p in item.get("coordinates") or []]
+        if corners:
+            radii = [math.dist((cx, cy), p) for p in corners]
+            turns = [(math.atan2(p[1] - cy, p[0] - cx) - middle + math.pi) % (2.0 * math.pi) - math.pi
+                     for p in corners]
+        else:
+            radii = [radius - math.copysign(s, angle * s) for s in sides]
+            turns = [-abs(angle) / 2.0, abs(angle) / 2.0]
+        inner, outer, first, last = max(min(radii), 0.0), max(radii), min(turns), max(turns)
+        steps = max(1, math.ceil((last - first) / arc_step(outer)))
+        rays = [middle + first + (last - first) * i / steps for i in range(steps + 1)]
+        return make_polygon([(cx + outer * math.cos(t), cy + outer * math.sin(t)) for t in rays]
+                            + [(cx + inner * math.cos(t), cy + inner * math.sin(t)) for t in reversed(rays)])
+
+    def close(self, center: float, width: float) -> None:
+        """ Closes the wall at a window (or a door that is no way through): its cut fill stops at both sides. """
+        if self.curved or self.body is None:
+            return
+        pieces = [[self.local(p)[0] for p in part.exterior.coords] for part in polygons_of(self.body)]
+        if any(min(ts) < center < max(ts) for ts in pieces):
+            return
+        low = max([max(ts) for ts in pieces if max(ts) <= center], default=center - width / 2.0)
+        high = min([min(ts) for ts in pieces if min(ts) >= center], default=center + width / 2.0)
+        s_low, s_high = self.s_range
+        gap = Polygon([self.world(low, s_low), self.world(high, s_low), self.world(high, s_high),
+                       self.world(low, s_high)])
+        self.body = unary_union([self.body, gap])
 
     def local(self, p) -> tuple[float, float]:
         dx, dy = p[0] - self.beg[0], p[1] - self.beg[1]
@@ -335,6 +437,21 @@ def boundary_segments(region) -> np.ndarray:
     return np.concatenate(segments) if segments else np.zeros((0, 2, 2))
 
 
+def drawable_ring(points) -> list[tuple[float, float]]:
+    """ The corners of a closed outline without those that lie on a straight edge or closer than DRAWN_GAP to the
+    one before: Archicad does not draw an outline with two corners in one place. """
+    ring = [(float(x), float(y)) for x, y in points]
+    if len(ring) > 3:
+        ring = list(Polygon(ring).exterior.simplify(DRAWN_GAP / 4.0).coords)[:-1]
+    result = []
+    for p in ring:
+        if not result or math.dist(p, result[-1]) > DRAWN_GAP:
+            result.append(p)
+    while len(result) > 1 and math.dist(result[0], result[-1]) <= DRAWN_GAP:
+        result.pop()
+    return result
+
+
 def grid_points(free, spacing: float) -> np.ndarray:
     """ The centres of the grid cells that lie in the open space, as an (n, 2) array. The grid starts at the
     project origin, so the same plan always gets the same points. """
@@ -353,14 +470,15 @@ def grid_points(free, spacing: float) -> np.ndarray:
 
 # ---- the analysis ----
 
-def visibility_pairs(points: np.ndarray, free, progress) -> tuple[np.ndarray, np.ndarray]:
-    """ The pairs (i, j), i < j, of points that see each other: the straight line between them crosses no edge of
-    the open space (grown by a hair, so a line grazing a wall corner still sees past it). """
+def visibility_matrix(points: np.ndarray, free, progress) -> tuple[np.ndarray, int]:
+    """ The visibility graph as a dense 0/1 float32 matrix, and the number of pairs of points that see each other: the
+    straight line between them crosses no edge of the open space (grown by a hair, so a line grazing a wall corner
+    still sees past it). """
     count = len(points)
     check = free.buffer(VISIBILITY_TOLERANCE, join_style="mitre", mitre_limit=2.0)
-    segments = boundary_segments(check)
-    tree = shapely.STRtree(shapely.linestrings(segments)) if len(segments) else None
-    rows, cols = [], []
+    shapely.prepare(check)
+    adjacency = np.zeros((count, count), dtype=np.float32)
+    pairs = 0
     total = count * (count - 1) // 2
     done = 0
     i = 0
@@ -375,20 +493,14 @@ def visibility_pairs(points: np.ndarray, free, progress) -> tuple[np.ndarray, np
             size += len(others)
             i += 1
         a, b = np.concatenate(starts), np.concatenate(ends)
-        if tree is None:
-            visible = np.ones(len(a), dtype=bool)
-        else:
-            lines = shapely.linestrings(np.stack([points[a], points[b]], axis=1))
-            blocked = np.unique(tree.query(lines, predicate="intersects")[0])
-            visible = np.ones(len(a), dtype=bool)
-            visible[blocked] = False
-        rows.append(a[visible])
-        cols.append(b[visible])
+        visible = shapely.covers(check, shapely.linestrings(np.stack([points[a], points[b]], axis=1)))
+        a, b = a[visible], b[visible]
+        adjacency[a, b] = 1.0
+        adjacency[b, a] = 1.0
+        pairs += len(a)
         done += size
         progress(f"Building the visibility graph... {done:,} of {total:,} sight lines", done, total)
-    if not rows:
-        return np.zeros(0, dtype=int), np.zeros(0, dtype=int)
-    return np.concatenate(rows), np.concatenate(cols)
+    return adjacency, pairs
 
 
 def depthmap_d_value(nodes: np.ndarray) -> np.ndarray:
@@ -514,6 +626,7 @@ class VisibilityGraphAnalysis:
         self.result: dict | None = None
         self.rows: list[dict] = []
         self.stop_requested = False
+        self.not_deleted = ""
         self._build_body()
         self.window.add_button("Draw isovist", self.draw_isovist)
         self.window.add_button("Export...", self.export)
@@ -828,8 +941,9 @@ class VisibilityGraphAnalysis:
             if settings["zoneGuids"] is not None and detail["elementId"]["guid"] not in settings["zoneGuids"]:
                 continue
             d = detail.get("details") or {}
-            polygon = make_polygon(read_ring(d.get("polygonOutline")),
-                                   [read_ring(h.get("polygonOutline")) for h in d.get("holes") or []])
+            polygon = make_polygon(read_ring(d.get("polygonOutline"), d.get("polygonArcs")),
+                                   [read_ring(h.get("polygonOutline"), h.get("polygonArcs"))
+                                    for h in d.get("holes") or []])
             if polygon is None:
                 continue
             zones.append({"elementId": detail["elementId"], "number": str(d.get("numberStr", "")),
@@ -837,6 +951,7 @@ class VisibilityGraphAnalysis:
 
         status("Reading the walls, columns and curtain walls...")
         walls = {}
+        blocking = []
         solids = []
         below_or_above = 0
         for detail in self._on_story("Wall", floor, ["details", "floorPlanPolygons"]):
@@ -848,40 +963,52 @@ class VisibilityGraphAnalysis:
                 continue
             walls[wall.guid] = wall
             if spans(wall.bottom, wall.height, eye):
-                solids.append(wall.body)
+                blocking.append(wall)
             else:
                 below_or_above += 1
         for detail in self._on_story("Column", floor, ["details", "floorPlanPolygons"]):
             d = detail.get("details") or {}
-            body = element_polygons(detail)
+            body = column_body(detail)
             if body is None:
                 continue
             if spans(float(d.get("bottomOffset") or 0.0), float(d.get("height") or 0.0), eye):
                 solids.append(body)
             else:
                 below_or_above += 1
-        for detail in self._on_story("CurtainWall", floor, ["floorPlanPolygons"]):
+        level = self.story_levels.get(floor, 0.0)
+        for detail in self._on_story("CurtainWall", floor, ["details", "floorPlanPolygons"]):
+            d = detail.get("details") or {}
             body = element_polygons(detail)
-            if body is not None:
+            if body is None:
+                continue
+            if "height" not in d or spans(float(d.get("zCoordinate") or level) - level, float(d["height"]), eye):
                 solids.append(body)
+            else:
+                below_or_above += 1
         if below_or_above:
-            notes.append(f"{below_or_above} wall(s) or column(s) below or above eye height do not block the view")
+            notes.append(f"{below_or_above} wall(s), curtain wall(s) or column(s) below or above eye height do not block the view")
 
         openings = []
-        if not settings["doorsClosed"]:
-            status("Reading the doors...")
-            skipped = 0
-            for detail in self._on_story("Door", floor, ["details"]):
+        status("Reading the doors and windows...")
+        skipped = 0
+        for kind in ("Window", "Door"):
+            for detail in self._on_story(kind, floor, ["details"]):
                 d = detail.get("details") or {}
                 wall = walls.get((d.get("ownerElementId") or {}).get("guid"))
-                opening = wall.opening(float(d["centerOffset"]), float(d.get("width") or 0.0)) \
-                    if wall is not None and "centerOffset" in d else None
-                if opening is None:
-                    skipped += 1
-                else:
-                    openings.append(opening)
-            if skipped:
-                notes.append(f"{skipped} door(s) not in a straight wall are closed")
+                if wall is None or "centerOffset" not in d:
+                    skipped += kind == "Door"
+                    continue
+                center, width = float(d["centerOffset"]), float(d.get("width") or 0.0)
+                wall.close(center, width)
+                if kind == "Door" and not settings["doorsClosed"]:
+                    opening = wall.opening(center, width)
+                    if opening is None:
+                        skipped += 1
+                    else:
+                        openings.append(opening)
+        if skipped and not settings["doorsClosed"]:
+            notes.append(f"{skipped} door(s) not in a straight wall are closed")
+        solids += [wall.body for wall in blocking]
 
         if settings["objectsBlock"]:
             status("Reading the objects...")
@@ -899,7 +1026,8 @@ class VisibilityGraphAnalysis:
             obstacles = obstacles.difference(door_space)
         walkable = unary_union([z["polygon"] for z in zones] + ([door_space] if not door_space.is_empty else []))
         free = walkable.difference(obstacles) if not obstacles.is_empty else walkable
-        free = unary_union([p for p in polygons_of(free) if p.area > MIN_AREA]) if not free.is_empty else free
+        if not free.is_empty:
+            free = unary_union([p for p in polygons_of(without_slits(free)) if p.area > MIN_AREA])
         return {"zones": zones, "free": free, "notes": notes}
 
     # ---- counting and analysing ----
@@ -973,13 +1101,10 @@ class VisibilityGraphAnalysis:
         started = time.monotonic()
         try:
             with self.window.busy("Building the visibility graph..."):
-                rows, cols = visibility_pairs(points, plan["free"], self._progress)
-                adjacency = np.zeros((count, count), dtype=np.float32)
-                adjacency[rows, cols] = 1.0
-                adjacency[cols, rows] = 1.0
-                graph = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(count, count)).tocsr()
-                parts, _labels = connected_components(graph, directed=False)
+                adjacency, pairs = visibility_matrix(points, plan["free"], self._progress)
                 values = graph_measures(adjacency, self._progress)
+                # each point of a part reaches all of that part, so its points add up to one
+                parts = round(float((1.0 / values["reached"]).sum()))
                 del adjacency
                 if settings["withIsovists"]:
                     isovists = Isovists(plan["free"])
@@ -1006,7 +1131,7 @@ class VisibilityGraphAnalysis:
         self.rows = self._zone_rows()
         self._show_rows()
         seconds = time.monotonic() - started
-        message = (f"Analysed {count:,} points and {len(rows):,} pairs that see each other in {seconds:,.1f} s. "
+        message = (f"Analysed {count:,} points and {pairs:,} pairs that see each other in {seconds:,.1f} s. "
                    "Pick a measure and press Draw map.")
         if parts > 1:
             message += (f" The open space falls into {parts} parts that do not see each other; each is measured on "
@@ -1134,17 +1259,18 @@ class VisibilityGraphAnalysis:
             errors += item_errors(run_tapir("DeleteElements", {"elements": chunk}).get("executionResults", []))
         for error in errors[:5]:
             print(f"Not deleted: {error}")
+        self.not_deleted = f" {len(errors)} old element(s) could not be deleted: {errors[0]}." if errors else ""
         return layer_index
 
     @staticmethod
     def _hatch(polygon: Polygon, color, floor: int, layer_index: int) -> dict:
         def ring(coords):
-            return [{"x": x, "y": y} for x, y in list(coords)[:-1]]
+            return [{"x": x, "y": y} for x, y in drawable_ring(list(coords)[:-1])]
 
         rgb = {"red": color[0], "green": color[1], "blue": color[2]}
         hatch = {"coordinates": ring(polygon.exterior.coords), "floorInd": floor, "layerIndex": layer_index,
                  "contourPenIndex": 0, "foregroundColor": rgb, "backgroundColor": rgb}
-        holes = [{"polygonOutline": ring(h.coords)} for h in polygon.interiors if len(h.coords) > 3]
+        holes = [{"polygonOutline": h} for h in (ring(i.coords) for i in polygon.interiors) if len(h) > 2]
         if holes:
             hatch["holes"] = holes
         return hatch
@@ -1203,7 +1329,8 @@ class VisibilityGraphAnalysis:
                 shapes = polygons_of(unary_union(members).intersection(free))
             else:
                 shapes = [p for c in members for p in polygons_of(c.intersection(free))]
-            hatches += [self._hatch(p, colors[b], floor, 0) for p in shapes if p.area > EPSILON]
+            drawn = [self._hatch(p, colors[b], floor, 0) for p in shapes if p.area > EPSILON]
+            hatches += [h for h in drawn if len(h["coordinates"]) > 2]
 
         # the legend, right of the plan, sized for the drawing scale of the floor plan
         try:
@@ -1262,7 +1389,8 @@ class VisibilityGraphAnalysis:
                                    "current window.", "warning")
         else:
             self.window.set_status(f"Drew {made:,} fill(s) of {label} and the legend on the layer "
-                                   f"{self.layer.get().strip()}.", "ok")
+                                   f"{self.layer.get().strip()}.{self.not_deleted}",
+                                   "warning" if self.not_deleted else "ok")
 
     def draw_isovist(self) -> None:
         if not self.result:
@@ -1299,7 +1427,7 @@ class VisibilityGraphAnalysis:
         layer_index = self._ask_and_clear(floor, "the isovist of the selected point")
         if layer_index is None:
             return
-        coordinates = [{"x": float(x), "y": float(y)} for x, y in ring]
+        coordinates = [{"x": x, "y": y} for x, y in drawable_ring(ring)]
         coordinates.append(dict(coordinates[0]))
         text = (f"Isovist: area {to_unit(area, 'A', unit):.2f} {unit_suffix('A', unit)}, perimeter "
                 f"{to_unit(perimeter, 'L', unit):.2f} {unit}, farthest view {to_unit(farthest, 'L', unit):.2f} {unit}")
@@ -1314,7 +1442,8 @@ class VisibilityGraphAnalysis:
             self.window.set_status(f"The isovist was not drawn: {errors[0]}. The floor plan must be the current "
                                    "window.", "warning")
         else:
-            self.window.set_status(f"Drew the isovist. {text}.", "ok")
+            self.window.set_status(f"Drew the isovist. {text}.{self.not_deleted}",
+                                   "warning" if self.not_deleted else "ok")
 
     # ---- closing ----
 

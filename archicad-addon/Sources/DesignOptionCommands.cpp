@@ -403,38 +403,7 @@ GS::Optional<GS::UniString> GetDesignOptionSetsCommand::GetRawResponseSchema () 
             "designOptionSets": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "designOptionSetId": {
-                            "$ref": "#/GuidId",
-                            "description": "The guid identifier of the design option set."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "The name of the design option set."
-                        },
-                        "isEditable": {
-                            "type": "boolean",
-                            "description": "Whether the design option set can be renamed, deleted or changed now (for example it is not reserved by someone else in Teamwork)."
-                        },
-                        "notEditableError": {
-                            "$ref": "#/Error",
-                            "description": "The reason why the design option set is not editable. Only present when isEditable is false."
-                        },
-                        "designOptions": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/DesignOptionIdArrayItem"
-                            },
-                            "description": "The list of design options in the set."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "designOptionSetId",
-                        "name",
-                        "designOptions"
-                    ]
+                    "$ref": "#/DesignOptionSet"
                 }
             },
             "teamworkId": {
@@ -709,23 +678,7 @@ GS::Optional<GS::UniString> GetDesignOptionForElementsCommand::GetRawResponseSch
             "designOptionForElements": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "type": {
-                            "$ref": "#/DesignOptionLinkType"
-                        },
-                        "designOption": {
-                            "$ref": "#/DesignOptionDetails"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "type"
-                    ]
+                    "$ref": "#/DesignOptionForElement"
                 }
             }
         },
@@ -1208,24 +1161,7 @@ GS::Optional<GS::UniString> SetActiveDesignOptionsInCombinationsCommand::GetInpu
             "activeDesignOptionsInCombinations": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "designOptionCombinationId": {
-                            "$ref": "#/DesignOptionCombinationId"
-                        },
-                        "activeDesignOptions": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/DesignOptionIdArrayItem"
-                            },
-                            "description": "The list of active design options in the combination. A combination has one active design option per set, so at most one option of each set may be listed; two options of the same set give a failed execution result and the combination is not changed."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "designOptionCombinationId",
-                        "activeDesignOptions"
-                    ]
+                    "$ref": "#/ActiveDesignOptionsInCombination"
                 }
             }
         },
@@ -1483,21 +1419,7 @@ GS::Optional<GS::UniString> MoveElementsToDesignOptionsCommand::GetInputParamete
             "elementDesignOptionPairs": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId": {
-                            "$ref": "#/ElementId"
-                        },
-                        "designOptionId": {
-                            "description": "The identifier of the design option to move the element into. Use NULLGuid to remove the element from any design option and move it to the main model.",
-                            "$ref": "#/DesignOptionId"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId",
-                        "designOptionId"
-                    ]
+                    "$ref": "#/ElementDesignOptionPair"
                 }
             }
         },
@@ -1594,21 +1516,7 @@ GS::Optional<GS::UniString> MoveDesignOptionsToAnotherSetCommand::GetInputParame
             "designOptionAndSetPairs": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "designOptionId": {
-                            "description": "The identifier of the design option to move.",
-                            "$ref": "#/DesignOptionId"
-                        },
-                        "setName": {
-                            "type": "string"
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "designOptionId",
-                        "setName"
-                    ]
+                    "$ref": "#/DesignOptionAndSetPair"
                 }
             }
         },
@@ -1655,18 +1563,20 @@ GS::ObjectState MoveDesignOptionsToAnotherSetCommand::Execute (const GS::ObjectS
 
         ACAPI_CallUndoableCommand ("Move Design Options to Another Set", [&]() -> GSErrCode {
             for (const GS::ObjectState& designOptionAndSetPair : designOptionAndSetPairs) {
-                DesignOption* optionPtr = nullptr;
-                GS::Guid designOptionGuid = APIGuid2GSGuid (GetGuidFromArrayItem ("designOptionId", designOptionAndSetPair));
-                if (!designOptionGuid.IsNull ()) {
-                    optionPtr = FindDesignOptionItemByGuid (*designOptions, designOptionGuid);
-                    if (optionPtr == nullptr) {
-                        executionResults (CreateFailedExecutionResult (APIERR_BADID, "Not found design option with the given 'designOptionId' parameter"));
-                        continue;
-                    }
+                const GS::Guid designOptionGuid = APIGuid2GSGuid (GetGuidFromArrayItem ("designOptionId", designOptionAndSetPair));
+                if (designOptionGuid.IsNull ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing or invalid 'designOptionId' parameter"));
+                    continue;
+                }
+                DesignOption* optionPtr = FindDesignOptionItemByGuid (*designOptions, designOptionGuid);
+                if (optionPtr == nullptr) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADID, "Not found design option with the given 'designOptionId' parameter"));
+                    continue;
                 }
                 GS::UniString setName;
                 if (!designOptionAndSetPair.Get ("setName", setName)) {
-                    executionResults (CreateFailedExecutionResult (APIERR_BADID, "Missing or invalid 'setName' parameter"));
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Missing or invalid 'setName' parameter"));
+                    continue;
                 }
                 DesignOptionSet* setPtr = nullptr;
                 for (auto&& set : *sets) {
@@ -2313,24 +2223,7 @@ GS::Optional<GS::UniString> SetDesignOptionCombinationOfViewsCommand::GetInputPa
             "navigatorItemIdsWithCombination": {
                 "type": "array",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "navigatorItemId": {
-                            "$ref": "#/NavigatorItemId"
-                        },
-                        "designOptionCombinationId": {
-                            "$ref": "#/DesignOptionCombinationId",
-                            "description": "The design option combination the view should show."
-                        },
-                        "mainModelOnly": {
-                            "type": "boolean",
-                            "description": "Set it to true to make the view show only the main model, without any design option."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "navigatorItemId"
-                    ]
+                    "$ref": "#/NavigatorItemIdsWithCombinationItem"
                 },
                 "description": "The views (View Map navigator items), each with either a 'designOptionCombinationId' or 'mainModelOnly': true."
             }

@@ -1,8 +1,14 @@
 {
-  "title": "CloseProject closes Archicad's only open project and answers success, and no project is open after it (#2798, #3806)",
+  "title": "CloseProject closes Archicad's only open project and answers success, and no project is open after it; Archicad 26 keeps its last open project, and CloseProject says so instead of success (#2798, #3806, #4322)",
   "minTapir": "2.0.1",
   "requiresEmpty": [],
   "steps": [
+    {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
     {
       "id": "untitled project before",
       "command": "GetProjectInfo",
@@ -17,8 +23,14 @@
       "command": "CloseProject",
       "creates": false,
       "params": {},
-      "expect": [
-        { "path": "success", "eq": true, "name": "success: Archicad closes its only project (Windows; AC29.2.1 and AC30 INT on macOS too, #3806)" }
+      "expectAny": [
+        {
+          "name": "success: Archicad closes its only project (Windows AC28, AC30; AC29.2.1 and AC30 INT on macOS too, #3806); Archicad 26 keeps it (Windows GER, #2808, #4322), and CloseProject fails saying it is still open",
+          "cases": [
+            [ { "expr": "${acVersion}", "ne": 26 }, { "path": "success", "eq": true } ],
+            [ { "expr": "${acVersion}", "eq": 26 }, { "path": "success", "eq": false }, { "path": "error.message", "contains": "still open" } ]
+          ]
+        }
       ]
     },
     {
@@ -27,8 +39,14 @@
       "creates": false,
       "params": {},
       "allowEnvelopeError": true,
-      "expect": [
-        { "path": "__envelopeError__.code", "eq": 4001, "name": "no project open any more" }
+      "expectAny": [
+        {
+          "name": "no project open any more; in Archicad 26 the same untitled project is still open",
+          "cases": [
+            [ { "expr": "${acVersion}", "ne": 26 }, { "path": "__envelopeError__.code", "eq": 4001 } ],
+            [ { "expr": "${acVersion}", "eq": 26 }, { "path": "isUntitled", "eq": true } ]
+          ]
+        }
       ]
     }
   ]

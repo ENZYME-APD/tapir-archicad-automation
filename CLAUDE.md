@@ -115,6 +115,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          command scaffolder (new_command.py),
                          Grasshopper component scaffolder (new_gh_component.py, its icon
                          renderer pinned in requirements-icons.txt),
+                         the fixed words of the commands' inputs the plugin's options lists
+                         offer (generate_gh_input_options.py),
                          one-example-per-command checker (check_examples.py),
                          the checks a pull request's change reaches, which the community
                          test runner runs besides its own (related_checks.py),
@@ -124,6 +126,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          next issue of its open items for the issue bot (api_coverage_issue.py),
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
+                         Grasshopper component inventory and the parity of old Create/Modify
+                         components with the tool components that replace them (gh_inventory.py),
                          element field coverage generator (generate_field_coverage.py,
                          field_coverage_rules/) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
@@ -138,7 +142,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
-                         jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
+                         jsDelivr's public statistics (generate_script_downloads.py), who can be supported on GitHub
+                         Sponsors (generate_sponsors.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
                          the API limits page's rows and their translations from docs/limits/rows/
                          (generate_limits_page.py; its --check runs in the tools tests),
@@ -156,7 +161,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
     triage-command/      The Discord /triage slash command and the "File as issue" message command
                          (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
-sandbox/                 Experiments / scratch
+  share-service/         The server behind Tapir > Share a Script... (Cloudflare Worker): turns a script into a
+                         script-share issue and answers My Shared Scripts; stores nothing (README.md)
 .github/workflows/       CI: build checks + release pipelines for both components
 ```
 
@@ -541,6 +547,20 @@ python test_examples.py
   fails on a placeholder icon or a missing icon resource. `grasshopper_coverage_issues.yml` (see CI)
   hands the commands without one to the issue bot.
 
+- **Pass-through output:** a component whose name says it changes elements (`Set…`, `Modify…`, `Move…`,
+  `Rotate…`, `Apply…`, … in `Component.ChangesElements`) and that takes `ElementGuids`, `Elements` or
+  `ElementGuid` but gives none back gets a last output of the same name, which hands those elements on
+  unchanged (`Component.AddPassThroughOutput`, filled in `AfterSolveInstance`), so such components chain and run
+  in order. `Component.Read` reads a definition's outputs by their saved names, so one saved before an output
+  was added opens without Grasshopper's "Output parameter chunk is missing" message.
+- **Options lists:** a component's *Add options lists* menu (`Component.cs`) places a drop-down,
+  `UtilitiesComponents/ArchicadOptionsValueList`, on each input that takes fixed words or a project
+  item, found by `Components/InputOptions.cs` from the input's name: the fixed words from
+  `Resources/InputOptions.json`, which `python tools/generate_gh_input_options.py` writes from the
+  commands' schemas (the Grasshopper check warns when it is stale), and the stories, layers and other
+  attributes, favorites and classification systems read from Archicad. So name an input after its key
+  (`FloorIndex`, `BuildingMaterialGuids`, `ReferenceLineLocations`), and its list comes by itself.
+
 ### Naming from the Archicad GUI
 
 Every Grasshopper component uses the names a user sees in Archicad, not the API names.
@@ -602,6 +622,11 @@ twin); new work on an element tool follows these rules:
   the Grasshopper guide (`docs/grasshopper/index.html`, "One per Archicad tool"), with the
   translations of any new text. `tools/check_site_lists.py` fails the build check otherwise and
   names the row to add or change.
+- **Settings and Read Settings** (`ToolSettingsComponentBase`): one dialog panel of any tool as plain inputs
+  (Settings, out the panel's `_JSON`) or outputs (Read Settings, from it), one per setting of the table, named by
+  its label (else its API name); the tool and panel are picked in the menu. The kind of each value comes from the
+  "settings" of `Resources/InputOptions.json` (`generate_gh_input_options.py`), and `OptionsKey` gives the options
+  lists the API key behind each label. A label added to a table reaches them, and the tool components, at once.
 - A `<Tool>_API` twin with the raw API names may exist for testing.
 - The old per-command components stay until the tool component reaches parity, then get
   `Exposure` `GH_Exposure.hidden` for one release and are removed in the next. Keep a component's
@@ -616,12 +641,20 @@ Scripts shared by users live in [marketplace/](marketplace/), one `<slug>/` fold
 [listing.schema.json](marketplace/listing.schema.json)), the `# /// tapir` header and its
 `changes` key, and the rules for adapting a shared script for public use. An issue labelled
 `script-share` becomes one pull request adding its folder, adapted by those rules, keeping what
-the script does, listing every change in plain words and asking the author to confirm it.
+the script does, listing every change in plain words and asking the author to confirm it. The issue
+is public and holds the file as it was sent, so the adapted folder, the commits, the pull request and
+the comments leave out anything confidential (client, project, office and company names, trademarks,
+internal paths and codes) and say only what kind of thing was removed, never the removed text.
 A new script *requested* in an issue also goes to `marketplace/<slug>/` (listing `author` the
 person who opened the issue: `name` their GitHub profile name, else their login, and `github` their
 login; README "Requested by @<login> in #<n>, written with the Tapir issue bot."; an issue the Discord
 issue bot opened credits the Discord user it names: `author` `name` their display name and `discord`
-their user name, README "Requested by <name> on Discord in #<n>, ..."), in one pull request with
+their user name, README "Requested by <name> on Discord in #<n>, ..."; an issue the share service
+opened, marked `<!-- tapir-share-service: v1 -->`, is credited as its **Credit:** line says: a GitHub
+user as `author.github` and a `Co-authored-by` trailer with their no-reply address, a name as
+`author.name` only, nobody as `author` `Tapir` with "Shared anonymously from Archicad" in the README;
+the service's own account is never credited or tagged, and the person reads the bot's comments in
+Archicad, *Tapir > My Shared Scripts...*), in one pull request with
 the whole script, as every issue is, because it is tested in Archicad as a whole; `builtin-scripts/` gets a new script only when a maintainer
 asks for it in the issue. A marketplace script may import `utilities`/`aclib` of `builtin-scripts/`,
 which are copied next to it when it is installed, so keep those helpers backward compatible.
@@ -718,6 +751,11 @@ merged since the last release has a line, the Roadmap page says so instead of hi
 
 ## CI
 
+In a fork these workflows do not run on their own: a job that an event or a schedule can
+start requires this repository or the fork's variable `RUN_ACTIONS=true` (the weekly release
+and the Discord issue bot keep their own repository check). Give a new such job the same
+condition, and also a job with `!cancelled()` or `always()` that would run after it is skipped.
+
 GitHub Actions in [.github/workflows/](.github/workflows/):
 - `archicad_addon_build_check.yml`, `grasshopper_plugin_build_check.yml`,
   `installer_build_check.yml` — PR build checks for each component, also run
@@ -764,12 +802,17 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the same between runs), only pushes to `main` save it (when more than 5 files were compiled
   again), its `prune_caches` job (no checkout, `actions: write`) then deletes every older copy of
   each cache, so the 10 GB of cache hold one copy per name and the Intel caches are not evicted
-  first, and the release still builds with Xcode from scratch. `build_mac` builds on Apple silicon
+  first, and the release still builds with Xcode from scratch, its Mac jobs always on Intel
+  (`macos-15-intel`). `build_mac` builds on Apple silicon
   (`macos-latest`; AC25 always on Intel), except while GitHub is short of Apple-silicon runners:
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
   own (`ccache-macintel-…`, as ccache's compiler check names the host's chip) that a nightly run
-  (`schedule`, Mac only) keeps current. A dispatch chooses with its `mac_runner` input
+  (`schedule`, Mac only) keeps current. That choice is made before the jobs start: when GitHub runs
+  short only later, a Mac job ends cancelled without ever getting a runner ("not acquired"), and the
+  `mac_fallback` job (no checkout, no model) starts the build check again on the same branch with
+  `mac_runner: intel`, whose check runs replace those of the run it follows (never from an Intel run,
+  a fork's pull request or the nightly run). A dispatch chooses with its `mac_runner` input
   (`auto`/`arm`/`intel`); one on `main` also saves the cache. Intel always was #3319, reverted for
   its cold builds of up to 11 minutes. `build_win` does the same with Ninja
   and ccache in depend mode (`CCACHE_DEPEND`, reading MSVC's `/showIncludes`, so an empty cache
@@ -1066,7 +1109,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
   failure in another language's Archicad (*Testing the Add-On*). Only a pass or try in the international
   Archicad counts (`PASS 5/5 INT, …`): one in another language's Archicad, or one that names no language,
-  neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
+  neither merges nor counts, and a failure there is listed in the log, informative only. The one exception is a
+  fix of an open `test-blocker` issue that fails only in another language's Archicad, as the runners test it only
+  there: a trusted pass in an Archicad the issue names (`archicad-test/AC26-GER`) merges it (`language_pass` in
+  `auto_merge.sh`, which reads the title and the body's first line of text). Not when the issue names INT or a version
+  without its language, and not when a result in an Archicad it names failed, "informative only" included, as that
+  cannot tell whether the fix works: a person merges those. A bot PR that
   changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
   such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
   the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*). It labels
@@ -1168,6 +1216,18 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `TRY_AGAIN_NOTICE=false` turns it off.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
   then mark ready and merge: `gh workflow run schema_refinement.yml --ref main -f pr=123 -f merge=true`.
+  The check-only mode reports stale Grasshopper `InputOptions.json` without pushing.
+  With `merge=true`, the action can refresh that file on a same-repository `schema/` draft.
+  It generates from the proposed merge, includes current main in the refreshed commit,
+  and requires all three builds to pass on that exact head before merging.
+  If main brings workflow changes, the push uses STEWARD_MERGE_TOKEN and waits
+  for automatic PR builds. Without that secret, update the draft from main first.
+  Otherwise GITHUB_TOKEN pushes the change and the action dispatches the builds.
+  The queue allows a failed generate_docs job to reach validation only when the
+  job log confirms the stale table assertion was the sole test failure and other
+  checks passed. Missing logs or unrelated failures block dispatch.
+  Forks and other branches must regenerate the resource themselves. Keep dependent
+  drafts out of the queue until they target main.
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
   add `--merge` to run sequentially. Use one queue at a time; see `--help` for options.
   Results appear in PR comments and the `schema-report` download.
@@ -1343,7 +1403,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   manual runs then read jsDelivr's daily hits of each version's entry file
   (`tools/generate_script_downloads.py`) into `script-downloads.json` on the same branch, kept day by day
   as jsDelivr keeps only a rolling window, and every run adds the totals to `catalogue.json` as each
-  script's `downloads`; an answer it does not expect keeps the counts read before. Every run also
+  script's `downloads`; an answer it does not expect keeps the counts read before. Every run then asks
+  GitHub which of the people Tapir credits (the top contributors, the marketplace authors and the About
+  page's list) have a public GitHub Sponsors page (`tools/generate_sponsors.py`): `sponsors.json`, read by
+  the Community page ("Support the people behind Tapir" and the profiles), and `"sponsors": true` on the
+  author in `catalogue.json`, which the script's page and the Script Manager turn into a link. Nobody keeps a
+  list by hand, it reads no amount or sponsor, and a failed call keeps the people read before. Every run also
   writes `next-release.json` with `tools/release_notes.py --json` (after regenerating the command reference
   in a throwaway worktree, so new commands count), for the Roadmap page's "Coming on Monday". Every run also
   writes `TapirTestRunner.zip` with `tools/package_test_runner.py`: the files of
