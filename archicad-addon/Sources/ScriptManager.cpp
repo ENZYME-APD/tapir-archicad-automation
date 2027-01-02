@@ -9747,7 +9747,7 @@ GSErrCode ScriptManager::PaletteControlCallBack (Int32, API_PaletteMessageID mes
         case APIPalMsg_HidePalette_End:
             if (HasInstance () && Instance ().logoHiddenByArchicad) {
                 Instance ().logoHiddenByArchicad = false;
-                Instance ().minimisedLogo->ShowFor (Instance ());
+                Instance ().minimisedLogo->Show ();   // where it was
             }
             if (HasInstance () && Instance ().hiddenByArchicad) {
                 Instance ().hiddenByArchicad = false;

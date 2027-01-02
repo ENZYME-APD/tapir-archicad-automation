@@ -14,7 +14,7 @@ public:
     explicit ScriptManagerLogo (const std::function<void ()>& restore);
     ~ScriptManagerLogo ();
 
-    // At the top right corner of the window it stands for, or where it was dragged to before
+    // Where the minimise button was clicked, under the mouse; else at the top right corner of the window it stands for
     void ShowFor (const DG::Palette& window);
 
     // Called by the window's procedure on Windows: a press that moved nothing is a click
@@ -26,7 +26,6 @@ private:
 
     DG::IconItem           logo;
     std::function<void ()> restore;
-    bool                   placed = false;
 };
 
 // Windows: the minimise button of the window's own title bar, beside the x, calls minimise in place of what Windows does.

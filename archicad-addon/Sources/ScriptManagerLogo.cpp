@@ -2,6 +2,8 @@
 #include "ACAPinc.h"
 #include "ResourceIds.hpp"
 
+#include <algorithm>
+
 #if defined (WINDOWS)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -16,6 +18,12 @@
 static const GS::Guid logoGuid ("{5D2E9A71-3C64-4B0F-9E58-1A7C40D6B2F3}");
 static constexpr short LogoWindowSize = 52;
 static constexpr short LogoSize = 40;
+
+#if defined (WINDOWS)
+static bool minimisedByMouse = false;   // the title bar's button was clicked, and where on the screen
+static POINT minimiseClick = {};
+static DWORD logoShownAt = 0;
+#endif
 
 #if defined (WINDOWS)
 // The logo is dragged as a title bar would be. Windows moves the window until the button is let go; when it is where it
@@ -87,18 +95,29 @@ ScriptManagerLogo::~ScriptManagerLogo ()
 
 void ScriptManagerLogo::ShowFor (const DG::Palette& window)
 {
-    if (!placed) {
-        placed = true;
-        const DG::NativeRect frame = window.GetFrameRect ();
-        SetFramePosition (DG::NativePoint (frame.GetRight () - GetFrameWidth (), frame.GetTop ()));
-    }
+    const DG::NativeRect frame = window.GetFrameRect ();
+    SetFramePosition (DG::NativePoint (frame.GetRight () - GetFrameWidth (), frame.GetTop ()));
 #if defined (WINDOWS)
-    // Dragged to a screen that is no longer there: back to the window's corner next time
     const HWND logoWindow = static_cast<HWND> (GetWindow ());
-    if (logoWindow != nullptr && ::MonitorFromWindow (logoWindow, MONITOR_DEFAULTTONULL) == nullptr) {
-        const DG::NativeRect frame = window.GetFrameRect ();
-        SetFramePosition (DG::NativePoint (frame.GetRight () - GetFrameWidth (), frame.GetTop ()));
+    if (logoWindow != nullptr && minimisedByMouse) {
+        // Its middle under the mouse, and all of it on the screen
+        RECT size = {};
+        ::GetWindowRect (logoWindow, &size);
+        const LONG width = size.right - size.left;
+        const LONG height = size.bottom - size.top;
+        LONG x = minimiseClick.x - width / 2;
+        LONG y = minimiseClick.y - height / 2;
+        MONITORINFO screen = {};
+        screen.cbSize = sizeof (screen);
+        const HMONITOR monitor = ::MonitorFromPoint (minimiseClick, MONITOR_DEFAULTTONULL);
+        if (monitor != nullptr && ::GetMonitorInfoW (monitor, &screen)) {
+            x = std::max (screen.rcWork.left, std::min (x, screen.rcWork.right - width));
+            y = std::max (screen.rcWork.top, std::min (y, screen.rcWork.bottom - height));
+        }
+        ::SetWindowPos (logoWindow, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
+    minimisedByMouse = false;
+    logoShownAt = ::GetTickCount ();
 #endif
     Show ();
     BringToFront ();
@@ -106,6 +125,12 @@ void ScriptManagerLogo::ShowFor (const DG::Palette& window)
 
 void ScriptManagerLogo::Click ()
 {
+#if defined (WINDOWS)
+    // The second half of a double click on the minimise button, which the logo is now under
+    if (::GetTickCount () - logoShownAt < ::GetDoubleClickTime ()) {
+        return;
+    }
+#endif
     restore ();
 }
 
@@ -127,6 +152,10 @@ void ScriptManagerLogo::ItemToolTipRequested (const DG::ItemHelpEvent&, GS::UniS
 static LRESULT CALLBACK TitleBarProc (HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR data)
 {
     if (message == WM_SYSCOMMAND && (wParam & 0xFFF0) == SC_MINIMIZE) {
+        // Windows says where the mouse was; nothing (or -1) when it was done by a key
+        minimisedByMouse = lParam != 0 && lParam != -1;
+        minimiseClick.x = static_cast<short> (LOWORD (lParam));
+        minimiseClick.y = static_cast<short> (HIWORD (lParam));
         (*reinterpret_cast<const std::function<void ()>*> (data)) ();
         return 0;
     }
