@@ -39351,7 +39351,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     if (subelementError.IsEmpty () && change.postModel.HasValue ()) {
                         err = ChangeRailingNodePost (element.header.guid, change.index, change.postModel.Get (), writes);
                         if (err != NoError) {
-                            subelementError = GS::UniString::Printf ("Failed to modify the post model of node %u of the railing.", static_cast<unsigned> (change.index));
+                            subelementError = GS::UniString::Printf ("Failed to modify the post model of node %u of the railing.", static_cast<unsigned> (change.index)) + RailingSubelementRefusedText (err, "node");
                         }
                     }
                     if (!subelementError.IsEmpty ()) {

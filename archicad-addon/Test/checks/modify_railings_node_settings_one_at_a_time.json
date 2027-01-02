@@ -1,5 +1,5 @@
 {
-  "title": "ModifyRailings sets each setting of one railing node on its own (post offset, visible post count, each rail end and rail connection model), then all at once, and GetDetailsOfElements reads each back; Archicad 26 keeps none of them, and ModifyRailings says so and leaves the node as it was (#4674)",
+  "title": "ModifyRailings sets each setting of one railing node on its own (post offset, visible post count, each rail end and rail connection model), then all at once, and GetDetailsOfElements reads each back; then the post model of a node and the settings and models of a segment. Archicad 26 keeps none of them, and ModifyRailings says so and leaves the railing as it was (#4674, #4676); the height of the whole railing is kept there too",
   "minTapir": "3.2.1",
   "steps": [
     {
@@ -369,6 +369,206 @@
           [ { "expr": "${acVersion}", "ne": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": 0.023 } ],
           [ { "expr": "${acVersion}", "eq": 26 }, { "path": "detailsOfElements[0].details.nodes[1].toprailConnection.horizontalFillet", "approx": "${a_trc_horizontalFillet}" } ]
         ] }
+      ]
+    },
+    {
+      "id": "a two-segment railing for the post model and the segments",
+      "command": "CreateRailings",
+      "params": {"railingsData": [{"coordinates": [{"x": 690.0, "y": 630.0}, {"x": 694.0, "y": 630.0}, {"x": 694.0, "y": 633.0}], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0}]},
+      "save": {"s": "elements[0].elementId.guid"},
+      "expect": [
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "railing for the post model and the segments created"}
+      ]
+    },
+    {
+      "id": "its nodes and segments before the changes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "save": {"s_postTop": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "s_toprailVisible": "detailsOfElements[0].details.segments[0].toprailModel.visible", "s_handrailHeight": "detailsOfElements[0].details.segments[0].handrailModel.height", "s_railHeight": "detailsOfElements[0].details.segments[0].railModel.height", "s_height1": "detailsOfElements[0].details.segments[1].height", "s_refLine1": "detailsOfElements[0].details.segments[1].referenceLineLocation", "s_lateral1": "detailsOfElements[0].details.segments[1].lateralOffset", "s_vertical0": "detailsOfElements[0].details.segments[0].verticalOffset", "s_tilted": "detailsOfElements[0].details.nodes[1].tiltedPost", "s_connection": "detailsOfElements[0].details.nodes[1].connectionOffset", "s_ending": "detailsOfElements[0].details.nodes[1].endingOffset"}
+    },
+    {
+      "id": "the post model of node 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "nodes": [{"index": 0, "post": {"verticalPosition": {"bottomRailIndex": 0, "topRailIndex": 1}}}]}]},
+      "expectAny": [
+        { "name": "the post model of node 0: accepted; Archicad 26 keeps no change of a node (#4674, #4676), and ModifyRailings says so", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "executionResults[0].success", "eq": true}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "executionResults[0].success", "eq": false}, {"path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node"}]
+        ] }
+      ]
+    },
+    {
+      "id": "read back the post model of node 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expectAny": [
+        { "name": "the post model of node 0: post.verticalPosition.topRailIndex (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "eq": 1}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.nodes[0].post.verticalPosition.topRailIndex", "eq": "${s_postTop}"}]
+        ] }
+      ]
+    },
+    {
+      "id": "the top rail, handrail and rail models of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "segments": [{"index": 0, "toprailModel": {"visible": false}, "handrailModel": {"doubleHandrail": true, "horizontalOffset": 0.03, "height": 0.88}, "railModel": {"relative": false, "horizontalOffset": 0.02, "height": 0.44}}]}]},
+      "expectAny": [
+        { "name": "the top rail, handrail and rail models of segment 0: accepted; Archicad 26 keeps no change of a segment (#4674, #4676), and ModifyRailings says so", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "executionResults[0].success", "eq": true}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "executionResults[0].success", "eq": false}, {"path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this segment"}]
+        ] }
+      ]
+    },
+    {
+      "id": "read back the top rail, handrail and rail models of segment 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expectAny": [
+        { "name": "the top rail, handrail and rail models of segment 0: toprailModel.visible (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[0].toprailModel.visible", "eq": false}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[0].toprailModel.visible", "eq": "${s_toprailVisible}"}]
+        ] },
+        { "name": "the top rail, handrail and rail models of segment 0: handrailModel.height (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[0].handrailModel.height", "approx": 0.88}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[0].handrailModel.height", "approx": "${s_handrailHeight}"}]
+        ] },
+        { "name": "the top rail, handrail and rail models of segment 0: railModel.height (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[0].railModel.height", "approx": 0.44}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[0].railModel.height", "approx": "${s_railHeight}"}]
+        ] }
+      ]
+    },
+    {
+      "id": "the height, reference line and lateral offset of segment 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "segments": [{"index": 1, "height": 0.8, "referenceLineLocation": "Left", "lateralOffset": 0.05}]}]},
+      "expectAny": [
+        { "name": "the height, reference line and lateral offset of segment 1: accepted; Archicad 26 keeps no change of a segment (#4674, #4676), and ModifyRailings says so", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "executionResults[0].success", "eq": true}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "executionResults[0].success", "eq": false}, {"path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this segment"}]
+        ] }
+      ]
+    },
+    {
+      "id": "read back the height, reference line and lateral offset of segment 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expectAny": [
+        { "name": "the height, reference line and lateral offset of segment 1: height (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[1].height", "approx": 0.8}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[1].height", "approx": "${s_height1}"}]
+        ] },
+        { "name": "the height, reference line and lateral offset of segment 1: referenceLineLocation (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[1].referenceLineLocation", "eq": "Left"}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[1].referenceLineLocation", "eq": "${s_refLine1}"}]
+        ] },
+        { "name": "the height, reference line and lateral offset of segment 1: lateralOffset (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[1].lateralOffset", "approx": 0.05}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[1].lateralOffset", "approx": "${s_lateral1}"}]
+        ] }
+      ]
+    },
+    {
+      "id": "the vertical offset of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "segments": [{"index": 0, "verticalOffset": 0.15}]}]},
+      "expectAny": [
+        { "name": "the vertical offset of segment 0: accepted; Archicad 26 keeps no change of a segment (#4674, #4676), and ModifyRailings says so", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "executionResults[0].success", "eq": true}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "executionResults[0].success", "eq": false}, {"path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this segment"}]
+        ] }
+      ]
+    },
+    {
+      "id": "read back the vertical offset of segment 0",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expectAny": [
+        { "name": "the vertical offset of segment 0: verticalOffset (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.segments[0].verticalOffset", "approx": 0.15}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.segments[0].verticalOffset", "approx": "${s_vertical0}"}]
+        ] }
+      ]
+    },
+    {
+      "id": "the connection offsets and tilted post of node 1",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "nodes": [{"index": 1, "tiltedPost": true, "autoConnectionOffset": false, "connectionOffset": 0.04, "endingOffset": 0.02}]}]},
+      "expectAny": [
+        { "name": "the connection offsets and tilted post of node 1: accepted; Archicad 26 keeps no change of a node (#4674, #4676), and ModifyRailings says so", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "executionResults[0].success", "eq": true}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "executionResults[0].success", "eq": false}, {"path": "executionResults[0].error.message", "contains": "Archicad kept none of the given values of this node"}]
+        ] }
+      ]
+    },
+    {
+      "id": "read back the connection offsets and tilted post of node 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expectAny": [
+        { "name": "the connection offsets and tilted post of node 1: tiltedPost (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.nodes[1].tiltedPost", "eq": true}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.nodes[1].tiltedPost", "eq": "${s_tilted}"}]
+        ] },
+        { "name": "the connection offsets and tilted post of node 1: connectionOffset (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.nodes[1].connectionOffset", "approx": 0.04}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.nodes[1].connectionOffset", "approx": "${s_connection}"}]
+        ] },
+        { "name": "the connection offsets and tilted post of node 1: endingOffset (in Archicad 26 as it was before)", "cases": [
+          [{"expr": "${acVersion}", "ne": 26}, {"path": "detailsOfElements[0].details.nodes[1].endingOffset", "approx": 0.02}],
+          [{"expr": "${acVersion}", "eq": 26}, {"path": "detailsOfElements[0].details.nodes[1].endingOffset", "approx": "${s_ending}"}]
+        ] }
+      ]
+    },
+    {
+      "id": "the height of the whole railing",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "height": 1.2}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": true, "name": "the height of the whole railing accepted, in Archicad 26 too"}
+      ]
+    },
+    {
+      "id": "read the height of the whole railing back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.segments[0].height", "approx": 1.2, "name": "segment 0 got the height of the railing"},
+        {"path": "detailsOfElements[0].details.segments[1].height", "approx": 1.2, "name": "segment 1 got the height of the railing"}
+      ]
+    },
+    {
+      "id": "indices the railing does not have and a segment without fields",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {"railingsWithDetails": [{"elementId": {"guid": "${s}"}, "segments": [{"index": 2, "height": 0.5}]}, {"elementId": {"guid": "${s}"}, "nodes": [{"index": 3, "postOffset": 0.2}]}, {"elementId": {"guid": "${s}"}, "segments": [{"index": 0}]}]},
+      "expect": [
+        {"path": "executionResults[0].success", "eq": false, "name": "a segment the railing does not have refused"},
+        {"path": "executionResults[1].success", "eq": false, "name": "a node the railing does not have refused"},
+        {"path": "executionResults[2].success", "eq": false, "name": "a segment without fields refused"}
+      ]
+    },
+    {
+      "id": "the refused items changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${s}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.segments[0].height", "approx": 1.2, "name": "segment 0 height unchanged by the refused items"},
+        {"path": "detailsOfElements[0].details.segments[1].height", "approx": 1.2, "name": "segment 1 height unchanged by the refused items"}
       ]
     }
   ]

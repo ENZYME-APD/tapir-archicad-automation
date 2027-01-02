@@ -1,6 +1,7 @@
 {
   "title": "ModifyRailings hides a segment and a node, offsets a segment, tilts a post and sets the rail connection offsets of a node",
   "minTapir": "2.0.1",
+  "minArchicad": "27",
   "steps": [
     {
       "id": "a two-segment railing",

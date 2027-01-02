@@ -20,8 +20,9 @@
     "ja": "Archicad 26 では手すりの設定で手動で変更するか、値を保持する Archicad 28 以降を使います。<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> は Archicad 26 が何も保持しなかったときにそれを伝え、手すりを元のままにします。",
     "zh": "在 Archicad 26 中手动在栏杆设置里更改，或使用会保留这些值的 Archicad 28 或更高版本。Archicad 26 未保留任何值时，<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 会说明，并保持栏杆原样。"
   },
-  "evidence": "In Archicad 26 GER, <code>ACAPI_Element_Change</code> on an <code>API_RailingNodeType</code> or <code>API_RailingSegmentType</code> subelement answers <code>APIERR_BADPARS</code> whatever field its mask gives (#4565), and the node written into the railing&rsquo;s <code>API_ElementMemo::railingNodes</code> (<code>APIdefs_Elements.h</code>) keeps none of its values either: postOffset, visiblePostNum, railEnd, toprailEnd, handrailEnds, railConnection, handrailConnections and toprailConnection, each written alone, read back as before (community test of #4675 on Archicad 26 GER, checked in Archicad). Archicad 28 GER and 30 INT keep them.",
+  "evidence": "In Archicad 26 GER, <code>ACAPI_Element_Change</code> on an <code>API_RailingNodeType</code> or <code>API_RailingSegmentType</code> subelement answers <code>APIERR_BADPARS</code> whatever field its mask gives (#4565), and the node written into the railing&rsquo;s <code>API_ElementMemo::railingNodes</code> (<code>APIdefs_Elements.h</code>) keeps none of its values either: postOffset, visiblePostNum, railEnd, toprailEnd, handrailEnds, railConnection, handrailConnections and toprailConnection, each written alone, read back as before (community test of #4675 on Archicad 26 GER, checked in Archicad). The post model of a node (#4676) and the height, offsets and rail models of a segment read back as before too. Archicad 28 GER and 30 INT keep them.",
   "issues": [
-    4674
+    4674,
+    4676
   ]
 }
