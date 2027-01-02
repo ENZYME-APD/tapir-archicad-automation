@@ -311,7 +311,7 @@ private:
     // them. Not clickable.
     static constexpr short TabChevronCount = 2;
     std::unique_ptr<DG::CenterText> tabChevrons[TabChevronCount];
-    DG::IconButton       searchStripButton;   // the filters folded: opens them, the cursor in the search
+    DG::IconButton       searchStripButton;   // no longer shown: the search is above the list when the filters are not a column
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
     DG::IconButton       maximiseButton;   // the Mac: fills the screen, or back; beside minimiseButton
@@ -328,6 +328,10 @@ private:
     // The filters folded: the chosen ones' names with their x in the bottom line
     DG::RightText        activeFiltersText;   // right-aligned, just before its x
     DG::CenterText       clearFiltersCross;
+    // The filters not in their column (folded, or the window too narrow for it): Filters (n) at the right of the search,
+    // above the list, opens them in a panel at the list's right, with Clear filters under them
+    DG::Button           filtersButton;
+    DG::Button           clearFiltersButton;
     short                drawFreezeDepth = 0;
     std::vector<bool>    mineRowsKept;      // Installed: by index in localScripts, kept by the search and the filters
     std::vector<bool>    paletteRowsOut;    // Palette: by row - 1, greyed out by the search or the filters   // DrawFreeze, the window drawn again once at the end of a layout
@@ -580,6 +584,21 @@ private:
     bool                     detailsFolded = false;    // by its button
     // The search is above the filters; the filters folded, an icon button in a strip at the left of the list
     void RefreshSearchStripButton ();
+    // The filters' column shows when they are not folded and the window has room for it beside the list and the details;
+    // otherwise the search and Filters (n) are above the list, and Filters (n) opens the panel (Escape or a second click
+    // closes it). Folding by width is not saved: widening the window brings the column back.
+    bool FiltersColumnFits () const;
+    bool FiltersColumnShown () const;
+    short DetailsPart () const;          // the details and their margins, or their strip
+    short ListRightWithoutPanel () const;
+    short FiltersPanelWidth () const;
+    int ActiveFilterCount () const;      // the filters chosen, for Filters (n)
+    void PlaceSearchAndFilters ();       // the search, the fold button or Filters (n)
+    void PlaceFilterList (short height); // the filter list in its column or the panel, or hidden
+    void ClickFiltersButton ();
+    void CloseFiltersPanel ();
+    bool                     filtersPanelOpen = false;
+    short                    filtersEscapeKey = 0;
     // Folding one makes the window narrower, opening it wider: the list keeps its width
     void FoldSideBar (bool filters);
     // The Add menu: Import a .py file... adds the chosen files as Add scripts did; Link a folder... and Link a GitHub
