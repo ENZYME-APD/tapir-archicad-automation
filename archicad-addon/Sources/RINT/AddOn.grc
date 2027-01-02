@@ -601,6 +601,7 @@
 /* [287] */ "Show the details"
 /* [288] */ "Share..."
 /* [289] */ "Share this script with other Tapir users"
+/* [290] */ "Search the scripts"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

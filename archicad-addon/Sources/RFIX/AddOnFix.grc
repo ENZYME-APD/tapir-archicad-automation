@@ -261,6 +261,14 @@
     "ManagerSmallPanelRight"
 }
 
+'GICN' ID_SCRIPTMANAGER_SMALL_SEARCH_ICON "ManagerSmallSearch" {
+    "ManagerSmallSearch"
+}
+
+'GICN' ID_SCRIPTMANAGER_SMALL_SEARCH_ON_ICON "ManagerSmallSearchOn" {
+    "ManagerSmallSearchOn"
+}
+
 'GICN' ID_SCRIPTMANAGER_SMALL_SHARE_ICON "ManagerSmallShare" {
     "ManagerSmallShare"
 }

@@ -796,6 +796,7 @@ static constexpr short ButtonGap = 8;
 static constexpr short TopBarHeight = 48;      // the logo, the tabs, the search and Add script...
 static constexpr short BottomLineHeight = 40;  // the count, the updates, Undo, Refresh and Settings
 static constexpr short PaneTop = TopBarHeight + 14;   // the top of the three parts
+static constexpr short SideBarFiltersTop = PaneTop + 24 + RowGap + 24 + ButtonGap;   // under the search and Add script...
 static short PaneBottom (short height)      // the bottom of the three parts, above the line along the window's bottom
 {
     return static_cast<short> (height - BottomLineHeight - 12);
@@ -1961,6 +1962,7 @@ ScriptManager::ScriptManager ()
     , folderIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , reportIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , shareOwnButton (GetReference (), DG::Rect (0, 0, 90, 24))
+    , searchStripButton (GetReference (), DG::Rect (0, 0, 32, 32))
     , filtersFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , detailsFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , minimiseButton (GetReference (), DG::Rect (0, 0, 24, 24))
@@ -2153,7 +2155,7 @@ ScriptManager::ScriptManager ()
 #endif
     searchEdit.Hide ();
     searchLabel.Hide ();
-    searchBox.Show ();
+    searchBox.SetVisibility (!HasFiltersStrip ());
     availableTab.Attach (*this);
     scriptsTab.Attach (*this);
     copyButton.Attach (*this);
@@ -2181,6 +2183,8 @@ ScriptManager::ScriptManager ()
     moreLink.Attach (*this);
     minimiseButton.Attach (*this);
     filtersFoldButton.Attach (*this);
+    searchStripButton.Attach (*this);
+    searchStripButton.Hide ();
     shareOwnButton.Attach (*this);
     shareOwnButton.Hide ();
     detailsFoldButton.Attach (*this);
@@ -2345,6 +2349,7 @@ ScriptManager::~ScriptManager ()
     moreLink.Detach (*this);
     minimiseButton.Detach (*this);
     filtersFoldButton.Detach (*this);
+    searchStripButton.Detach (*this);
     shareOwnButton.Detach (*this);
     detailsFoldButton.Detach (*this);
     folderIcon.Detach (*this);
@@ -6729,7 +6734,7 @@ void ScriptManager::LayoutItems ()
     if (!filtersAsMenu) {
         const short filtersWidth = GetFiltersWidth ();
         const short filtersLeft = static_cast<short> (StripWidth () + Spacing);
-        const short filtersTop = PaneTop;   // the search is in the top bar
+        const short filtersTop = SideBarFiltersTop;
         const short filtersHeight = static_cast<short> (paneBottom - filtersTop);
         // Two lines of help under the filters, on every page, so the list has the same height on each; a window too
         // low for both keeps the filters
@@ -6750,7 +6755,7 @@ void ScriptManager::LayoutItems ()
     } else {
         // The search and the Filters button: beside the tabs (LayoutRail), else in a row of their own above the list
         const short contentLeft = static_cast<short> (StripWidth () + 13);
-        if (!SearchInTopBar ()) {
+        if (layoutMode != LayoutMode::Wide && !SearchInTopBar ()) {
             const short listRight = ListRight ();
             constexpr short toggleWidth = 90;
             searchBox.Invalidate ();
@@ -6987,7 +6992,7 @@ ScriptManager::LayoutMode ScriptManager::ChooseLayoutMode (short width) const
     const short wideDetails = savedDetailsWidth > 0 ? ClampDetailsWidth (savedDetailsWidth, wideClient, filtersWidth) : GetAutoDetailsWidth (wideClient);
     const short mediumClient = static_cast<short> (width - compactStrip);
     const short mediumDetails = savedDetailsWidth > 0 ? ClampDetailsWidth (savedDetailsWidth, mediumClient, static_cast<short> (13 - 2 * Spacing)) : GetAutoDetailsWidth (mediumClient);
-    const Int32 wideList = width - wideStrip - Spacing - (filtersFolded ? 0 : filtersWidth + Spacing) - (detailsFolded ? 0 : Spacing + wideDetails) - Spacing;
+    const Int32 wideList = width - wideStrip - Spacing - (filtersFolded ? StripButtonSize + ButtonGap : filtersWidth + Spacing) - (detailsFolded ? 0 : Spacing + wideDetails) - Spacing;
     const Int32 mediumList = width - compactStrip - 13 - (detailsFolded ? 0 : Spacing + mediumDetails) - Spacing;
     switch (layoutMode) {
         case LayoutMode::Wide:
@@ -7022,7 +7027,7 @@ short ScriptManager::ListTop () const
 
 short ScriptManager::BarTop () const
 {
-    return static_cast<short> (filtersAsMenu && !SearchInTopBar () ? PaneTop + 32 : PaneTop);
+    return static_cast<short> (layoutMode != LayoutMode::Wide && !SearchInTopBar () ? PaneTop + 32 : PaneTop);
 }
 
 short ScriptManager::DetailsLeft () const
@@ -7771,6 +7776,9 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
         if (local != nullptr && IsOwnFile (*local)) {
             ShareDialog::Open (local->fileLocation);
         }
+    } else if (ev.GetSource () == &searchStripButton) {
+        FoldSideBar (true);
+        searchBox.SetFocus ();
     } else if (ev.GetSource () == &filtersFoldButton || ev.GetSource () == &detailsFoldButton) {
         FoldSideBar (ev.GetSource () == &filtersFoldButton);
     } else if (ev.GetSource () == &minimiseButton) {
@@ -8629,7 +8637,7 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
 
 short ScriptManager::StripWidth () const
 {
-    return 0;   // the pages are tabs in the top bar
+    return static_cast<short> (HasFiltersStrip () ? Spacing + StripButtonSize + ButtonGap - 13 : 0);   // the lists start 13 pixels after it
 }
 
 void GetDialogBackgroundColor (unsigned char& red, unsigned char& green, unsigned char& blue);   // TapirPaletteResize.cpp
@@ -8728,7 +8736,7 @@ void ScriptManager::LayoutRail ()
     railContourTop.Show ();
     railContourTop.Invalidate ();
 
-    // From the right: Add script... (the + alone when its words do not fit), the search, Filters
+    // From the right, where the filters have no side bar: Add script... (the + alone when its words do not fit), the search, Filters
     const short rowTop = static_cast<short> ((TopBarHeight - 24) / 2);
     short right = static_cast<short> (width - (filtersAsMenu ? 13 : Spacing));
     detailsFoldButton.Invalidate ();
@@ -8742,6 +8750,30 @@ void ScriptManager::LayoutRail ()
         PlaceItem (minimiseButton, static_cast<short> (right - 24), rowTop, 24, 24);
         minimiseButton.Invalidate ();
         right = static_cast<short> (right - 24 - ButtonGap);
+    }
+    searchStripButton.SetVisibility (HasFiltersStrip ());
+    searchBox.SetVisibility (!HasFiltersStrip ());
+    if (wide) {
+        // Above the filters, else in the strip that stays when they are folded
+        const short sideWidth = GetFiltersWidth ();
+        addButton.SetVisibility (!filtersAsMenu && HasAddMenu ());
+        plusButton.SetVisibility (filtersAsMenu && HasAddMenu ());
+        DG::Item* const sideItems[] = { &searchBox, &addButton, &searchStripButton, &plusButton };
+        for (DG::Item* item : sideItems) {
+            item->Invalidate ();
+        }
+        if (filtersAsMenu) {
+            RefreshSearchStripButton ();
+            PlaceItem (searchStripButton, Spacing, PaneTop, StripButtonSize, StripButtonSize);
+            PlaceItem (plusButton, Spacing, static_cast<short> (PaneTop + StripButtonSize + RowGap), StripButtonSize, StripButtonSize);
+        } else {
+            PlaceItem (searchBox, Spacing, static_cast<short> (PaneTop + 1), sideWidth, 22);
+            PlaceItem (addButton, Spacing, static_cast<short> (PaneTop + 24 + RowGap), sideWidth, 24);
+        }
+        for (DG::Item* item : sideItems) {
+            item->Invalidate ();
+        }
+        return;
     }
     const bool canAdd = HasAddMenu ();
     const bool searchHere = SearchInTopBar ();
@@ -9329,6 +9361,12 @@ GS::UniString ScriptManager::ActiveFilterNames () const
     return names;
 }
 
+// Green while a search is filled in, which shortens the list though its words cannot be seen
+void ScriptManager::RefreshSearchStripButton ()
+{
+    searchStripButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), searchBox.GetText ().IsEmpty () ? ID_SCRIPTMANAGER_SMALL_SEARCH_ICON : ID_SCRIPTMANAGER_SMALL_SEARCH_ON_ICON));
+}
+
 // The button says how many filters are chosen and is down while the list is open
 void ScriptManager::RefreshFiltersToggle ()
 {
@@ -9341,6 +9379,7 @@ void ScriptManager::RefreshFiltersToggle ()
         filtersToggle.SetState (filtersOpen);
     }
     activeFiltersText.SetText (ActiveFilterNames ());
+    RefreshSearchStripButton ();
     if (filtersAsMenu) {
         if (isOnPaletteTab) {
             LayoutPaletteTab ();
@@ -9437,6 +9476,10 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
                 return;
             }
         }
+    }
+    if (ev.GetSource () == &searchStripButton) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_SEARCH);
+        return;
     }
     if (ev.GetSource () == &filtersFoldButton) {
         *toolTipText = ManagerText (filtersFolded ? ID_SCRIPT_MANAGER_STRINGS_TIP_SHOW_FILTERS : ID_SCRIPT_MANAGER_STRINGS_TIP_HIDE_FILTERS);
@@ -9839,7 +9882,7 @@ void ScriptManager::EnterPaletteTab ()
         item->Show ();
     }
     // The same search and filter list as the other pages, the folders' and the statuses'
-    searchBox.Show ();
+    searchBox.SetVisibility (!HasFiltersStrip ());
     categoryList.SetVisibility (!filtersAsMenu || filtersOpen);
     recapText.Show ();
     paletteMoveLabel.Hide ();
@@ -9983,7 +10026,7 @@ void ScriptManager::LayoutPaletteTab ()
         // The filters down to the two lines of help at the bottom of their column
         const short filtersLeft = static_cast<short> (StripWidth () + Spacing);
         const short filtersWidth = GetFiltersWidth ();
-        const short filtersTop = PaneTop;
+        const short filtersTop = SideBarFiltersTop;
         constexpr short hintHeight = 30;
         const short hintTop = static_cast<short> (PaneBottom (height) - hintHeight);
         const bool hintFits = hintTop - RowGap - filtersTop >= 160;

@@ -307,6 +307,7 @@ private:
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
     DG::Button           shareOwnButton;      // Share..., for a script of the user's own
+    DG::IconButton       searchStripButton;   // the filters folded: opens them, the cursor in the search
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
     DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
@@ -587,6 +588,9 @@ private:
     bool                     filtersFolded = false;    // by its button, in the wide window; narrower ones have Filters
     bool                     detailsFolded = false;    // by its button, in every window
     bool                     detailsHidden = false;    // folded, and not giving their place to the filters
+    // The search and Add script... are above the filters; the filters folded, icon buttons in a strip at the left of the list
+    bool HasFiltersStrip () const { return filtersAsMenu && layoutMode == LayoutMode::Wide; }
+    void RefreshSearchStripButton ();
     bool HasFiltersButton () const { return filtersAsMenu && layoutMode != LayoutMode::Wide; }
     void FoldSideBar (bool filters);
     // The details folded: what is used most stays as a strip of icon buttons at the right of the list
