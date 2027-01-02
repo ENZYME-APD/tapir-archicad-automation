@@ -2004,6 +2004,16 @@ ScriptManager::ScriptManager ()
     paletteNameClear->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_CLEAR_ICON));
     paletteNameClear->Hide ();
     paletteNameClear->Attach (*this);
+    // The folders' tabs: before the first layout too
+    for (FolderTabItems& tab : folderTabs) {
+        tab.cell.reset (new DG::CenterText (GetReference (), DG::Rect (0, 0, 64, 24), DG::StaticText::NoFrame, DG::StaticText::VCenter, DG::StaticText::EndTruncate));
+        tab.icon.reset (new DG::IconItem (GetReference (), DG::Rect (0, 0, 24, 24)));
+        tab.cell->SetFontSize (DG::Font::Large);
+        tab.cell->Attach (*this);
+        tab.icon->Attach (*this);
+        tab.cell->Hide ();
+        tab.icon->Hide ();
+    }
 
     // What was uninstalled or deleted in an earlier session cannot be undone any more (see UndoAction). This runs once
     // per Archicad session: the add-on is preloaded (APIAddon_Preload) and stays loaded, closing the window only hides
@@ -2183,15 +2193,6 @@ ScriptManager::ScriptManager ()
     filtersFoldButton.Attach (*this);
     searchStripButton.Attach (*this);
     searchStripButton.Hide ();
-    for (FolderTabItems& tab : folderTabs) {
-        tab.cell.reset (new DG::CenterText (GetReference (), DG::Rect (0, 0, 64, 24), DG::StaticText::NoFrame, DG::StaticText::VCenter, DG::StaticText::EndTruncate));
-        tab.icon.reset (new DG::IconItem (GetReference (), DG::Rect (0, 0, 24, 24)));
-        tab.cell->SetFontSize (DG::Font::Large);
-        tab.cell->Attach (*this);
-        tab.icon->Attach (*this);
-        tab.cell->Hide ();
-        tab.icon->Hide ();
-    }
     folderTabCross.SetText (GS::UniString ("\xC3\x97", CC_UTF8));
     folderTabCross.SetFontSize (DG::Font::Large);
     folderTabCross.Attach (*this);
