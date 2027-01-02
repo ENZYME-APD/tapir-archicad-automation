@@ -2878,6 +2878,13 @@ GSErrCode Initialize (void)
             "not leave the layout out of the numbering; layoutParameters.doNotIncludeInNumbering does. "
             "A layout that was created but could not be placed is returned with both its databaseId and the error."
         );
+        err |= RegisterCommand<CreateMasterLayoutsCommand> (
+            navigatorCommands, "3.2.1",
+            "Creates master layouts in the Layout Book without creating a layout on them, with their name and optionally their paper size and margins. "
+            "Returns the databaseId of each, which the 2D creation commands (CreateLineElements, CreateTexts, ...) take to draw on it, and its Layout Book navigatorItemId. "
+            "A name another master layout already has is refused. When Archicad does not take the size or margins, the new master layout is deleted again and the item fails. "
+            "The workflow copy_master_layouts_between_projects.py uses it to copy master layouts from one open Archicad project to another."
+        );
         err |= RegisterCommand<CreateLayoutSubsetCommand> (
             navigatorCommands, "1.4.0",
             "Creates Layout Book subsets."
