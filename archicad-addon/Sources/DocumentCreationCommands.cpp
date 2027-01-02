@@ -425,7 +425,8 @@ GSErrCode PlaceNewLayout (const API_Guid& layoutDatabaseId, const API_Guid& pare
     }
 
     GSErrCode err = NoError;
-    ACAPI_CallUndoableCommand ("CreateLayoutCommand", [&]() -> GSErrCode {
+    // Inside an ExecuteCommands batch the move runs in the batch's undo step (CallUndoableCommand).
+    CallUndoableCommand ("CreateLayoutCommand", [&]() -> GSErrCode {
         err = ACAPI_Navigator_SetNavigatorItemPosition (&sourceGuid, &parentGSGuid, prevGuidPtr);
         return err;
     });
