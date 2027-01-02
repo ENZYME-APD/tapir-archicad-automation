@@ -1,0 +1,142 @@
+{
+  "title": "A story index written as 1.0 (floorInd, floorIndex) puts the element on story 1, as 1 does, instead of on the current story (#4110)",
+  "minTapir": "3.0.1",
+  "steps": [
+    {
+      "id": "insert a story directly above story 0, so story 1 is a story of this check",
+      "command": "InsertStory",
+      "creates": false,
+      "params": {
+        "storyIndex": 0,
+        "position": "Above",
+        "name": "Tapir Check Story 4110",
+        "height": 3.0,
+        "dispOnSections": false
+      },
+      "save": { "newIndex": "story.index" },
+      "expect": [
+        { "path": "story.index", "eq": 1, "name": "the new story is story 1" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the current story is 0",
+      "command": "GetStories",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "actStory", "eq": 0, "name": "story 0 is current, so the current story differs from 1" }
+      ]
+    },
+    {
+      "id": "label with floorInd 1",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text", "text": "A", "floorInd": 1,
+            "begCoordinate": { "x": 1190.0, "y": 1108.0 }, "midCoordinate": { "x": 1191.0, "y": 1109.0 }, "endCoordinate": { "x": 1192.0, "y": 1109.0 }
+          }
+        ]
+      },
+      "save": { "labelInt": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "label with floorInd 1.0",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text", "text": "B", "floorInd": 1.0,
+            "begCoordinate": { "x": 1202.0, "y": 1108.0 }, "midCoordinate": { "x": 1203.0, "y": 1109.0 }, "endCoordinate": { "x": 1204.0, "y": 1109.0 }
+          }
+        ]
+      },
+      "save": { "labelFloat": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "zone with floorIndex 1",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "Tapir 4110 Z1", "numberStr": "4110-1", "floorIndex": 1,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 1126.0, "y": 1150.0 }, { "x": 1130.0, "y": 1150.0 }, { "x": 1130.0, "y": 1153.0 }, { "x": 1126.0, "y": 1153.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "zoneInt": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "zone with floorIndex 1.0",
+      "command": "CreateZones",
+      "params": {
+        "zonesData": [
+          {
+            "name": "Tapir 4110 Z2", "numberStr": "4110-2", "floorIndex": 1.0,
+            "geometry": {
+              "polygonCoordinates": [
+                { "x": 1132.0, "y": 1150.0 }, { "x": 1136.0, "y": 1150.0 }, { "x": 1136.0, "y": 1153.0 }, { "x": 1132.0, "y": 1153.0 }
+              ]
+            }
+          }
+        ]
+      },
+      "save": { "zoneFloat": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "column at z 0 with floorIndex 1.0 (the story is not taken from z)",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          { "coordinates": { "x": 1140.0, "y": 1150.0, "z": 0.0 }, "floorIndex": 1.0, "height": 2.8 }
+        ]
+      },
+      "save": { "columnFloat": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "every element is on story 1",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${labelInt}" } },
+          { "elementId": { "guid": "${labelFloat}" } },
+          { "elementId": { "guid": "${zoneInt}" } },
+          { "elementId": { "guid": "${zoneFloat}" } },
+          { "elementId": { "guid": "${columnFloat}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements", "len": 5 },
+        { "path": "detailsOfElements[0].floorIndex", "eq": 1, "name": "label of floorInd 1 is on story 1" },
+        { "path": "detailsOfElements[1].floorIndex", "eq": 1, "name": "label of floorInd 1.0 is on story 1" },
+        { "path": "detailsOfElements[2].floorIndex", "eq": 1, "name": "zone of floorIndex 1 is on story 1" },
+        { "path": "detailsOfElements[3].floorIndex", "eq": 1, "name": "zone of floorIndex 1.0 is on story 1" },
+        { "path": "detailsOfElements[4].floorIndex", "eq": 1, "name": "column of floorIndex 1.0 is on story 1" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteStory", "params": { "storyIndex": "${newIndex}", "deleteElements": true } }
+  ]
+}

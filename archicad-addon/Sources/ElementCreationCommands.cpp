@@ -2022,7 +2022,7 @@ GS::ObjectState CreateZonesCommand::Execute (const GS::ObjectState& parameters, 
         short story = originalActStory;
         const GS::ObjectState* geometry = data.Get ("geometry");
         if (geometry != nullptr && geometry->Get ("referencePosition") != nullptr) {
-            data.Get ("floorIndex", story);
+            GetIndexValue (data, "floorIndex", story);
         }
         itemStories.push_back (story);
         if (std::find (storiesInOrder.begin (), storiesInOrder.end (), story) == storiesInOrder.end ()) {
@@ -2116,7 +2116,7 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
 
 GS::Optional<GS::ObjectState> CreateZonesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorIndex", element.header.floorInd);
+    GetIndexValue (parameters, "floorIndex", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -2800,7 +2800,7 @@ static GS::Optional<GS::ObjectState> ApplyPolylineSettings (const GS::ObjectStat
 
 GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories&, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -3207,7 +3207,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
 
 GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -3273,7 +3273,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
 
 GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -3351,7 +3351,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
 
 GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -3409,7 +3409,7 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
 
 GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& /*memo*/, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -3621,7 +3621,7 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
 
 GS::Optional<GS::ObjectState> CreatePicturesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -3965,7 +3965,7 @@ static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& 
 
 GS::Optional<GS::ObjectState> CreateHatchesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -4529,7 +4529,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
 
 GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& /*stories*/, const GS::ObjectState& parameters) const
 {
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::Optional<GS::ObjectState> layerError = ApplyPositiveLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
@@ -5665,7 +5665,7 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
                     element.text.loc = Get2DCoordinateFromObjectState (*positionOS);
                     ACAPI_ELEMENT_MASK_SET (mask, API_TextType, loc);
                 }
-                if (item.Get ("floorIndex", element.header.floorInd)) {
+                if (GetIndexValue (item, "floorIndex", element.header.floorInd)) {
                     ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
                 }
             }
@@ -6859,7 +6859,7 @@ GS::Optional<GS::ObjectState> CreateMeshesCommand::SetTypeSpecificParameters (AP
         return layerError;
     }
 
-    parameters.Get ("floorIndex", element.header.floorInd);
+    GetIndexValue (parameters, "floorIndex", element.header.floorInd);
     parameters.Get ("level", element.mesh.level);
     parameters.Get ("skirtLevel", element.mesh.skirtLevel);
     GS::UniString skirtType;
@@ -7116,7 +7116,7 @@ GS::ObjectState CreateRailingsCommand::CreateOnTheirStories (const GS::ObjectSta
         short story = originalActStory;
         // Without floorIndex, a railing made from templateElementId goes to the template's home story.
         const GS::ObjectState* templateId = data.Get ("templateElementId");
-        if (!data.Get ("floorIndex", story) && templateId != nullptr) {
+        if (!GetIndexValue (data, "floorIndex", story) && templateId != nullptr) {
             API_Elem_Head templateHead = {};
             templateHead.guid = GetGuidFromObjectState (*templateId);
             if (ACAPI_Element_GetHeader (&templateHead) == NoError) {
@@ -7385,7 +7385,7 @@ GS::Optional<GS::ObjectState> CreateRailingsCommand::SetTypeSpecificParameters (
     }
 
     short floorIndex = 0;
-    if (parameters.Get ("floorIndex", floorIndex)) {
+    if (GetIndexValue (parameters, "floorIndex", floorIndex)) {
         element.header.floorInd = floorIndex;
     }
     parameters.Get ("bottomOffset", element.railing.bottomOffset);
@@ -7475,7 +7475,7 @@ GS::Optional<GS::ObjectState> CreateRailingsFromPolylineCommand::SetTypeSpecific
     }
 
     short floorIndex = 0;
-    if (parameters.Get ("floorIndex", floorIndex)) {
+    if (GetIndexValue (parameters, "floorIndex", floorIndex)) {
         element.header.floorInd = floorIndex;
     }
     parameters.Get ("height", element.railing.defSegment.height);
@@ -7978,7 +7978,7 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         element.header.floorInd = floorIndexAndOffset.first;
         element.curtainWall.planeOffset = floorIndexAndOffset.second;
         element.curtainWall.storyRelLevel = floorIndexAndOffset.second;
-    } else if (parameters.Get ("floorIndex", floorIndex)) {
+    } else if (GetIndexValue (parameters, "floorIndex", floorIndex)) {
         element.header.floorInd = floorIndex;
     }
 
@@ -10082,7 +10082,7 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     if (layerError.HasValue ()) {
         return layerError;
     }
-    parameters.Get ("floorInd", element.header.floorInd);
+    GetIndexValue (parameters, "floorInd", element.header.floorInd);
 
     const GS::ObjectState* begCOS = parameters.Get ("begCoordinate");
     const GS::ObjectState* midCOS = parameters.Get ("midCoordinate");
@@ -10497,7 +10497,7 @@ GS::Optional<GS::ObjectState> CreateTextsCommand::SetTypeSpecificParameters (API
     API_Coord3D apiCoordinate = Get3DCoordinateFromObjectState (*coordinateOS);
 
     short floorIndex = 0;
-    if (parameters.Get ("floorIndex", floorIndex)) {
+    if (GetIndexValue (parameters, "floorIndex", floorIndex)) {
         element.header.floorInd = floorIndex;
     } else {
         const auto floorIndexAndOffset = GetFloorIndexAndOffset (apiCoordinate.z, stories);
@@ -10976,7 +10976,7 @@ GS::Optional<GS::ObjectState> CreateLevelDimensionsCommand::SetTypeSpecificParam
     }
 
     Int32 floorIndex = 0;
-    if (parameters.Get ("floorIndex", floorIndex)) {
+    if (GetIndexValue (parameters, "floorIndex", floorIndex)) {
         element.header.floorInd = static_cast<short> (floorIndex);
     }
 
@@ -11819,7 +11819,7 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
     }
 
     Int32 floorIndex = 0;
-    if (parameters.Get ("floorIndex", floorIndex)) {
+    if (GetIndexValue (parameters, "floorIndex", floorIndex)) {
         element.header.floorInd = static_cast<short> (floorIndex);
     }
 
