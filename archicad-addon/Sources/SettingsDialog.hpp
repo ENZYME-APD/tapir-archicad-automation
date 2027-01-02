@@ -24,6 +24,12 @@ public:
     ~SettingsDialog ();
 
     static void Open ();
+    // The Script Manager's Add menu, Link a folder... and Link a GitHub repository...: as Add folder or Add GitHub
+    // repository here, then OK. Asks for the folder or the address, writes it to config.json and lists the scripts
+    // again (downloading a repository's). place: the name the source's scripts show as their source, also for one
+    // that was listed already (nothing is written then). False when nothing was chosen or it failed (said).
+    static bool LinkFolder (GS::UniString& place);
+    static bool LinkRepository (GS::UniString& place);
 
 private:
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
@@ -64,6 +70,8 @@ private:
     void RemoveSelectedSource ();
     bool SourcesChanged () const;
     bool SaveSources ();
+    static bool WriteSources (const std::vector<Source>& sources, const std::vector<Source>& removedSources);
+    static bool LinkSource (Source& source, GS::UniString& place);
 
     void Browse (DG::TextEdit& edit, short titleIndex);
     bool Save ();

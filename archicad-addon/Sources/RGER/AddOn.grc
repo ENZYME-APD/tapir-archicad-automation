@@ -556,7 +556,7 @@
 /* [239] */ "Menü Nr. %d: von %T verwendet. Klicken, um sie diesem Skript zu geben."
 /* [240] */ "Menü Nr. %d: frei. Klicken, um sie diesem Skript zu geben."
 /* [241] */ "Diese Version behalten, auch wenn Tapir aktualisiert wird"
-/* [242] */ "Neues Skript oder Skriptdatei hinzufügen"
+/* [242] */ "Skript oder Ordner hinzufügen"
 /* [243] */ "Aktualisiert %T, erste Version %T"
 /* [244] */ "Originalname"
 /* [245] */ "Alle Gruppen"
@@ -587,7 +587,7 @@
 /* [270] */ "Ausgewählt"
 /* [271] */ "Aktuell"
 /* [272] */ "Auf %T aktualisieren"
-/* [273] */ "Skript hinzufügen..."
+/* [273] */ "Hinzufügen"
 /* [274] */ "Einstellungen..."
 /* [275] */ "und %d weitere"
 /* [276] */ "In Palette ausblenden"
@@ -616,6 +616,10 @@
 /* [299] */ "Skript hinzufügen... legt ein Skript in diesen Ordner."
 /* [300] */ "Bildschirm füllen"
 /* [301] */ "Zurück zur eigenen Größe"
+/* [302] */ "Neues Skript..."
+/* [303] */ ".py-Datei importieren..."
+/* [304] */ "Ordner verknüpfen..."
+/* [305] */ "GitHub-Repository verknüpfen..."
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

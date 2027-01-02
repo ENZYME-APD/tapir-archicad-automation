@@ -22,8 +22,9 @@
 
 // Shows a menu at the mouse and returns the command chosen, 0 when none was. An item with the command 0 is a
 // separator; the commands in checked have a tick, and those in disabled are greyed out (the office policy, #4420;
-// a caller still ignores them when chosen).
-ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {}, const std::vector<ULong>& disabled = {});
+// a caller still ignores them when chosen); icons gives a command its icon, by resource id.
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked = {}, const std::vector<ULong>& disabled = {},
+                       const std::vector<std::pair<ULong, short>>& icons = {});
 
 // The Tapir Script Manager (#2408): a resizable window with two tabs (#3446).
 //
@@ -39,8 +40,8 @@ ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items
 // many; removing them asks once, listing them, and one Undo puts back all of them (#4431). A marketplace
 // script also has its versions: update, go back to an older one, or keep this version (no update is offered for it).
 // A built-in script can be kept at its version too (#3047): a copy of it is installed like a marketplace script, and
-// the palette lists the copy in its place, also after Tapir is updated. New script..., Add scripts... (a file, a
-// folder, a GitHub repository) and a right-click menu are there too.
+// the palette lists the copy in its place, also after Tapir is updated. Add (a new script, a .py file, a
+// linked folder, a GitHub repository) and a right-click menu are there too.
 //
 // The Marketplace tab: the marketplace, the scripts listed on https://archicad-api.com/scripts/, filtered by category, New,
 // Not installed and Built-in before Tapir 2.2 (the scripts every palette listed until 2.1.0), in the Scripts page's
@@ -301,33 +302,24 @@ private:
     DG::IconItem         railAddIcon;
     DG::IconItem         railRefreshIcon;
     DG::IconItem         railLogo;   // Tapir's logo, at the bottom of the rail
-    DG::IconButton       plusButton;   // New script and Add a script file, on Installed
     DG::LeftText         reportLink;   // Report a problem as a link
     DG::IconItem         tabLine;      // the green line under the chosen tab
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
     DG::Button           shareOwnButton;      // Share..., for a script of the user's own
-    // The user's folders of scripts (config.json's localFolders, as in Tapir > Settings...), each a tab after the others
-    struct ScriptFolder {
-        GS::UniString path;
-        GS::UniString name;
-    };
-    struct FolderTabItems {
-        std::unique_ptr<DG::CenterText> cell;
-        std::unique_ptr<DG::IconItem>   icon;
-        GS::UniString                   path;   // of the folder it shows
-    };
-    static constexpr short FolderTabCount = 8;
-    FolderTabItems       folderTabs[FolderTabCount];
-    DG::CenterText       folderTabCross;   // in the folder tab that is open: removes it
-    DG::IconButton       folderTabPlus;    // after the tabs: a new or an existing folder
+    // The "›" between the tabs, which are a path: where scripts are found, the scripts one has, how the palette shows
+    // them. Not clickable.
+    static constexpr short TabChevronCount = 2;
+    std::unique_ptr<DG::CenterText> tabChevrons[TabChevronCount];
     DG::IconButton       searchStripButton;   // the filters folded: opens them, the cursor in the search
     DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
     DG::IconButton       detailsFoldButton;   // the details at its right
     DG::IconButton       maximiseButton;   // the Mac: fills the screen, or back; beside minimiseButton
     DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
-    DG::Button           addButton;    // Add script..., at the right of the tabs (the + button when there is no room for its words)
+    DG::Button           addButton;    // Add with its menu, at the right of the tabs on Marketplace and Installed; its + alone when
+                                       // its words do not fit there
+    bool                 addButtonNarrow = false;   // it shows its + alone
     DG::Button           severalHideButton;        // several scripts selected: in the palette or not,
     DG::Button           severalFavouriteButton;   // and favourites or not
     DG::LeftText         sponsorLink;  // the author's GitHub Sponsors page, under the author line, when they have one
@@ -586,22 +578,19 @@ private:
     bool                     minimiseInTitleBar = false;   // Windows: beside the x; else minimiseButton in the top bar
     bool                     filtersFolded = false;    // by its button
     bool                     detailsFolded = false;    // by its button
-    // The search and Add script... are above the filters; the filters folded, icon buttons in a strip at the left of the list
+    // The search is above the filters; the filters folded, an icon button in a strip at the left of the list
     void RefreshSearchStripButton ();
     // Folding one makes the window narrower, opening it wider: the list keeps its width
     void FoldSideBar (bool filters);
-    GS::Array<LocalScript> allLocalScripts;   // localScripts are those of the open folder tab, else these
-    GS::UniString          folderTab;         // the path of the open folder tab; empty on the other tabs
-    std::vector<ScriptFolder> foldersWithoutTab;   // no room for their tabs: in the + button's menu
-    std::vector<ScriptFolder> ScriptFolders () const;
-    void KeepScriptsOfFolderTab ();
-    void OpenFolderTab (const GS::UniString& path);
-    void ShowFolderMenu ();
-    void AddFolderTab (const IO::Location& folder);
-    void NewFolderTab (const GS::UniString& name);
-    void RemoveFolderTab ();
-    void AddFilesToFolderTab ();
-    short LayoutFolderTabs (short x, short right);
+    // The Add menu: Import a .py file... adds the chosen files as Add scripts did; Link a folder... and Link a GitHub
+    // repository... do what the Settings' buttons do. Each then shows Installed, with the new script selected or
+    // filtered on the new source.
+    void ImportScriptFiles ();
+    void LinkSource (bool isFolder);
+    void ShowInstalledForAdded ();
+    // A source just linked: selected in Installed's filters once its scripts are listed (a repository's come after
+    // its download)
+    GS::UniString          pendingSourceKey;
     void LayoutTopTab (DG::CenterText& cell, DG::IconItem& icon, short iconId, short offIconId, bool active, short x, short tabWidth);
     short LeastClientWidth () const;   // with the side bars that are open
     void KeepLeastWidth ();

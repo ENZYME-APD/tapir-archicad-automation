@@ -668,7 +668,7 @@ bool SettingsDialog::SourcesChanged () const
 }
 
 // Writes the removed and added sources to config.json's localFolders and repositories, keeping every other key
-bool SettingsDialog::SaveSources ()
+bool SettingsDialog::WriteSources (const std::vector<Source>& sources, const std::vector<Source>& removedSources)
 {
     const bool saved = UpdateConfigFile ([&] (JSON::ObjectValue& config) {
         for (const char* key : { "localFolders", "repositories" }) {
@@ -747,11 +747,85 @@ bool SettingsDialog::SaveSources ()
         return false;
     }
     Config::Instance ().Reload ();
+    return true;
+}
+
+bool SettingsDialog::SaveSources ()
+{
+    if (!WriteSources (sources, removedSources)) {
+        return false;
+    }
     sourcesSaved = true;
     for (const Source& source : sources) {
         repositoryAdded = repositoryAdded || (source.isNew && !source.isFolder);
     }
     return true;
+}
+
+// As Add folder or Add GitHub repository, then OK: the source is written to config.json at once and the palette, and
+// with it the Script Manager, lists the scripts again (downloading a repository's). One listed already is not written
+// again, and is not an error here.
+bool SettingsDialog::LinkSource (Source& source, GS::UniString& place)
+{
+    const Config& config = Config::Instance ();
+    for (const Config::LocalFolder& folder : config.LocalFolders ()) {
+        Source listed;
+        listed.isFolder = true;
+        listed.path = folder.path;
+        if (SameSource (listed, source)) {
+            place = Trimmed (folder.displayName).IsEmpty () ? listed.DefaultName () : Trimmed (folder.displayName);
+            return true;
+        }
+    }
+    for (const Config::Repository& repository : config.Repositories ()) {
+        Source listed;
+        listed.isFolder = false;
+        listed.owner = repository.repoOwner;
+        listed.name = repository.repoName;
+        listed.folder = repository.relativeLoc;
+        if (SameSource (listed, source)) {
+            place = Trimmed (repository.displayName).IsEmpty () ? listed.DefaultName () : Trimmed (repository.displayName);
+            return true;
+        }
+    }
+    source.isNew = true;   // no displayName: its default name, until renamed
+    if (!WriteSources ({ source }, {})) {
+        ShowSaveFailed ();
+        return false;
+    }
+    place = source.DefaultName ();
+    if (TapirPalette::HasInstance ()) {
+        TapirPalette::Instance ().GetLocalScriptActions ().reload (!source.isFolder);
+    }
+    return true;
+}
+
+bool SettingsDialog::LinkFolder (GS::UniString& place)
+{
+    DG::FileDialog dialog (DG::FileDialog::OpenFolder);
+    dialog.SetHeader (ManagerString (ID_SCRIPT_MANAGER_STRINGS_FOLDER_TITLE));
+    if (!dialog.Invoke ()) {
+        return false;
+    }
+    Source source;
+    source.isFolder = true;
+    dialog.GetSelectedFolder ().ToPath (&source.path);
+    return LinkSource (source, place);
+}
+
+bool SettingsDialog::LinkRepository (GS::UniString& place)
+{
+    GS::UniString address;
+    if (!AskForText (ManagerString (ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_TITLE), ManagerString (ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_PROMPT), address)) {
+        return false;
+    }
+    Source source;
+    source.isFolder = false;
+    if (!ParseRepositoryAddress (address, source.owner, source.name, source.folder)) {
+        ShowSourceError (GS::UniString::Printf (ManagerString (ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_INVALID), address.ToPrintf ()));
+        return false;
+    }
+    return LinkSource (source, place);
 }
 
 void SettingsDialog::ButtonClicked (const DG::ButtonClickEvent& ev)

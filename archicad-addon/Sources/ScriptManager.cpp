@@ -261,13 +261,10 @@ enum LocalMenuCommand : ULong {
     HideInPaletteCommand,
     ReportCommand,
     RemoveSourceCommand,
-    AddFileCommand,
-    NewScriptMenuCommand,   // the + button's New script
-    AddRepositoryCommand,
-    OpenScriptsFolderCommand,
-    OpenFolderCommand,     // Open this folder, in the Add script menu of a folder's tab
-    NewFolderTabCommand,
-    AddFolderTabCommand,
+    AddFileCommand,          // the Add menu: Import a .py file...
+    NewScriptMenuCommand,    // New script...
+    LinkFolderCommand,       // Link a folder...
+    LinkRepositoryCommand,   // Link a GitHub repository...
     ResetColumnsCommand,   // the list's right-click menu on either tab (#4399)
     UpdateSelectedCommand,   // the menu of several selected scripts (#4431)
     FavouriteCommand,
@@ -287,9 +284,6 @@ GS::UniString ScriptManager::PageHintText () const
 #endif
     if (isOnPaletteTab) {
         return ManagerText (ID_SCRIPT_MANAGER_STRINGS_HINT_PALETTE_MOVE) + "\n" + ManagerText (ID_SCRIPT_MANAGER_STRINGS_HINT_PALETTE_RENAME);
-    }
-    if (!folderTab.IsEmpty ()) {
-        return ManagerText (ID_SCRIPT_MANAGER_STRINGS_HINT_FOLDER);
     }
     if (GetCurrentTab () == Tab::Mine) {
         return ManagerText (ID_SCRIPT_MANAGER_STRINGS_HINT_INSTALLED_EYE) + "\n" + ManagerText (ID_SCRIPT_MANAGER_STRINGS_HINT_INSTALLED_MENU);
@@ -794,10 +788,10 @@ static constexpr short PalettePlusWidth = 4;
 static constexpr short Spacing = 20;
 static constexpr short RowGap = 6;
 static constexpr short ButtonGap = 8;
-static constexpr short TopBarHeight = 48;      // the logo, the tabs, the search and Add script...
+static constexpr short TopBarHeight = 48;      // the logo, the tabs and Add
 static constexpr short BottomLineHeight = 40;  // the count, the updates, Undo, Refresh and Settings
 static constexpr short PaneTop = TopBarHeight + 14;   // the top of the three parts
-static constexpr short SideBarFiltersTop = PaneTop + 24 + RowGap + 24 + ButtonGap;   // under the search and Add script...
+static constexpr short SideBarFiltersTop = PaneTop + 24 + ButtonGap;   // under the search
 static constexpr short StripButtonSize = 32;   // a folded side bar is a strip of icon buttons, and the button that folds one is as large
 
 static short PaneBottom (short height)      // the bottom of the three parts, above the line along the window's bottom
@@ -1736,7 +1730,8 @@ bool ParseRepositoryAddress (const GS::UniString& address, GS::UniString& owner,
     return true;
 }
 
-ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked, const std::vector<ULong>& disabled)
+ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items, const std::vector<ULong>& checked, const std::vector<ULong>& disabled,
+                       const std::vector<std::pair<ULong, short>>& icons)
 {
     DG::Menu menu ("-");
     DG::CommandTable commandTable;
@@ -1752,6 +1747,11 @@ ULong ShowMenuAtMouse (const std::vector<std::pair<ULong, GS::UniString>>& items
         }
         if (std::find (disabled.begin (), disabled.end (), item.first) != disabled.end ()) {
             descriptor->Disable ();
+        }
+        for (const auto& icon : icons) {
+            if (icon.first == item.first) {
+                descriptor->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), icon.second));
+            }
         }
         commandTable.Add (command, descriptor);
         menu.AddMenuItem (DG::MenuSimpleItem (command));
@@ -1963,14 +1963,11 @@ ScriptManager::ScriptManager ()
     , railAddIcon (GetReference (), DG::Rect (0, 0, 24, 24))
     , railRefreshIcon (GetReference (), DG::Rect (0, 0, 24, 24))
     , railLogo (GetReference (), DG::Rect (0, 0, 40, 40))
-    , plusButton (GetReference (), DG::Rect (0, 0, 28, 24))
     , reportLink (GetReference (), DG::Rect (0, 0, 130, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
     , tabLine (GetReference (), DG::Rect (0, 0, 48, 3))
     , folderIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , reportIcon (GetReference (), DG::Rect (0, 0, 16, 16))
     , shareOwnButton (GetReference (), DG::Rect (0, 0, 90, 24))
-    , folderTabCross (GetReference (), DG::Rect (0, 0, 18, 18), DG::StaticText::NoFrame, DG::StaticText::VCenter)
-    , folderTabPlus (GetReference (), DG::Rect (0, 0, 24, 24))
     , searchStripButton (GetReference (), DG::Rect (0, 0, 32, 32))
     , filtersFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
     , detailsFoldButton (GetReference (), DG::Rect (0, 0, 24, 24))
@@ -2011,15 +2008,13 @@ ScriptManager::ScriptManager ()
     paletteNameClear->SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_CLEAR_ICON));
     paletteNameClear->Hide ();
     paletteNameClear->Attach (*this);
-    // The folders' tabs: before the first layout too
-    for (FolderTabItems& tab : folderTabs) {
-        tab.cell.reset (new DG::CenterText (GetReference (), DG::Rect (0, 0, 64, 24), DG::StaticText::NoFrame, DG::StaticText::VCenter, DG::StaticText::EndTruncate));
-        tab.icon.reset (new DG::IconItem (GetReference (), DG::Rect (0, 0, 24, 24)));
-        tab.cell->SetFontSize (DG::Font::Large);
-        tab.cell->Attach (*this);
-        tab.icon->Attach (*this);
-        tab.cell->Hide ();
-        tab.icon->Hide ();
+    // The chevrons between the tabs, in the inactive tabs' grey; nothing listens to them
+    for (std::unique_ptr<DG::CenterText>& chevron : tabChevrons) {
+        chevron.reset (new DG::CenterText (GetReference (), DG::Rect (0, 0, 14, 24), DG::StaticText::NoFrame, DG::StaticText::VCenter));
+        chevron->SetText (GS::UniString ("\xE2\x80\xBA", CC_UTF8));
+        chevron->SetFontSize (DG::Font::Large);
+        chevron->SetTextColor (Gfx::Color (0x8C, 0x94, 0x97));
+        chevron->Hide ();
     }
 
     // What was uninstalled or deleted in an earlier session cannot be undone any more (see UndoAction). This runs once
@@ -2057,7 +2052,6 @@ ScriptManager::ScriptManager ()
         railAddIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_ADD_SCRIPT_ICON));
         railRefreshIcon.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_REFRESH_ICON));
         railLogo.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_RAIL_LOGO));
-        plusButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_PLUS_ICON));
         // The rows of the scripts' tables a little apart
         scriptList.SetItemHeight (22);
         paletteList.SetItemHeight (22);
@@ -2065,7 +2059,7 @@ ScriptManager::ScriptManager ()
         railInstalledCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_PAGE_INSTALLED));
         railPaletteCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_PAGE_PALETTE));
         railSettingsCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_SETTINGS_LINK));
-        addButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_SCRIPT_BUTTON));
+        addButton.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_SCRIPT_BUTTON) + GS::UniString (" \xE2\x96\xBE", CC_UTF8));   // its menu's triangle
         railAddCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_SCRIPTS));
         railRefreshCell.SetText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_REFRESH));
         DG::CenterText* const railCells[] = { &railMarketplaceCell, &railInstalledCell, &railPaletteCell, &railSettingsCell, &railAddCell, &railRefreshCell };
@@ -2193,7 +2187,6 @@ ScriptManager::ScriptManager ()
     outputButton.Attach (*this);
     fixButton.Attach (*this);
     addScriptButton.Attach (*this);
-    plusButton.Attach (*this);
     reportLink.Attach (*this);
     folderLink.Attach (*this);
     minimiseButton.Attach (*this);
@@ -2201,13 +2194,6 @@ ScriptManager::ScriptManager ()
     filtersFoldButton.Attach (*this);
     searchStripButton.Attach (*this);
     searchStripButton.Hide ();
-    folderTabCross.SetText (GS::UniString ("\xC3\x97", CC_UTF8));
-    folderTabCross.SetFontSize (DG::Font::Large);
-    folderTabCross.Attach (*this);
-    folderTabCross.Hide ();
-    folderTabPlus.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), ID_SCRIPTMANAGER_SMALL_ADD_ICON));
-    folderTabPlus.Attach (*this);
-    folderTabPlus.Hide ();
     shareOwnButton.Attach (*this);
     shareOwnButton.Hide ();
     detailsFoldButton.Attach (*this);
@@ -2353,19 +2339,12 @@ ScriptManager::~ScriptManager ()
     outputButton.Detach (*this);
     fixButton.Detach (*this);
     addScriptButton.Detach (*this);
-    plusButton.Detach (*this);
     reportLink.Detach (*this);
     folderLink.Detach (*this);
     minimiseButton.Detach (*this);
     maximiseButton.Detach (*this);
     filtersFoldButton.Detach (*this);
     searchStripButton.Detach (*this);
-    for (FolderTabItems& tab : folderTabs) {
-        tab.cell->Detach (*this);
-        tab.icon->Detach (*this);
-    }
-    folderTabCross.Detach (*this);
-    folderTabPlus.Detach (*this);
     shareOwnButton.Detach (*this);
     detailsFoldButton.Detach (*this);
     folderIcon.Detach (*this);
@@ -3270,12 +3249,10 @@ void ScriptManager::RefreshTabTexts ()
         LayoutItems ();
     }
     // "personalScripts": false: nothing that makes a script of the user's own; the "authoring" keys turn off New
-    // script... and Add scripts... one by one (#4420), greyed out in the menu that Add scripts and the + button open
-    // (ShowAddMenu), which also holds Share.
+    // script... and Import a .py file... one by one (#4420), greyed out in the menu that Add opens (ShowAddMenu).
     const OfficePolicy::Policy& officePolicy = OfficePolicy::Current ();
     newScriptButton.SetStatus (officePolicy.AllowsNewScript ());
     addScriptButton.SetStatus (officePolicy.personalScripts);
-    plusButton.SetStatus (officePolicy.personalScripts);
     addButton.SetStatus (officePolicy.personalScripts);
     SetIconWhenEnabled (addButton, ID_SCRIPTMANAGER_SMALL_ADD_ICON);
     shareButton.SetStatus (officePolicy.allowShare);
@@ -5110,8 +5087,8 @@ bool ScriptManager::UpdateAll ()
 
 void ScriptManager::LoadLocalScripts ()
 {
-    allLocalScripts = localActions.getScripts ();
-    KeepScriptsOfFolderTab ();
+    localScripts = localActions.getScripts ();
+    CollectLocalSources ();
 }
 
 void ScriptManager::CollectLocalSources ()
@@ -5156,9 +5133,14 @@ void ScriptManager::CollectLocalSources ()
             }
         }
     }
+    // A source just linked is selected once its scripts are listed
+    std::vector<GS::UniString>& sources = mineSelection.sources;
+    if (!pendingSourceKey.IsEmpty () && localSources.Contains (pendingSourceKey)) {
+        sources = { pendingSourceKey };
+        pendingSourceKey.Clear ();
+    }
     // A selected source whose scripts are all gone (a folder or repository removed) is no longer selected; when it was
     // the only one, All sources again
-    std::vector<GS::UniString>& sources = mineSelection.sources;
     sources.erase (std::remove_if (sources.begin (), sources.end (), [this] (const GS::UniString& source) {
         return !localSources.Contains (source);
     }), sources.end ());
@@ -5170,13 +5152,7 @@ void ScriptManager::LocalScriptsChanged ()
         changedWhileHidden = true;   // read when the window comes back from the logo
         return;   // Show loads them again
     }
-    const GS::UniString openFolder = folderTab;
     LoadLocalScripts ();
-    if (folderTab != openFolder) {
-        LayoutItems ();   // its folder was removed: Installed again, with its own help under the filters
-    } else {
-        LayoutRail ();    // a folder added, renamed or removed in Tapir > Settings...
-    }
     RefreshAll ();
     if (isOnPaletteTab && !isSavingPalette) {   // a script added, removed, shown or hidden
         LoadPaletteArrangement ();
@@ -5531,8 +5507,8 @@ static bool CanShare ()
     return OfficePolicy::Current ().allowShare;
 }
 
-// The + button and Add scripts of the rail, whose menu holds New script..., Add scripts... and Share: there unless
-// "personalScripts": false, as before; an "authoring" key only greys out its own item of the menu.
+// Add at the right of the tabs, whose menu holds New script..., Import a .py file..., Link a folder... and Link a GitHub
+// repository...: there unless "personalScripts": false, as before; an "authoring" key only greys out its own item.
 static bool HasAddMenu ()
 {
     return OfficePolicy::Current ().personalScripts;
@@ -6003,7 +5979,11 @@ void ScriptManager::SetShortcutSlot (const LocalScript& script, short slot)
 void ScriptManager::ShowShortcuts ()
 {
     Show ();
-    OpenFolderTab (GS::EmptyUniString);
+    if (!scriptsTab.IsSelected ()) {
+        mineSelection = FilterSelection ();
+        scriptsTab.Select ();
+        TabChanged ();
+    }
     mineSortOrder = MineSortOrder::Shortcut;
     mineSortReversed = false;
     RefreshScriptList ();
@@ -6289,18 +6269,25 @@ void ScriptManager::ShowLocalContextMenu (const LocalScript& script)
     ShowRunResult ();
 }
 
-// The + button: a new script, or a script file added to the list. The folders and GitHub
-// repositories the palette lists scripts from are sources, set in Tapir > Settings... (SettingsDialog).
+// The Add button of Marketplace and Installed: a new script, a script file, a folder or a GitHub repository. The last
+// two do what Tapir > Settings... does with them (SettingsDialog::LinkFolder, LinkRepository). Each shows Installed
+// afterwards with what was added. Tapir's folder for new folders (Documents/Tapir/folders) is not offered apart: the
+// folder dialog can make a folder.
 void ScriptManager::ShowAddMenu ()
 {
-    std::vector<std::pair<ULong, GS::UniString>> items = {
-        { NewScriptMenuCommand, newScriptButton.GetText () },
-        { AddFileCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_FILE) }
+    const std::vector<std::pair<ULong, GS::UniString>> items = {
+        { NewScriptMenuCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_MENU_NEW_SCRIPT) },
+        { AddFileCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_MENU_IMPORT_FILE) },
+        { 0, GS::EmptyUniString },
+        { LinkFolderCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_MENU_LINK_FOLDER) },
+        { LinkRepositoryCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_MENU_LINK_REPOSITORY) }
     };
-    if (!folderTab.IsEmpty ()) {
-        items.push_back ({ 0, GS::EmptyUniString });
-        items.push_back ({ OpenFolderCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAB_OPEN_FOLDER) });
-    }
+    const std::vector<std::pair<ULong, short>> icons = {
+        { NewScriptMenuCommand, ID_SCRIPTMANAGER_SMALL_EDIT_ICON },
+        { AddFileCommand, ID_SCRIPTMANAGER_SMALL_ADD_ICON },
+        { LinkFolderCommand, ID_SCRIPTMANAGER_SMALL_FOLDER_ICON },
+        { LinkRepositoryCommand, ID_SCRIPTMANAGER_SMALL_INSTALL_ICON }
+    };
     // Greyed out by the office policy's "authoring" keys (#4420)
     std::vector<ULong> disabled;
     if (!CanMakeNewScript ()) {
@@ -6309,22 +6296,70 @@ void ScriptManager::ShowAddMenu ()
     if (!CanAddScripts ()) {
         disabled.push_back (AddFileCommand);
     }
-    const ULong chosen = ShowMenuAtMouse (items, {}, disabled);
+    const ULong chosen = ShowMenuAtMouse (items, {}, disabled, icons);
     if (std::find (disabled.begin (), disabled.end (), chosen) != disabled.end ()) {
         return;
     }
     switch (chosen) {
-        case NewScriptMenuCommand: NewScript (); break;
-        case AddFileCommand:
-            if (folderTab.IsEmpty ()) {
-                localActions.addScriptWithDialog ();   // refills the palette's list, and with it this one
-            } else {
-                AddFilesToFolderTab ();
-            }
-            break;
-        case OpenFolderCommand:    localActions.showInFolder (IO::Location (IO::Location (folderTab), IO::Name ("scripts"))); break;
-        default:                   break;
+        case NewScriptMenuCommand:  NewScript (); break;
+        case AddFileCommand:        ImportScriptFiles (); break;
+        case LinkFolderCommand:     LinkSource (true); break;
+        case LinkRepositoryCommand: LinkSource (false); break;
+        default:                    break;
     }
+}
+
+// Installed, with nothing that would hide what was just added: no search, no filter but the one LinkSource asks for
+void ScriptManager::ShowInstalledForAdded ()
+{
+    mineSelection = FilterSelection ();
+    searchBox.SetText (GS::EmptyUniString);
+    if (GetCurrentTab () != Tab::Mine || isOnPaletteTab) {
+        scriptsTab.Select ();
+        TabChanged ();
+    }
+}
+
+// Import a .py file...: the chosen files are added to the list where they are, as the palette's Add scripts does; the
+// first is selected in Installed.
+void ScriptManager::ImportScriptFiles ()
+{
+    if (!CanAddScripts ()) {
+        return;
+    }
+    const std::string pythonTypeName = GetPythonFileTypeName ();
+    FTM::FileTypeManager types ("Python Script");
+    const FTM::GroupID group = types.AddGroup (pythonTypeName.c_str ());
+    types.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), group);
+    DG::FileDialog dialog (DG::FileDialog::OpenMultiFile);
+    dialog.AddFilter (group);
+    dialog.SetHeader (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_FILE));
+    if (!dialog.Invoke () || dialog.GetSelectionCount () == 0) {
+        return;
+    }
+    GS::Array<IO::Location> files;
+    for (UIndex i = 0; i < dialog.GetSelectionCount (); ++i) {
+        files.Push (dialog.GetSelectedFile (i));
+    }
+    ShowInstalledForAdded ();
+    selectedLocalLocation = files[0];
+    selectedLocalLocations.Clear ();
+    localActions.addScripts (files);   // refills the palette's list, and with it this one
+    LoadLocalScripts ();   // also a file listed already, which refills nothing
+    RefreshAll ();
+}
+
+// Link a folder... and Link a GitHub repository...: Installed shows the source's scripts, a repository's once downloaded
+void ScriptManager::LinkSource (bool isFolder)
+{
+    GS::UniString place;
+    if (!(isFolder ? SettingsDialog::LinkFolder (place) : SettingsDialog::LinkRepository (place))) {
+        return;
+    }
+    ShowInstalledForAdded ();
+    pendingSourceKey = SourceKey (FixedSourceName (isFolder ? ID_LOCAL_SCRIPT_STRINGS_LINKED_FOLDERS : ID_LOCAL_SCRIPT_STRINGS_GITHUB_REPOSITORIES), place);
+    LoadLocalScripts ();
+    RefreshAll ();
 }
 
 void ScriptManager::ShowUndo (const GS::UniString& text)
@@ -6501,7 +6536,7 @@ void ScriptManager::NewScript ()
     if (!AskForText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_TITLE), ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_PROMPT), name)) {
         return;
     }
-    const IO::Location folder = folderTab.IsEmpty () ? localActions.scriptsFolder () : IO::Location (folderTab);
+    const IO::Location folder = localActions.scriptsFolder ();
     const GS::UniString fileName = ScriptFileName (name);
     const IO::Location location (folder, IO::Name (fileName));
     bool exists = false;
@@ -6514,13 +6549,8 @@ void ScriptManager::NewScript ()
         ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), LocationText (location).ToPrintf ()));
         return;
     }
-    if (GetCurrentTab () != Tab::Mine) {
-        scriptsTab.Select ();
-        LayoutItems ();
-    }
+    ShowInstalledForAdded ();
     selectedLocalLocation = location;
-    mineSelection = FilterSelection ();
-    searchBox.SetText (GS::EmptyUniString);
     localActions.reload (false);   // refills the palette's list, and with it this one
     localActions.editFile (location);
 }
@@ -6687,7 +6717,7 @@ static void PlaceItem (DG::Item& item, short x, short y, short w, short h)
     item.SetSize (w, h > 0 ? h : static_cast<short> (1));
 }
 
-// The filters (the search and Add script... over them) on the left, the list, the details on the right. Each side bar
+// The filters (the search over them) on the left, the list, the details on the right. Each side bar
 // folds to a strip of icon buttons, and the window then is narrower by as much: the list keeps its width.
 void ScriptManager::LayoutItems ()
 {
@@ -6809,7 +6839,7 @@ void ScriptManager::LayoutItems ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
         &shareButton, &scriptsPageButton, &closeButton, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
-        &newScriptButton, &plusButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
+        &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
         &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &categoryLabel,
         &categoryValue, &versionStateText, &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit, &paletteNameLabel, &paletteNameEdit,
         &detailsSplitter, &filtersSplitter, &recapText, &paletteHintText, &reportLink, &sponsorLink, &shortcutInfoText, &railLineBottom,
@@ -7684,8 +7714,6 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
         if (local != nullptr && IsOwnFile (*local)) {
             ShareDialog::Open (local->fileLocation);
         }
-    } else if (ev.GetSource () == &folderTabPlus) {
-        ShowFolderMenu ();
     } else if (ev.GetSource () == &searchStripButton) {
         FoldSideBar (true);
         searchBox.SetFocus ();
@@ -7699,7 +7727,7 @@ void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)
         ShowInPalette (GetSelectedLocalScripts (), !severalHides);
     } else if (ev.GetSource () == &severalFavouriteButton) {
         SetFavourite (GetSelectedLocalScripts (), severalStars);
-    } else if (ev.GetSource () == &addScriptButton || ev.GetSource () == &plusButton || ev.GetSource () == &addButton) {
+    } else if (ev.GetSource () == &addScriptButton || ev.GetSource () == &addButton) {
         if (HasAddMenu ()) {
             ShowAddMenu ();
         }
@@ -8560,8 +8588,8 @@ void ScriptManager::ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEv
 void GetDialogBackgroundColor (unsigned char& red, unsigned char& green, unsigned char& blue);   // TapirPaletteResize.cpp
 void BringDialogItemToFront (short dialId, short itemId);   // TapirPaletteResize.cpp
 
-// The top bar: Tapir's logo, the pages as tabs (the chosen one bold, with a green line under it), then at the right the
-// search, Filters (when the filters are behind a button) and Add script... .
+// The top bar: Tapir's logo, the pages as tabs with a chevron between them (the chosen one bold, with a green line
+// under it), then at the right Add.
 static constexpr short TabIconRoom = 30;   // a tab's icon (24) before its name
 
 short ScriptManager::TopTabWidth (const DG::CenterText& tab) const
@@ -8591,69 +8619,6 @@ void ScriptManager::LayoutTopTab (DG::CenterText& cell, DG::IconItem& icon, shor
     cell.Invalidate ();
 }
 
-// The folders' tabs after the others, and the + after them. Those with no room are in its menu, never the open one.
-short ScriptManager::LayoutFolderTabs (short x, short right)
-{
-    constexpr short widestTab = 180;
-    constexpr short crossRoom = 18;
-    constexpr short plusRoom = 24 + 6;
-    const bool canAdd = OfficePolicy::Current ().personalScripts;
-    const double factor = scriptList.GetResolutionFactor ();
-    std::vector<ScriptFolder> folders = ScriptFolders ();
-    const auto widthOf = [&] (const ScriptFolder& folder) {
-        const short own = static_cast<short> (MeasureDialogItemText (GetId (), folderTabs[0].cell->GetId (), factor, folder.name, true) + 14 + TabIconRoom);
-        return static_cast<short> (std::min (own, widestTab) + (folder.path == folderTab ? crossRoom : 0));
-    };
-    // The open one keeps its place while it fits there, else it comes first
-    Int32 end = x;
-    for (size_t i = 0; i < folders.size (); ++i) {
-        end += widthOf (folders[i]);
-        if (folders[i].path == folderTab) {
-            if (end + plusRoom > right || i >= static_cast<size_t> (FolderTabCount)) {
-                std::rotate (folders.begin (), folders.begin () + static_cast<std::ptrdiff_t> (i), folders.begin () + static_cast<std::ptrdiff_t> (i) + 1);
-            }
-            break;
-        }
-    }
-    foldersWithoutTab.clear ();
-    folderTabCross.Invalidate ();
-    bool crossShown = false;
-    size_t shown = 0;
-    for (const ScriptFolder& folder : folders) {
-        const bool active = folder.path == folderTab;
-        const short tabWidth = widthOf (folder);
-        if (!foldersWithoutTab.empty () || shown >= static_cast<size_t> (FolderTabCount) || (x + tabWidth + plusRoom > right && !active)) {
-            foldersWithoutTab.push_back (folder);
-            continue;
-        }
-        FolderTabItems& tab = folderTabs[shown++];
-        tab.path = folder.path;
-        if (tab.cell->GetText () != folder.name) {
-            tab.cell->SetText (folder.name);
-        }
-        LayoutTopTab (*tab.cell, *tab.icon, ID_SCRIPTMANAGER_TAB_FOLDER_ICON, ID_SCRIPTMANAGER_TAB_FOLDER_OFF_ICON, active, x, static_cast<short> (tabWidth - (active ? crossRoom : 0)));
-        tab.cell->Show ();
-        tab.icon->Show ();
-        x = static_cast<short> (x + tabWidth);
-        if (active) {
-            PlaceItem (folderTabCross, static_cast<short> (x - crossRoom), static_cast<short> ((TopBarHeight - 18) / 2), 18, 18);
-            crossShown = true;
-        }
-    }
-    for (size_t i = shown; i < static_cast<size_t> (FolderTabCount); ++i) {
-        folderTabs[i].path.Clear ();
-        folderTabs[i].cell->Hide ();
-        folderTabs[i].icon->Hide ();
-    }
-    folderTabCross.SetVisibility (crossShown && canAdd);
-    folderTabCross.Invalidate ();
-    folderTabPlus.Invalidate ();
-    PlaceItem (folderTabPlus, static_cast<short> (x + 6), static_cast<short> ((TopBarHeight - 24) / 2), 24, 24);
-    folderTabPlus.SetVisibility (canAdd || !foldersWithoutTab.empty ());
-    folderTabPlus.Invalidate ();
-    return static_cast<short> (x + 6 + 24);
-}
-
 void ScriptManager::LayoutRail ()
 {
     DG::Item* const unused[] = {
@@ -8677,24 +8642,58 @@ void ScriptManager::LayoutRail ()
         bool            shown;
         bool            active;
     };
+    // A path: where scripts are found, the scripts one has, how the palette shows them; a chevron between two tabs
     const TopTab tabs[] = {
-        { &railInstalledCell, &railInstalledIcon, ID_SCRIPTMANAGER_TAB_INSTALLED_ICON, ID_SCRIPTMANAGER_TAB_INSTALLED_OFF_ICON, true, !isOnPaletteTab && scriptsTab.IsSelected () && folderTab.IsEmpty () },
         { &railMarketplaceCell, &railMarketplaceIcon, ID_SCRIPTMANAGER_TAB_MARKETPLACE_ICON, ID_SCRIPTMANAGER_TAB_MARKETPLACE_OFF_ICON, !OfficePolicy::Current ().marketplaceHidden, !isOnPaletteTab && availableTab.IsSelected () },
+        { &railInstalledCell, &railInstalledIcon, ID_SCRIPTMANAGER_TAB_INSTALLED_ICON, ID_SCRIPTMANAGER_TAB_INSTALLED_OFF_ICON, true, !isOnPaletteTab && scriptsTab.IsSelected () },
         { &railPaletteCell, &railPaletteIcon, ID_SCRIPTMANAGER_TAB_PALETTE_ICON, ID_SCRIPTMANAGER_TAB_PALETTE_OFF_ICON, true, isOnPaletteTab }
     };
+    constexpr short ChevronWidth = 14;
     short x = static_cast<short> (logoLeft + TopLogoSize + 12);
     tabLine.Invalidate ();
+    short chevronsShown = 0;
+    bool tabBefore = false;
     for (const TopTab& tab : tabs) {
         tab.cell->SetVisibility (tab.shown);
         tab.icon->SetVisibility (tab.shown);
         if (!tab.shown) {
             continue;
         }
+        if (tabBefore && chevronsShown < TabChevronCount) {
+            DG::CenterText& chevron = *tabChevrons[chevronsShown++];
+            chevron.Invalidate ();
+            PlaceItem (chevron, x, static_cast<short> ((TopBarHeight - 24) / 2), ChevronWidth, 24);
+            chevron.Show ();
+            chevron.Invalidate ();
+            x = static_cast<short> (x + ChevronWidth);
+        }
         const short tabWidth = TopTabWidth (*tab.cell);
         LayoutTopTab (*tab.cell, *tab.icon, tab.iconId, tab.offIconId, tab.active, x, tabWidth);
         x = static_cast<short> (x + tabWidth);
+        tabBefore = true;
     }
-    x = LayoutFolderTabs (x, static_cast<short> (width - Spacing - (minimiseInTitleBar ? 0 : 2 * (24 + ButtonGap))));
+    for (short i = chevronsShown; i < TabChevronCount; ++i) {
+        tabChevrons[i]->Hide ();
+    }
+
+    // Add, at the right of the tabs on Marketplace and Installed (the Palette tab has New group); its + alone when its
+    // words, in the language Tapir shows, do not fit between the tabs and the window's own buttons
+    const short addRight = static_cast<short> (width - Spacing - (minimiseInTitleBar ? 0 : 2 * (24 + ButtonGap)));
+    const bool addShown = HasAddMenu () && !isOnPaletteTab;
+    addButton.Invalidate ();
+    if (addShown) {
+        const GS::UniString addText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_SCRIPT_BUTTON) + GS::UniString (" \xE2\x96\xBE", CC_UTF8);   // its menu's triangle
+        const short wideWidth = static_cast<short> (MeasureDialogItemText (GetId (), addButton.GetId (), scriptList.GetResolutionFactor (), addText, false) + 24 + 24);
+        addButtonNarrow = x + 2 * Spacing + wideWidth > addRight;
+        const short addWidth = addButtonNarrow ? static_cast<short> (28) : wideWidth;
+        const GS::UniString shownText = addButtonNarrow ? GS::EmptyUniString : addText;
+        if (addButton.GetText () != shownText) {
+            addButton.SetText (shownText);
+        }
+        PlaceItem (addButton, static_cast<short> (addRight - ButtonGap - addWidth), static_cast<short> ((TopBarHeight - 28) / 2), addWidth, 28);
+    }
+    addButton.SetVisibility (addShown);
+    addButton.Invalidate ();
     tabLine.Show ();
     tabLine.Invalidate ();
     railContourTop.Invalidate ();
@@ -8715,25 +8714,21 @@ void ScriptManager::LayoutRail ()
     minimiseButton.SetVisibility (!minimiseInTitleBar);
     maximiseButton.SetVisibility (!minimiseInTitleBar);
 
-    // The search and Add script... above the filters, else in the strip that stays when they are folded. Each side bar's
-    // fold button is at its bottom, in the same place when it is folded
+    // The search above the filters, else in the strip that stays when they are folded. Each side bar's fold button is
+    // at its bottom, in the same place when it is folded
     const short sideWidth = GetFiltersWidth ();
     const short foldTop = static_cast<short> (PaneBottom (GetClientHeight ()) - StripButtonSize);
-    DG::Item* const sideItems[] = { &searchBox, &addButton, &searchStripButton, &plusButton, &filtersFoldButton, &detailsFoldButton };
+    DG::Item* const sideItems[] = { &searchBox, &searchStripButton, &filtersFoldButton, &detailsFoldButton };
     for (DG::Item* item : sideItems) {
         item->Invalidate ();
     }
     searchStripButton.SetVisibility (filtersFolded);
     searchBox.SetVisibility (!filtersFolded);
-    addButton.SetVisibility (!filtersFolded && HasAddMenu ());
-    plusButton.SetVisibility (filtersFolded && HasAddMenu ());
     if (filtersFolded) {
         RefreshSearchStripButton ();
         PlaceItem (searchStripButton, Spacing, PaneTop, StripButtonSize, StripButtonSize);
-        PlaceItem (plusButton, Spacing, static_cast<short> (PaneTop + StripButtonSize + RowGap), StripButtonSize, StripButtonSize);
     } else {
         PlaceItem (searchBox, Spacing, static_cast<short> (PaneTop + 1), sideWidth, 22);
-        PlaceItem (addButton, Spacing, static_cast<short> (PaneTop + 24 + RowGap), sideWidth, 24);
     }
     PlaceItem (filtersFoldButton, Spacing, foldTop, StripButtonSize, StripButtonSize);
     PlaceItem (detailsFoldButton, static_cast<short> (width - Spacing - StripButtonSize), foldTop, StripButtonSize, StripButtonSize);
@@ -9077,203 +9072,6 @@ void ScriptManager::RefreshEverything ()
     refreshFeedbackShown = true;
 }
 
-// The user's own folders; the office's folders are only in the list. The name is the one the palette gives their scripts.
-std::vector<ScriptManager::ScriptFolder> ScriptManager::ScriptFolders () const
-{
-    std::vector<ScriptFolder> folders;
-    if (!OfficePolicy::Current ().personalScripts) {
-        return folders;
-    }
-    const std::vector<Config::LocalFolder> localFolders = Config::Instance ().LocalFolders ();
-    for (const Config::LocalFolder& folder : localFolders) {
-        if (folder.path.IsEmpty ()) {
-            continue;
-        }
-        GS::UniString name = folder.displayName;
-        if (name.IsEmpty ()) {
-            IO::Name folderName;
-            name = IO::Location (folder.path).GetLastLocalName (&folderName) == NoError ? folderName.ToString () : folder.path;
-        }
-        folders.push_back ({ folder.path, name });
-    }
-    return folders;
-}
-
-void ScriptManager::KeepScriptsOfFolderTab ()
-{
-    if (!folderTab.IsEmpty ()) {
-        const std::vector<ScriptFolder> folders = ScriptFolders ();
-        if (std::none_of (folders.begin (), folders.end (), [this] (const ScriptFolder& folder) { return folder.path == folderTab; })) {
-            folderTab.Clear ();   // removed: Installed again
-        }
-    }
-    if (folderTab.IsEmpty ()) {
-        localScripts = allLocalScripts;
-    } else {
-        localScripts.Clear ();
-        for (const LocalScript& script : allLocalScripts) {
-            if (script.kind == LocalScriptKind::LocalFolder && script.folderPath == folderTab) {
-                localScripts.Push (script);
-            }
-        }
-    }
-    CollectLocalSources ();
-}
-
-// Empty: Installed, with every script
-void ScriptManager::OpenFolderTab (const GS::UniString& path)
-{
-    if (scriptsTab.IsSelected () && folderTab == path) {
-        return;
-    }
-    folderTab = path;
-    mineSelection = FilterSelection ();
-    scriptsTab.Select ();
-    KeepScriptsOfFolderTab ();
-    TabChanged ();
-}
-
-void ScriptManager::ShowFolderMenu ()
-{
-    constexpr ULong FirstFolderCommand = 1000;
-    const std::vector<ScriptFolder> others = foldersWithoutTab;
-    std::vector<std::pair<ULong, GS::UniString>> items;
-    for (size_t i = 0; i < others.size (); ++i) {
-        items.push_back ({ FirstFolderCommand + static_cast<ULong> (i), others[i].name });
-    }
-    if (OfficePolicy::Current ().personalScripts) {
-        if (!items.empty ()) {
-            items.push_back ({ 0, GS::EmptyUniString });
-        }
-        items.push_back ({ NewFolderTabCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAB_NEW_FOLDER) });
-        items.push_back ({ AddFolderTabCommand, ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAB_ADD_FOLDER) });
-    }
-    const ULong chosen = ShowMenuAtMouse (items);
-    if (chosen >= FirstFolderCommand && chosen < FirstFolderCommand + others.size ()) {
-        OpenFolderTab (others[static_cast<size_t> (chosen - FirstFolderCommand)].path);
-    } else if (chosen == NewFolderTabCommand) {
-        GS::UniString name;
-        if (AskForText (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAB_NEW_FOLDER_TITLE), ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAB_NEW_FOLDER_PROMPT), name)) {
-            NewFolderTab (name);
-        }
-    } else if (chosen == AddFolderTabCommand) {
-        DG::FileDialog dialog (DG::FileDialog::OpenFolder);
-        dialog.SetHeader (ManagerText (ID_SCRIPT_MANAGER_STRINGS_FOLDER_TITLE));
-        if (dialog.Invoke ()) {
-            AddFolderTab (dialog.GetSelectedFolder ());
-        }
-    }
-}
-
-// In Documents/Tapir/folders; one that is there already is only shown
-void ScriptManager::NewFolderTab (const GS::UniString& name)
-{
-    std::string folderName;
-    for (const char c : std::string (name.ToCStr (CC_UTF8).Get ())) {
-        folderName += static_cast<unsigned char> (c) < 0x20 || std::strchr ("<>:\"/\\|?*", c) != nullptr ? ' ' : c;
-    }
-    while (!folderName.empty () && (folderName.back () == ' ' || folderName.back () == '.')) {
-        folderName.pop_back ();   // Windows leaves them out
-    }
-    folderName.erase (0, folderName.find_first_not_of (' '));
-    if (folderName.empty ()) {
-        return;
-    }
-    IO::Location folder = localActions.scriptsFolder ();
-    folder.DeleteLastLocalName ();
-    folder.AppendToLocal (IO::Name ("folders"));
-    folder.AppendToLocal (IO::Name (GS::UniString (folderName.c_str (), CC_UTF8)));
-    bool exists = false;
-    if (IO::fileSystem.Contains (folder, &exists) != NoError || (!exists && IO::fileSystem.CreateFolderTree (folder) != NoError)) {
-        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_TAB_NEW_FOLDER_FAILED), LocationText (folder).ToPrintf ()));
-        return;
-    }
-    AddFolderTab (folder);
-}
-
-// As Add folder in Tapir > Settings...: a localFolders entry of config.json. One that is listed is only shown.
-void ScriptManager::AddFolderTab (const IO::Location& folder)
-{
-    for (const ScriptFolder& listed : ScriptFolders ()) {
-        if (IO::Location (listed.path) == folder) {
-            OpenFolderTab (listed.path);
-            return;
-        }
-    }
-    GS::UniString path;
-    folder.ToPath (&path);
-    const bool saved = UpdateConfigFile ([&] (JSON::ObjectValue& config) {
-        JSON::ArrayValueRef list;
-        if (!config.GetOptionalMember ("localFolders", list) || list == nullptr) {
-            list = JSON::ArrayValueRef (new JSON::ArrayValue ());
-            config.Remove ("localFolders");
-            config.AddValue ("localFolders", list);
-        }
-        JSON::ObjectValueRef entry (new JSON::ObjectValue ());
-        entry->Add ("path", path);
-        entry->Add ("includePattern", GS::EmptyUniString);
-        entry->Add ("excludePattern", GS::EmptyUniString);
-        entry->Add ("uvProject", GS::EmptyUniString);
-        list->AddValue (entry);
-    });
-    if (!saved) {
-        ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_CONFIG_FAILED), LocationText (Config::GetConfigFileLocation ()).ToPrintf ()));
-        return;
-    }
-    Config::Instance ().Reload ();
-    localActions.reload (false);   // refills the palette's list, and with it this one
-    OpenFolderTab (path);
-}
-
-// Asks first; the folder and its files stay where they are
-void ScriptManager::RemoveFolderTab ()
-{
-    for (const ScriptFolder& folder : ScriptFolders ()) {
-        if (folder.path == folderTab) {
-            LocalScript source;
-            source.kind = LocalScriptKind::LocalFolder;
-            source.folderPath = folder.path;
-            source.place = folder.name;
-            RemoveSource (source);
-            return;
-        }
-    }
-}
-
-// Copies of the chosen files, in the folder of the open tab
-void ScriptManager::AddFilesToFolderTab ()
-{
-    const std::string pythonTypeName = GetPythonFileTypeName ();
-    FTM::FileTypeManager types ("Python Script");
-    const FTM::GroupID group = types.AddGroup (pythonTypeName.c_str ());
-    types.AddType (FTM::FileType (pythonTypeName.c_str (), "py", '    ', '    ', 0), group);
-    DG::FileDialog dialog (DG::FileDialog::OpenMultiFile);
-    dialog.AddFilter (group);
-    dialog.SetHeader (ManagerText (ID_SCRIPT_MANAGER_STRINGS_ADD_FILE));
-    if (!dialog.Invoke ()) {
-        return;
-    }
-    const IO::Location folder (folderTab);
-    for (UIndex i = 0; i < dialog.GetSelectionCount (); ++i) {
-        const IO::Location file = dialog.GetSelectedFile (i);
-        IO::Name fileName;
-        file.GetLastLocalName (&fileName);
-        const IO::Location copy (folder, fileName);
-        if (copy == file) {
-            continue;
-        }
-        bool exists = false;
-        if (IO::fileSystem.Contains (copy, &exists) != NoError || exists) {
-            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_EXISTS), fileName.ToString ().ToPrintf ()));
-        } else if (IO::fileSystem.Copy (file, copy) != NoError) {
-            ShowError (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_WRITE_FAILED), LocationText (copy).ToPrintf ()));
-        } else {
-            selectedLocalLocation = copy;
-        }
-    }
-    localActions.reload (false);   // refills the palette's list, and with it this one
-}
-
 void ScriptManager::ClickRail (const DG::Item* source)
 {
     if (source == &railSettingsCell || source == &railSettingsIcon) {
@@ -9288,16 +9086,6 @@ void ScriptManager::ClickRail (const DG::Item* source)
     }
     if (source == &railRefreshCell || source == &railRefreshIcon) {
         RefreshEverything ();
-        return;
-    }
-    for (const FolderTabItems& tab : folderTabs) {
-        if (source == tab.cell.get () || source == tab.icon.get ()) {
-            OpenFolderTab (GS::UniString (tab.path));   // a copy: the tabs are laid out again
-            return;
-        }
-    }
-    if ((source == &railInstalledCell || source == &railInstalledIcon) && !folderTab.IsEmpty ()) {
-        OpenFolderTab (GS::EmptyUniString);
         return;
     }
     DG::RadioButton* radio = nullptr;
@@ -9327,11 +9115,6 @@ void ScriptManager::ImageClicked (const DG::ImageClickEvent& ev)
 void ScriptManager::TabChanged ()
 {
     const DrawFreeze drawFreeze (*this, drawFreezeDepth);
-    if (!scriptsTab.IsSelected () && !folderTab.IsEmpty ()) {   // from a folder's tab to Marketplace or Palette
-        folderTab.Clear ();
-        mineSelection = FilterSelection ();
-        KeepScriptsOfFolderTab ();
-    }
     // The Palette tab
     if (paletteTab.IsSelected ()) {
         if (!isOnPaletteTab) {
@@ -9556,19 +9339,9 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
             }
         }
     }
-    if (ev.GetSource () == &folderTabPlus) {
-        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_ADD_FOLDER_TAB);
+    if (ev.GetSource () == &addButton && addButtonNarrow) {
+        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_ADD);
         return;
-    }
-    if (ev.GetSource () == &folderTabCross) {
-        *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_CLOSE_FOLDER_TAB);
-        return;
-    }
-    for (const FolderTabItems& tab : folderTabs) {
-        if (ev.GetSource () == tab.cell.get () || ev.GetSource () == tab.icon.get ()) {
-            *toolTipText = tab.path;
-            return;
-        }
     }
     if (ev.GetSource () == &searchStripButton) {
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_SEARCH);
@@ -9673,7 +9446,7 @@ void ScriptManager::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniSt
         *toolTipText = catalogueTimeText.GetText ();   // when the catalogue was read
         return;
     }
-    if (ev.GetSource () == &railAddCell || ev.GetSource () == &railAddIcon || ev.GetSource () == &plusButton) {
+    if (ev.GetSource () == &railAddCell || ev.GetSource () == &railAddIcon) {
         *toolTipText = ManagerText (ID_SCRIPT_MANAGER_STRINGS_TIP_ADD);
         return;
     }
@@ -9775,16 +9548,6 @@ void ScriptManager::StaticTextClicked (const DG::StaticTextClickEvent& ev)
         ev.GetSource () == &railSettingsCell || ev.GetSource () == &railAddCell || ev.GetSource () == &railRefreshCell) {
         ClickRail (ev.GetSource ());
         return;
-    }
-    if (ev.GetSource () == &folderTabCross) {
-        RemoveFolderTab ();
-        return;
-    }
-    for (const FolderTabItems& tab : folderTabs) {
-        if (ev.GetSource () == tab.cell.get ()) {
-            ClickRail (ev.GetSource ());
-            return;
-        }
     }
     if (ev.GetSource () == &clearFiltersCross) {   // 
         ClearFilters ();
@@ -9949,7 +9712,7 @@ std::vector<DG::Item*> ScriptManager::GetStandardItems ()
         &archicadLabel, &archicadValue, &tapirLabel, &tapirValue, &licenceLabel, &licenceValue, &whatIsNewTitle, &changelogText,
         &shareButton, &scriptsPageButton, &installButton, &removeButton, &updateButton,
         &updateAllButton, &readmeBrowser, &resultText, &runButton, &stopButton, &outputButton, &fixButton, &addScriptButton,
-        &newScriptButton, &plusButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
+        &newScriptButton, &versionPopUp, &sortPopUp, &versionLabel, &copyButton, &keepCheckBox, &folderButton, &reportButton,
         &undoText, &undoButton, &creatorList, &creatorPopUp, &followCheckBox, &applyButton, &discardButton, &categoryLabel,
         &categoryValue, &versionStateText, &shortcutLabel, &shortcutPopUp, &menuNameLabel, &menuNameEdit, &paletteNameLabel, &paletteNameEdit, &detailsSplitter
     };
