@@ -305,6 +305,8 @@ private:
     DG::IconItem         tabLine;      // the green line under the chosen tab
     DG::IconItem         folderIcon;   // beside the two links
     DG::IconItem         reportIcon;
+    DG::IconButton       filtersFoldButton;   // the side bars, as in other programs: the filters at the left of the top bar,
+    DG::IconButton       detailsFoldButton;   // the details at its right
     DG::IconButton       minimiseButton;   // to Tapir's logo, at the right of the top bar
     DG::LeftText         moreLink;     // small window: More details, Fewer details
     DG::LeftText         folderLink;   // Show in folder (Open on GitHub) as a link beside it
@@ -576,6 +578,11 @@ private:
     void Minimise ();
     std::function<void ()>   minimise = [this] () { Minimise (); };
     bool                     minimiseInTitleBar = false;   // Windows: beside the x; else minimiseButton in the top bar
+    bool                     filtersFolded = false;    // by its button, in the wide window; narrower ones have Filters
+    bool                     detailsFolded = false;    // by its button, in every window
+    bool                     detailsHidden = false;    // folded, and not giving their place to the filters
+    bool HasFiltersButton () const { return filtersAsMenu && layoutMode != LayoutMode::Wide; }
+    void FoldSideBar (bool filters);
     bool                     detailsUnfolded = false;   // small window: every row of the details, else the name, the description and the buttons
     bool AreDetailsFolded () const { return detailsBelow && !detailsUnfolded; }
     bool                     severalShown = false;      // the details show several scripts

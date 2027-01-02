@@ -595,6 +595,10 @@
 /* [281] */ "Fewer details"
 /* [282] */ "Minimise to Tapir's logo"
 /* [283] */ "Open the Script Manager; drag to move"
+/* [284] */ "Hide the filters"
+/* [285] */ "Show the filters"
+/* [286] */ "Hide the details"
+/* [287] */ "Show the details"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {

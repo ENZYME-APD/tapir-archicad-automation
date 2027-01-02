@@ -253,6 +253,14 @@
     "ManagerSmallMinimise"
 }
 
+'GICN' ID_SCRIPTMANAGER_SMALL_PANEL_LEFT_ICON "ManagerSmallPanelLeft" {
+    "ManagerSmallPanelLeft"
+}
+
+'GICN' ID_SCRIPTMANAGER_SMALL_PANEL_RIGHT_ICON "ManagerSmallPanelRight" {
+    "ManagerSmallPanelRight"
+}
+
 'GICN' ID_SCRIPTMANAGER_SMALL_UPDATE_ICON "ManagerSmallUpdate" {
     "ManagerSmallUpdate"
 }

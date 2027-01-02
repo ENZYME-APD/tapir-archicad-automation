@@ -49,6 +49,8 @@ void PaletteState::Clear ()
     showChanges = true;
     managerDetailsWidth = 0;
     managerFiltersWidth = 0;
+    managerFiltersFolded = false;
+    managerDetailsFolded = false;
     managerPaletteSourceWidth = 0;
     managerPaletteCategoryWidth = 0;
     managerSecondWidth = 0;
@@ -135,6 +137,8 @@ void PaletteState::Load ()
         }
         managerDetailsWidth = ReadWidth (os, "managerDetailsWidth");
         managerFiltersWidth = ReadWidth (os, "managerFiltersWidth");
+        os.Get ("managerFiltersFolded", managerFiltersFolded);
+        os.Get ("managerDetailsFolded", managerDetailsFolded);
         managerPaletteSourceWidth = ReadWidth (os, "managerPaletteSourceWidth");
         managerPaletteCategoryWidth = ReadWidth (os, "managerPaletteCategoryWidth");
         managerSecondWidth = ReadWidth (os, "managerSecondWidth");
@@ -167,6 +171,12 @@ void PaletteState::Save () const
         }
         if (managerDetailsWidth > 0) {
             os.Add ("managerDetailsWidth", static_cast<Int32> (managerDetailsWidth));
+        }
+        if (managerFiltersFolded) {
+            os.Add ("managerFiltersFolded", true);
+        }
+        if (managerDetailsFolded) {
+            os.Add ("managerDetailsFolded", true);
         }
         if (managerFiltersWidth > 0) {
             os.Add ("managerFiltersWidth", static_cast<Int32> (managerFiltersWidth));
