@@ -5139,8 +5139,13 @@ void ScriptManager::LocalScriptsChanged ()
         changedWhileHidden = true;   // read when the window comes back from the logo
         return;   // Show loads them again
     }
+    const GS::UniString openFolder = folderTab;
     LoadLocalScripts ();
-    LayoutRail ();   // a folder added, renamed or removed in Tapir > Settings...
+    if (folderTab != openFolder) {
+        LayoutItems ();   // its folder was removed: Installed again, with its own help under the filters
+    } else {
+        LayoutRail ();    // a folder added, renamed or removed in Tapir > Settings...
+    }
     RefreshAll ();
     if (isOnPaletteTab && !isSavingPalette) {   // a script added, removed, shown or hidden
         LoadPaletteArrangement ();
