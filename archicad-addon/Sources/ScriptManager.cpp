@@ -3909,7 +3909,6 @@ void ScriptManager::LayoutScriptListColumns ()
     const short total = static_cast<short> (scriptList.GetItemWidth () - eyeWidth - StarColumnWidth - PlusColumnWidth);
     Int32 widths[ScriptColumnCount + 1] = {};
     Int32 othersWidth = 0;
-    // A width dragged in the wide layout is not used in the others
     bool anyDragged = false;
     for (short column = ScriptSecondTab; column <= ScriptCreatedTab; ++column) {
         if (IsScriptColumnVisible (column)) {
@@ -3920,13 +3919,13 @@ void ScriptManager::LayoutScriptListColumns ()
             othersWidth += widths[column];
         }
     }
-    // With no dragged width the name keeps at least 200 pixels: the columns go, one after
-    // the other, in this order. Installed: Author, Created, Updated; Marketplace: Author, Created, Updated, Category.
-    if (!anyDragged) {
-        constexpr Int32 leastName = 200;
+    // The name keeps at least 200 pixels (beside dragged columns its least): the others go, one after the other, in this
+    // order. Installed keeps Source, Marketplace Status.
+    {
+        const Int32 leastName = anyDragged ? static_cast<Int32> (MinNameColumnWidth) : 200;
         std::vector<short> order;
         if (onMine) {
-            order = { ScriptAuthorTab, ScriptCreatedTab, ScriptUpdatedTab };   // Source, Status and Shortcut always show
+            order = { ScriptAuthorTab, ScriptCreatedTab, ScriptUpdatedTab, ScriptShortcutTab, ScriptThirdTab };
         } else {
             order = { ScriptAuthorTab, ScriptCreatedTab, ScriptUpdatedTab, ScriptSecondTab };
         }
