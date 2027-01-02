@@ -81,8 +81,6 @@
         "Versión",
     "Published":
         "Publicada",
-    "Downloads":
-        "Descargas",
     "Days as the newest":
         "Días como la más reciente",
     "A day while the newest":
@@ -121,8 +119,6 @@
         "Los archivos de Add-On de todas las versiones, Windows y Mac.",
     "Next step":
         "Siguiente paso",
-    "Get started":
-        "Primeros pasos",
     "Install it and run your first script":
         "Instálelo y ejecute su primer script",
     "The guide goes from the installer to a script that changes your project.":

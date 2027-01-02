@@ -52,6 +52,7 @@ sys.path.insert (0, str (pathlib.Path (__file__).resolve ().parent))
 
 import check_examples
 import generate_gh_docs
+import generate_language_pages
 import generate_llm_files
 
 ROOT = pathlib.Path (__file__).resolve ().parent.parent
@@ -66,7 +67,9 @@ EXECUTE_ID_ONLY = 'Element ID, layer and draw order'
 # checked here (the reference pages' data, the copies for AI assistants).
 GENERATED = ('archicad-addon/command_definitions.js', 'archicad-addon/common_schema_definitions.js',
              'grasshopper-components/components.js', 'llms.txt', 'llms-full.txt', 'commands.json',
-             'commands.md', 'commands/', 'sitemap.xml', 'robots.txt')
+             'commands.md', 'commands/', 'sitemap.xml', 'robots.txt') + tuple (
+             # the copies of the pages in other languages (tools/generate_language_pages.py)
+             code + '/' for code, _ in generate_language_pages.read_site_js ()[0][1:])
 
 
 def tool_components (components, plugin):
@@ -215,12 +218,18 @@ def page_of (href, base):
     return path
 
 
+# The copies of the pages in other languages (tools/generate_language_pages.py): readers reach them
+# through the language menu and search engines through their hreflang links, so they are not checked
+# as pages of their own.
+LANGUAGE_COPIES = {code for code, _ in generate_language_pages.read_site_js ()[0][1:]}
+
+
 def site_pages ():
     """Every page of the website: path from the site's root -> its HTML."""
     pages = {}
     for index in sorted (DOCS.rglob ('index.html')):
         relative = index.parent.relative_to (DOCS).as_posix ()
-        if 'assets' in relative.split ('/'):
+        if 'assets' in relative.split ('/') or relative.split ('/')[0] in LANGUAGE_COPIES:
             continue
         pages['' if relative == '.' else relative + '/'] = index.read_text (encoding='utf-8', errors='replace')
     pages['404.html'] = (DOCS / '404.html').read_text (encoding='utf-8', errors='replace')
